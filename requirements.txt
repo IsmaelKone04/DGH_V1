@@ -1,0 +1,31 @@
+# Dépendances de production — SIGFOR
+# Installées dans D:\SIGFOR\.venv
+
+# Framework web
+Django==5.2.2
+
+# Base de données
+psycopg2-binary==2.9.10
+
+# API REST
+djangorestframework==3.16.0
+drf-spectacular==0.28.0
+
+# Variables d'environnement
+django-environ==0.11.2
+
+# Audit / historique
+django-simple-history==3.8.0
+
+# ETL — lecture et écriture Excel
+openpyxl==3.1.5
+pandas==2.2.3
+
+# Exports PDF
+WeasyPrint==65.1
+
+# Sécurité — verrouillage après tentatives échouées
+django-axes==7.0.1
+
+# Frontend (servi par Django)
+# Bootstrap 5 et HTMX : chargés via CDN dans les templates (pas de paquet Python)

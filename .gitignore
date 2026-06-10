@@ -1,0 +1,67 @@
+# ============================================================
+# SIGFOR — .gitignore
+# ============================================================
+
+# --- Environnement Python ---
+.venv/
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+*.egg
+.eggs/
+
+# --- Caches (déplacés sur D: via init_session.ps1) ---
+.cache/
+*.pyc
+
+# --- Django ---
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+staticfiles/
+mediafiles/
+.env
+
+# --- PostgreSQL ---
+pgdata/
+
+# --- Données sources et temporaires ---
+donnees/
+tmp/
+*.xlsx
+*.xls
+*.csv
+
+# --- Dumps de base de données ---
+*.dump
+*.sql.gz
+*.backup
+
+# --- IDE ---
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# --- Docker (Phase 8) ---
+docker/volumes/
+
+# --- Tests et couverture ---
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# --- Ruff ---
+.ruff_cache/
+
+# --- Fichiers Windows ---
+desktop.ini
