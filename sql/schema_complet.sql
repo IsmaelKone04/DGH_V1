@@ -21,7 +21,7 @@
 --
 -- Contenu : DDL de toutes les migrations, dans l'ordre exact du plan
 -- d'application de `manage.py migrate` sur une base vierge.
--- Migrations incluses : 22
+-- Migrations incluses : 23
 -- ============================================================================
 
 
@@ -445,6 +445,19 @@ COMMENT ON COLUMN puits_puits.geom_point IS
 
 CREATE INDEX ix_puits_geom_point ON puits_puits USING GIST (geom_point);
 
+COMMIT;
+
+-- ============================================================================
+-- APPLICATION : referentiels
+-- SIGFOR — référentiels métier : Bloc, Operateur, Contracteur, Rig, Formation (valeurs issues de l'analyse Excel Phase 0.4).
+-- ============================================================================
+
+-- ---- Migration referentiels.0002_donnees_initiales --------------------
+BEGIN;
+--
+-- Raw Python operation
+--
+-- THIS OPERATION CANNOT BE WRITTEN AS SQL
 COMMIT;
 
 -- ============================================================================
