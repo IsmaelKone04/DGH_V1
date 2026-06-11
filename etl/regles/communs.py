@@ -26,14 +26,14 @@ _MOTIF_SEPARATEUR = re.compile(r"\s*([/&])\s*")
 class ValeurNormalisee:
     """Résultat d'une règle de normalisation.
 
-    - ``valeur`` : valeur canonique, ou ``None`` (source vide → R10, ou
-      graphie inconnue → quarantaine) ;
+    - ``valeur`` : valeur canonique (texte pour R2/R3/R4, nombre pour
+      R5/R6), ou ``None`` (source vide → R10, ou valeur en quarantaine) ;
     - ``source`` : valeur brute d'origine, toujours conservée (traçabilité) ;
     - ``en_quarantaine`` / ``motif`` : renseignés uniquement pour une
-      graphie inconnue des tables validées.
+      valeur non transformable.
     """
 
-    valeur: str | None
+    valeur: str | float | None
     source: object
     en_quarantaine: bool = False
     motif: str | None = None
