@@ -17,7 +17,9 @@ from pathlib import Path
 
 from openpyxl import load_workbook
 
-CHEMIN_EXCEL = Path(r"D:\SIGFOR\donnees\Base de données actualisée forages réalisés_2025 - VF(1).xlsx")
+CHEMIN_EXCEL = Path(
+    r"D:\SIGFOR\donnees\Base de données actualisée forages réalisés_2025 - VF(1).xlsx"
+)
 
 # Nombre max de colonnes a inspecter par feuille (garde-fou)
 MAX_COLONNES = 40
@@ -66,14 +68,20 @@ def analyser_feuille(feuille):
     max_col = min(feuille.max_column, MAX_COLONNES)
     print("=" * 100)
     print(f"FEUILLE : {feuille.title!r}")
-    print(f"  Dimensions declarees : {feuille.max_row} lignes x {feuille.max_column} colonnes")
+    print(
+        f"  Dimensions declarees : {feuille.max_row} lignes x {feuille.max_column} colonnes"
+    )
 
     # Lignes utiles reelles
-    lignes_utiles = [n for n in range(1, feuille.max_row + 1) if ligne_non_vide(feuille, n, max_col)]
+    lignes_utiles = [
+        n for n in range(1, feuille.max_row + 1) if ligne_non_vide(feuille, n, max_col)
+    ]
     if not lignes_utiles:
         print("  >>> FEUILLE VIDE")
         return
-    print(f"  Lignes non vides : {len(lignes_utiles)} (de la ligne {lignes_utiles[0]} a la ligne {lignes_utiles[-1]})")
+    print(
+        f"  Lignes non vides : {len(lignes_utiles)} (de la ligne {lignes_utiles[0]} a la ligne {lignes_utiles[-1]})"
+    )
 
     # Ligne d'en-tete
     entete = detecter_ligne_entete(feuille, max_col)

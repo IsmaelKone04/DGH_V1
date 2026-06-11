@@ -24,7 +24,9 @@ from pathlib import Path
 
 from openpyxl import load_workbook
 
-CHEMIN_EXCEL = Path(r"D:\SIGFOR\donnees\Base de données actualisée forages réalisés_2025 - VF(1).xlsx")
+CHEMIN_EXCEL = Path(
+    r"D:\SIGFOR\donnees\Base de données actualisée forages réalisés_2025 - VF(1).xlsx"
+)
 CHEMIN_RAPPORT = Path(r"D:\SIGFOR\docs\analyse_0_4_1_2_valeurs_distinctes.md")
 
 # Lignes d'en-tete repetees dans 'Doc forage depuis 2011' (inventaire 0.4.1.1)
@@ -66,7 +68,7 @@ def lignes_donnees_doc_forage(feuille, premiere, derniere):
         a = texte(feuille.cell(row=n, column=1).value)
         if b is None and a is None:
             continue
-        marqueur = (b or a or "")
+        marqueur = b or a or ""
         if MOTIF_SECTION_ANNEE.search(marqueur):
             sections.append(n)
             continue
@@ -101,9 +103,17 @@ def section_distinctes(sortie, feuille, lignes_entete, lignes, colonnes, titre_f
     for idx, (etiquette, texte_seul) in colonnes.items():
         intitule = libelle_colonne(feuille, lignes_entete, idx)
         compteur, manquantes = valeurs_distinctes(feuille, lignes, idx, texte_seul)
-        note = " *(valeurs texte uniquement — anomalies dans une colonne numerique)*" if texte_seul else ""
-        sortie.append(f"\n### {etiquette} — col {idx} (en-tete : « {intitule} »){note}\n")
-        sortie.append(f"- Valeurs distinctes : **{len(compteur)}** — manquantes : **{manquantes}** / {len(lignes)}\n")
+        note = (
+            " *(valeurs texte uniquement — anomalies dans une colonne numerique)*"
+            if texte_seul
+            else ""
+        )
+        sortie.append(
+            f"\n### {etiquette} — col {idx} (en-tete : « {intitule} »){note}\n"
+        )
+        sortie.append(
+            f"- Valeurs distinctes : **{len(compteur)}** — manquantes : **{manquantes}** / {len(lignes)}\n"
+        )
         if compteur:
             sortie.append("| Valeur brute | Occurrences |\n|---|---|\n")
             for val, nb in compteur.most_common():
@@ -113,18 +123,26 @@ def section_distinctes(sortie, feuille, lignes_entete, lignes, colonnes, titre_f
 
 def section_manquants(sortie, feuille, lignes_entete, lignes, max_col, titre_feuille):
     sortie.append(f"\n## Feuille « {titre_feuille} » — manquants par colonne\n")
-    sortie.append("| Col | En-tete | Renseignees | Manquantes | % manquant |\n|---|---|---|---|---|\n")
+    sortie.append(
+        "| Col | En-tete | Renseignees | Manquantes | % manquant |\n|---|---|---|---|---|\n"
+    )
     for idx in range(1, max_col + 1):
         intitule = libelle_colonne(feuille, lignes_entete, idx)
         if intitule.startswith("(col") and all(
             texte(feuille.cell(row=n, column=idx).value) is None for n in lignes
         ):
             continue  # colonne sans intitule et entierement vide : ignoree
-        nb_ok = sum(1 for n in lignes if texte(feuille.cell(row=n, column=idx).value) is not None)
+        nb_ok = sum(
+            1
+            for n in lignes
+            if texte(feuille.cell(row=n, column=idx).value) is not None
+        )
         nb_manq = len(lignes) - nb_ok
         pct = 100.0 * nb_manq / len(lignes) if lignes else 0.0
         intitule_md = intitule.replace("|", "\\|")
-        sortie.append(f"| {idx} | {intitule_md} | {nb_ok} | {nb_manq} | {pct:.0f} % |\n")
+        sortie.append(
+            f"| {idx} | {intitule_md} | {nb_ok} | {nb_manq} | {pct:.0f} % |\n"
+        )
 
 
 def principal():
@@ -133,46 +151,71 @@ def principal():
         sys.exit(1)
 
     classeur = load_workbook(CHEMIN_EXCEL, data_only=True, read_only=False)
-    sortie = ["# Rapport 0.4.1.2 — Valeurs distinctes reelles et manquants\n",
-              f"\nFichier source : `{CHEMIN_EXCEL.name}`\n",
-              "\nLes valeurs sont restituees **brutes** entre guillemets «» (les espaces sont significatifs).\n"]
+    sortie = [
+        "# Rapport 0.4.1.2 — Valeurs distinctes reelles et manquants\n",
+        f"\nFichier source : `{CHEMIN_EXCEL.name}`\n",
+        "\nLes valeurs sont restituees **brutes** entre guillemets «» (les espaces sont significatifs).\n",
+    ]
 
     # ----- Feuille 1 : Puits Chrono (en-tete L4, donnees L5-301) -----
     f1 = classeur["Puits Chrono"]
     lignes1 = lignes_donnees_standard(5, 301)
-    section_distinctes(sortie, f1, [4], lignes1, {
-        11: ("STATUT", False),
-        12: ("TYPE", False),
-        15: ("BLOCS", False),
-        17: ("OPERATEURS", False),
-        5:  ("Profondeur d'eau (ft) — valeurs texte", True),
-    }, "Puits Chrono")
+    section_distinctes(
+        sortie,
+        f1,
+        [4],
+        lignes1,
+        {
+            11: ("STATUT", False),
+            12: ("TYPE", False),
+            15: ("BLOCS", False),
+            17: ("OPERATEURS", False),
+            5: ("Profondeur d'eau (ft) — valeurs texte", True),
+        },
+        "Puits Chrono",
+    )
     section_manquants(sortie, f1, [4], lignes1, min(f1.max_column, 25), "Puits Chrono")
 
     # ----- Feuille 2 : Puits forés depuis 1956 (en-tete L7-8, donnees L9-304) -----
     f2 = classeur["Puits forés depuis 1956"]
     lignes2 = lignes_donnees_standard(9, 304)
-    section_distinctes(sortie, f2, [7, 8], lignes2, {
-        13: ("STATUT / Resultats", False),
-        14: ("TYPE", False),
-        17: ("FORMATION au T.D", False),
-        18: ("HORIZONS FORES", False),
-        19: ("BLOC", False),
-        20: ("OPERATEUR", False),
-        21: ("CONTRACTEUR DE FORAGE", False),
-    }, "Puits forés depuis 1956")
-    section_manquants(sortie, f2, [7, 8], lignes2, min(f2.max_column, 25), "Puits forés depuis 1956")
+    section_distinctes(
+        sortie,
+        f2,
+        [7, 8],
+        lignes2,
+        {
+            13: ("STATUT / Resultats", False),
+            14: ("TYPE", False),
+            17: ("FORMATION au T.D", False),
+            18: ("HORIZONS FORES", False),
+            19: ("BLOC", False),
+            20: ("OPERATEUR", False),
+            21: ("CONTRACTEUR DE FORAGE", False),
+        },
+        "Puits forés depuis 1956",
+    )
+    section_manquants(
+        sortie, f2, [7, 8], lignes2, min(f2.max_column, 25), "Puits forés depuis 1956"
+    )
 
     # ----- Feuille 3 : Puits par blocs (en-tete L2, donnees L3-306) -----
     f3 = classeur["Puits par blocs"]
     lignes3 = lignes_donnees_standard(3, 306)
-    section_distinctes(sortie, f3, [2], lignes3, {
-        16: ("STATUS", False),
-        17: ("TYPE", False),
-        20: ("FORMATION au T.D", False),
-        21: ("BLOCS", False),
-        23: ("OPERATEUR", False),
-    }, "Puits par blocs")
+    section_distinctes(
+        sortie,
+        f3,
+        [2],
+        lignes3,
+        {
+            16: ("STATUS", False),
+            17: ("TYPE", False),
+            20: ("FORMATION au T.D", False),
+            21: ("BLOCS", False),
+            23: ("OPERATEUR", False),
+        },
+        "Puits par blocs",
+    )
     section_manquants(sortie, f3, [2], lignes3, 25, "Puits par blocs")
 
     # ----- Feuille 4 : Doc forage depuis 2011 -----
@@ -180,21 +223,36 @@ def principal():
     lignes4, totaux, sections = lignes_donnees_doc_forage(f4, 5, f4.max_row)
     sortie.append("\n## Feuille « Doc forage depuis 2011 » — delimitation\n")
     sortie.append(f"- Lignes de forage nommees retenues : **{len(lignes4)}**\n")
-    sortie.append(f"- Lignes de totaux/AFE exclues : **{len(totaux)}** (lignes {totaux})\n")
-    sortie.append(f"- Marqueurs de section annuelle : **{len(sections)}** (lignes {sections})\n")
-    section_distinctes(sortie, f4, [6], lignes4, {
-        4:  ("TYPE", False),
-        5:  ("BLOC", False),
-        6:  ("OPERATEUR", False),
-        7:  ("TYPE ET NOM DU RIG", False),
-        18: ("OBJECTIF", False),
-        19: ("HORIZONS FORES", False),
-    }, "Doc forage depuis 2011")
-    section_manquants(sortie, f4, [6], lignes4, min(f4.max_column, 25), "Doc forage depuis 2011")
+    sortie.append(
+        f"- Lignes de totaux/AFE exclues : **{len(totaux)}** (lignes {totaux})\n"
+    )
+    sortie.append(
+        f"- Marqueurs de section annuelle : **{len(sections)}** (lignes {sections})\n"
+    )
+    section_distinctes(
+        sortie,
+        f4,
+        [6],
+        lignes4,
+        {
+            4: ("TYPE", False),
+            5: ("BLOC", False),
+            6: ("OPERATEUR", False),
+            7: ("TYPE ET NOM DU RIG", False),
+            18: ("OBJECTIF", False),
+            19: ("HORIZONS FORES", False),
+        },
+        "Doc forage depuis 2011",
+    )
+    section_manquants(
+        sortie, f4, [6], lignes4, min(f4.max_column, 25), "Doc forage depuis 2011"
+    )
 
     CHEMIN_RAPPORT.parent.mkdir(parents=True, exist_ok=True)
     CHEMIN_RAPPORT.write_text("".join(sortie), encoding="utf-8")
-    print(f"OK — rapport ecrit : {CHEMIN_RAPPORT} ({CHEMIN_RAPPORT.stat().st_size / 1024:.1f} Ko)")
+    print(
+        f"OK — rapport ecrit : {CHEMIN_RAPPORT} ({CHEMIN_RAPPORT.stat().st_size / 1024:.1f} Ko)"
+    )
 
 
 if __name__ == "__main__":
