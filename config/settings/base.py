@@ -79,6 +79,10 @@ DATABASES = {
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# Modèle utilisateur personnalisé — défini AVANT la première migration
+# (obligation Django) ; enrichi en Phase 3 avec les rôles SIGFOR.
+AUTH_USER_MODEL = "comptes.Utilisateur"
+
 # --- Validation des mots de passe ---
 AUTH_PASSWORD_VALIDATORS = [
     {
