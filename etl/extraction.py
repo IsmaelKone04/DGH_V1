@@ -15,8 +15,12 @@ Sous-tâche 2.1.1.1 : lecteur de la feuille « Puits Chrono » (source pivot).
 Sous-tâche 2.1.1.2 : lecteurs de « Puits forés depuis 1956 » (en-têtes sur
 2 lignes) et « Puits par blocs » (bloc et opérateur portés par des cellules
 fusionnées verticalement, à propager sur les lignes de la fusion).
+Sous-tâche 2.1.1.3 : lecteur de « Doc forage depuis 2011 » (sections
+annuelles « a) Année 2011 » … « k ) Année 2025 », en-têtes répétés,
+rattachement de l'année de section à chaque ligne).
 """
 
+import re
 from dataclasses import dataclass, field
 
 import openpyxl
@@ -38,6 +42,15 @@ FEUILLE_PAR_BLOCS = "Puits par blocs"
 # NOMBRES DE PUITS, OPERATEUR) sont fusionnées verticalement par bloc.
 NB_COLONNES_PAR_BLOCS = 23
 
+FEUILLE_DOC_2011 = "Doc forage depuis 2011"
+# 20 colonnes utiles (sonde 2.1.1.3) ; les colonnes 21-36 sont vides.
+NB_COLONNES_DOC_2011 = 20
+# Marqueur de section annuelle. Graphies réelles relevées : « a) Année
+# 2011 », « h ) Année  2022 », « I ) Année 2023 »… Le marqueur est en
+# colonne 1 (2011-2015, 2022-2025) ou en colonne 2 (2016-2021) : la
+# détection balaie donc toute la ligne. Aucune section 2020 dans le fichier.
+MOTIF_SECTION_ANNEE = re.compile(r"^[A-Za-z]\s*\)\s*Année\s+(\d{4})$", re.IGNORECASE)
+
 # L'en-tête est recherché dans les premières lignes (titre + lignes de
 # regroupement « COORDONNEES TETES DE PUITS » au-dessus).
 MAX_LIGNES_RECHERCHE_ENTETE = 30
@@ -52,6 +65,9 @@ class ResultatExtraction:
     ligne_entete: int
     nb_lignes_utiles: int = 0
     nb_lignes_vides_ignorees: int = 0
+    # Spécifiques aux feuilles à sections annuelles (« Doc forage depuis 2011 »)
+    nb_sections: int = 0
+    nb_entetes_repetes_ignores: int = 0
     avertissements: list = field(default_factory=list)
 
 
@@ -135,6 +151,28 @@ def _propager_a_droite(ligne):
     return resultat
 
 
+def _entetes_uniques(valeurs):
+    """Noms de colonnes uniques à partir d'une ligne d'en-tête simple :
+    texte normalisé, repli ``colonne_{i}`` si vide, suffixe ``_2``, ``_3``…
+    en cas de doublon."""
+    en_tetes, vus = [], {}
+    for i, valeur in enumerate(valeurs, start=1):
+        nom = _texte(valeur) or f"colonne_{i}"
+        vus[nom] = vus.get(nom, 0) + 1
+        en_tetes.append(nom if vus[nom] == 1 else f"{nom}_{vus[nom]}")
+    return en_tetes
+
+
+def _annee_de_section(cellules):
+    """Retourne l'année (int) si la ligne est un marqueur de section
+    annuelle de « Doc forage depuis 2011 », sinon ``None``."""
+    for valeur in cellules:
+        correspondance = MOTIF_SECTION_ANNEE.match(_texte(valeur))
+        if correspondance:
+            return int(correspondance.group(1))
+    return None
+
+
 def _combiner_entetes(haut, bas):
     """Combine un en-tête sur 2 lignes en noms de colonnes uniques :
     « <étiquette haute> <étiquette basse> », avec repli ``colonne_{i}`` si
@@ -209,14 +247,17 @@ def lire_puits_chrono(chemin_xlsx):
         wb.close()
 
     return _construire_resultat(
-        FEUILLE_CHRONO, en_tetes, lignes, ligne_entete, nb_vides
+        FEUILLE_CHRONO, en_tetes + ["ligne_excel"], lignes, ligne_entete, nb_vides
     )
 
 
-def _construire_resultat(feuille, en_tetes, lignes, ligne_entete, nb_vides):
+def _construire_resultat(
+    feuille, en_tetes, lignes, ligne_entete, nb_vides, colonne_nom="PUITS"
+):
     """Assemble le :class:`ResultatExtraction` final d'un lecteur, avec
-    avertissement si des lignes utiles n'ont pas de nom de puits."""
-    df = pd.DataFrame(lignes, columns=en_tetes + ["ligne_excel"])
+    avertissement si des lignes utiles n'ont pas de nom de puits
+    (``colonne_nom`` : nom de la colonne portant le nom du puits)."""
+    df = pd.DataFrame(lignes, columns=en_tetes)
     resultat = ResultatExtraction(
         feuille=feuille,
         df=df,
@@ -224,8 +265,8 @@ def _construire_resultat(feuille, en_tetes, lignes, ligne_entete, nb_vides):
         nb_lignes_utiles=len(df),
         nb_lignes_vides_ignorees=nb_vides,
     )
-    if "PUITS" in df.columns and df["PUITS"].isna().any():
-        nb = int(df["PUITS"].isna().sum())
+    if colonne_nom in df.columns and df[colonne_nom].isna().any():
+        nb = int(df[colonne_nom].isna().sum())
         resultat.avertissements.append(
             f"{nb} ligne(s) utile(s) sans nom de puits (à examiner en quarantaine)."
         )
@@ -280,7 +321,9 @@ def _lire_feuille_deux_entetes(
             continue
         lignes.append(list(propagee[indice]) + [indice + 1])
 
-    return _construire_resultat(feuille, en_tetes, lignes, ligne_bas, nb_vides)
+    return _construire_resultat(
+        feuille, en_tetes + ["ligne_excel"], lignes, ligne_bas, nb_vides
+    )
 
 
 def lire_puits_1956(chemin_xlsx):
@@ -323,3 +366,108 @@ def lire_puits_par_blocs(chemin_xlsx):
         marqueurs_bas=("N°", "PUITS", "BLOCS"),
         reporter_etiquettes_hautes=False,
     )
+
+
+def lire_doc_forage_2011(chemin_xlsx):
+    """Lecteur de la feuille « Doc forage depuis 2011 » (2.1.1.3) — source
+    de l'entité FORAGE (période récente).
+
+    Structure réelle (sonde) : titre fusionné en ligne 2, puis 14 sections
+    annuelles (2011 → 2025, sans 2020) introduites par un marqueur
+    « a) Année 2011 » … « k ) Année 2025 » placé en colonne 1 ou 2 selon
+    les sections. Chaque ligne est classée en parcourant la feuille :
+
+    - **marqueur de section** : fixe l'année courante ; les éventuelles
+      valeurs parasites portées par la ligne (totaux de la section
+      précédente, ex. ligne 10) sont signalées en avertissement, jamais
+      restituées comme données ;
+    - **en-tête répété** (colonne 2 commençant par « Nom ») : le premier
+      rencontré fournit les noms canoniques des 20 colonnes — les
+      répétitions des sections suivantes sont comptées et ignorées (les
+      positions de colonnes sont identiques d'une section à l'autre) ;
+    - **ligne vide** (sur les valeurs brutes) : comptée ;
+    - **toute autre ligne** : ligne de données, restituée brute avec
+      l'année de sa section (``annee_section``) et son numéro de ligne
+      Excel. Les lignes de sous-totaux sans nom de puits sont donc
+      conservées et signalées (quarantaine en aval, zéro ligne perdue).
+
+    Les fusions verticales de données (ex. rig partagé G13:G15) sont
+    propagées comme dans « Puits par blocs ». Lève ``ValueError`` si la
+    feuille, les sections ou l'en-tête sont introuvables (contrôle de
+    format pour l'import récurrent de la Phase 5).
+    """
+    wb = openpyxl.load_workbook(chemin_xlsx, data_only=True, read_only=False)
+    try:
+        if FEUILLE_DOC_2011 not in wb.sheetnames:
+            raise ValueError(
+                f"Feuille « {FEUILLE_DOC_2011} » absente du classeur "
+                f"(feuilles trouvées : {wb.sheetnames})."
+            )
+        brute, propagee = _matrices_brute_et_propagee(
+            wb[FEUILLE_DOC_2011], NB_COLONNES_DOC_2011
+        )
+    finally:
+        wb.close()
+
+    annee_courante = None
+    en_tetes, premiere_ligne_entete = None, 0
+    lignes, nb_vides, nb_sections, nb_entetes_repetes = [], 0, 0, 0
+    marqueurs_pollues, lignes_hors_section = [], []
+
+    for indice, cellules in enumerate(brute):
+        numero_excel = indice + 1
+        annee = _annee_de_section(cellules)
+        if annee is not None:
+            annee_courante = annee
+            nb_sections += 1
+            parasites = [
+                v
+                for v in cellules
+                if _texte(v) and not MOTIF_SECTION_ANNEE.match(_texte(v))
+            ]
+            if parasites:
+                marqueurs_pollues.append(numero_excel)
+            continue
+        if _ligne_vide(cellules):
+            nb_vides += 1
+            continue
+        if _texte(cellules[1]).lower().startswith("nom"):
+            if en_tetes is None:
+                en_tetes = _entetes_uniques(propagee[indice])
+                premiere_ligne_entete = numero_excel
+            else:
+                nb_entetes_repetes += 1
+            continue
+        if annee_courante is None:
+            # Lignes de titre avant la première section : pas des données.
+            lignes_hors_section.append(numero_excel)
+            continue
+        lignes.append(list(propagee[indice]) + [annee_courante, numero_excel])
+
+    if nb_sections == 0 or en_tetes is None:
+        raise ValueError(
+            f"Feuille « {FEUILLE_DOC_2011} » : aucune section annuelle ou "
+            "aucun en-tête « Nom du puits » trouvé — format inattendu."
+        )
+
+    resultat = _construire_resultat(
+        FEUILLE_DOC_2011,
+        en_tetes + ["annee_section", "ligne_excel"],
+        lignes,
+        premiere_ligne_entete,
+        nb_vides,
+        colonne_nom="Nom du puits",
+    )
+    resultat.nb_sections = nb_sections
+    resultat.nb_entetes_repetes_ignores = nb_entetes_repetes
+    if marqueurs_pollues:
+        resultat.avertissements.append(
+            f"Valeurs parasites (totaux) sur les lignes de section "
+            f"{marqueurs_pollues} — ignorées (données dérivées, non sources)."
+        )
+    if lignes_hors_section:
+        resultat.avertissements.append(
+            f"Lignes non vides avant la première section : "
+            f"{lignes_hors_section} (titre de la feuille) — ignorées."
+        )
+    return resultat
