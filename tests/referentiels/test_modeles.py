@@ -11,8 +11,9 @@ from apps.referentiels.models import Bloc, Contracteur, Formation, Operateur, Ri
 @pytest.mark.django_db
 class TestBloc:
     def test_code_canonique_accepte(self):
-        bloc = Bloc.objects.create(code="CI-520", zone="OFFSHORE")
-        assert str(bloc) == "CI-520"
+        # CI-999 : code hors des 40 blocs semés par la migration 0002.
+        bloc = Bloc.objects.create(code="CI-999", zone="OFFSHORE")
+        assert str(bloc) == "CI-999"
 
     def test_code_non_canonique_rejete_par_validation(self):
         """Seul le format canonique R4 (CI-NNN) est accepté en base ;
@@ -24,13 +25,13 @@ class TestBloc:
         assert "code" in exc.value.error_dict
 
     def test_code_duplique_rejete(self):
-        Bloc.objects.create(code="CI-520")
+        Bloc.objects.create(code="CI-999")
         with pytest.raises(IntegrityError), transaction.atomic():
-            Bloc.objects.create(code="CI-520")
+            Bloc.objects.create(code="CI-999")
 
     def test_zone_facultative(self):
         """Règle R10 : zone inconnue → NULL."""
-        assert Bloc.objects.create(code="CI-101").zone is None
+        assert Bloc.objects.create(code="CI-998").zone is None
 
 
 @pytest.mark.django_db

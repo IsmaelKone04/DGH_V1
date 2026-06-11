@@ -251,7 +251,9 @@ class TestForageHorizon:
 
     @pytest.fixture
     def formation(self):
-        return Formation.objects.create(nom="Maestrichtien")
+        # « Maestrichtien » est déjà semé par la migration 0002 (référentiels
+        # initiaux) : get_or_create pour cohabiter avec les données initiales.
+        return Formation.objects.get_or_create(nom="Maestrichtien")[0]
 
     def test_horizon_valide_accepte(self, forage, formation):
         horizon = ForageHorizon.objects.create(
