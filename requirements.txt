@@ -21,6 +21,9 @@ django-simple-history==3.8.0
 openpyxl==3.1.5
 pandas==2.2.3
 
+# ETL — tables de correspondance et arbitrages versionnés (R2/R3/R4)
+PyYAML==6.0.3
+
 # Exports PDF
 WeasyPrint==65.1
 
