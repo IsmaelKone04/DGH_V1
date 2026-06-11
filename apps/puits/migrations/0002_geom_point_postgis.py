@@ -20,6 +20,13 @@ longitude d'abord (convention PostGIS x=lon, y=lat).
 from django.db import migrations
 
 SQL_AJOUT = """
+-- L'extension PostGIS doit exister avant la colonne geom_point. Sur la
+-- distribution Windows (EDB), PostGIS n'est pas « trusted » : seul un
+-- superutilisateur peut l'installer. Elle est donc préinstallée dans
+-- template1 (héritée par toute nouvelle base, dont la base de test pytest) ;
+-- le IF NOT EXISTS ci-dessous est alors un no-op sans privilège requis.
+CREATE EXTENSION IF NOT EXISTS postgis;
+
 ALTER TABLE puits_puits
     ADD COLUMN geom_point geometry(Point, 4326)
     GENERATED ALWAYS AS (
