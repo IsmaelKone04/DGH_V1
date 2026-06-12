@@ -21,6 +21,7 @@ la justification documentée dans la migration).
 from django.db import models
 from django.db.models import Q, Value
 from django.db.models.functions import Replace, Upper
+from simple_history.models import HistoricalRecords
 
 
 class StatutPuits(models.TextChoices):
@@ -216,6 +217,8 @@ class Puits(models.Model):
     )
     cree_le = models.DateTimeField("créé le", auto_now_add=True)
     modifie_le = models.DateTimeField("modifié le", auto_now=True)
+
+    history = HistoricalRecords()
 
     class Meta:
         verbose_name = "puits"
@@ -444,6 +447,8 @@ class Forage(models.Model):
     cree_le = models.DateTimeField("créé le", auto_now_add=True)
     modifie_le = models.DateTimeField("modifié le", auto_now=True)
 
+    history = HistoricalRecords()
+
     class Meta:
         verbose_name = "forage"
         verbose_name_plural = "forages"
@@ -568,6 +573,8 @@ class ForageHorizon(models.Model):
                 name="uq_horizon_forage_rang",
             ),
         ]
+
+    history = HistoricalRecords()
 
     def __str__(self):
         return f"{self.forage} — {self.formation} (rang {self.rang})"

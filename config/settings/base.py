@@ -32,6 +32,8 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     # Sécurité — verrouillage après 5 échecs (3.1.1.2)
     "axes",
+    # Journal d'audit — django-simple-history (3.2.1.1)
+    "simple_history",
     # Applications métier SIGFOR
     "apps.referentiels",
     "apps.puits",
@@ -48,6 +50,8 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    # HistoryRequestMiddleware : enregistre l'utilisateur et l'IP dans chaque entrée d'audit
+    "simple_history.middleware.HistoryRequestMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"

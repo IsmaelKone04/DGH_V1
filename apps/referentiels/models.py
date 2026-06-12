@@ -12,6 +12,7 @@ Principes (CLAUDE.md §1.1.2.1 et règles R2-R4, R10) :
 
 from django.core.validators import RegexValidator
 from django.db import models
+from simple_history.models import HistoricalRecords
 
 
 class ZoneBloc(models.TextChoices):
@@ -64,6 +65,8 @@ class Bloc(ReferentielBase):
         help_text="Onshore ou offshore ; NULL si inconnu (règle R10).",
     )
 
+    history = HistoricalRecords()
+
     class Meta:
         verbose_name = "bloc"
         verbose_name_plural = "blocs"
@@ -83,6 +86,8 @@ class Operateur(ReferentielBase):
         help_text="Nom normalisé (graphies sources harmonisées par l'ETL).",
     )
 
+    history = HistoricalRecords()
+
     class Meta:
         verbose_name = "opérateur"
         verbose_name_plural = "opérateurs"
@@ -101,6 +106,8 @@ class Contracteur(ReferentielBase):
         unique=True,
         help_text="Nom normalisé (graphies sources harmonisées par l'ETL).",
     )
+
+    history = HistoricalRecords()
 
     class Meta:
         verbose_name = "contracteur"
@@ -128,6 +135,8 @@ class Rig(ReferentielBase):
         help_text="Type tel que mentionné dans la colonne « TYPE ET NOM DU RIG » ; NULL si inconnu.",
     )
 
+    history = HistoricalRecords()
+
     class Meta:
         verbose_name = "rig"
         verbose_name_plural = "rigs"
@@ -146,6 +155,8 @@ class Formation(ReferentielBase):
         unique=True,
         help_text="Libellé normalisé (ex. Maestrichtien, Campanien, Albien).",
     )
+
+    history = HistoricalRecords()
 
     class Meta:
         verbose_name = "formation"
