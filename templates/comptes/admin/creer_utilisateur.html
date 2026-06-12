@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block titre %}Créer un compte{% endblock %}
+
+{% block contenu %}
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <h5 class="mb-0">Créer un compte utilisateur</h5>
+            </div>
+            <div class="card-body p-4">
+                {% if formulaire.errors %}
+                <div class="alert alert-danger py-2 small">
+                    Veuillez corriger les erreurs ci-dessous.
+                </div>
+                {% endif %}
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {% for champ in formulaire %}
+                    <div class="mb-3">
+                        <label for="{{ champ.id_for_label }}" class="form-label fw-semibold">
+                            {{ champ.label }}{% if champ.field.required %} <span class="text-danger">*</span>{% endif %}
+                        </label>
+                        {{ champ.as_widget }}
+                        {% if champ.errors %}
+                        <div class="text-danger small mt-1">{{ champ.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary">Créer le compte</button>
+                        <a href="{% url 'comptes:liste_utilisateurs' %}" class="btn btn-outline-secondary">Annuler</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block titre %}Modifier le compte {{ utilisateur_cible.username }}{% endblock %}
+
+{% block contenu %}
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Modifier : <strong>{{ utilisateur_cible.username }}</strong></h5>
+                {% if not utilisateur_cible.is_active %}
+                <span class="badge bg-dark">Compte désactivé</span>
+                {% endif %}
+            </div>
+            <div class="card-body p-4">
+                {% if formulaire.errors %}
+                <div class="alert alert-danger py-2 small">
+                    Veuillez corriger les erreurs ci-dessous.
+                </div>
+                {% endif %}
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {% for champ in formulaire %}
+                    <div class="mb-3">
+                        <label for="{{ champ.id_for_label }}" class="form-label fw-semibold">
+                            {{ champ.label }}
+                        </label>
+                        {{ champ.as_widget }}
+                        {% if champ.errors %}
+                        <div class="text-danger small mt-1">{{ champ.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary">Enregistrer</button>
+                        <a href="{% url 'comptes:liste_utilisateurs' %}" class="btn btn-outline-secondary">Annuler</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
