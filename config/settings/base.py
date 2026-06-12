@@ -38,6 +38,8 @@ INSTALLED_APPS = [
     "apps.referentiels",
     "apps.puits",
     "apps.comptes",
+    # Vue de consultation du journal d'audit (3.2.1.2)
+    "apps.audit",
 ]
 
 MIDDLEWARE = [

@@ -7,4 +7,5 @@ from django.urls import include, path
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("comptes/", include("apps.comptes.urls")),
+    path("audit/", include("apps.audit.urls")),
 ]

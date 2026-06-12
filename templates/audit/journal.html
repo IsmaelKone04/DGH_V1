@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block titre %}Journal d'audit{% endblock %}
+
+{% block contenu %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3">Journal d'audit</h1>
+    <a href="{% url 'audit:journal' %}?{{ filtres_querystring }}&format=csv"
+       class="btn btn-success btn-sm">
+        Exporter CSV
+    </a>
+</div>
+
+{# Formulaire de filtres #}
+<form method="get" class="card card-body mb-4">
+    <div class="row g-2">
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Utilisateur</label>
+            <select name="utilisateur" class="form-select form-select-sm">
+                <option value="">Tous</option>
+                {% for u in utilisateurs %}
+                <option value="{{ u.pk }}"
+                    {% if filtre_user_id == u.pk|stringformat:"s" %}selected{% endif %}>
+                    {{ u.username }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Table</label>
+            <select name="table" class="form-select form-select-sm">
+                <option value="">Toutes</option>
+                {% for cle, label in tables %}
+                <option value="{{ cle }}" {% if filtre_table == cle %}selected{% endif %}>
+                    {{ label }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Action</label>
+            <select name="action" class="form-select form-select-sm">
+                <option value="">Toutes</option>
+                {% for code, libelle in types_action %}
+                <option value="{{ code }}" {% if filtre_action == code %}selected{% endif %}>
+                    {{ libelle }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Du</label>
+            <input type="date" name="date_debut" class="form-control form-control-sm"
+                   value="{{ date_debut }}">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Au</label>
+            <input type="date" name="date_fin" class="form-control form-control-sm"
+                   value="{{ date_fin }}">
+        </div>
+    </div>
+    <div class="mt-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary btn-sm">Filtrer</button>
+        <a href="{% url 'audit:journal' %}" class="btn btn-outline-secondary btn-sm">
+            Réinitialiser
+        </a>
+    </div>
+</form>
+
+<p class="text-muted small">{{ total }} entrée{{ total|pluralize }} au total.</p>
+
+<div class="table-responsive">
+    <table class="table table-sm table-bordered table-hover">
+        <thead class="table-dark">
+            <tr>
+                <th>Date / Heure</th>
+                <th>Table</th>
+                <th>Action</th>
+                <th>ID objet</th>
+                <th>Utilisateur</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for entree in page_obj %}
+            <tr>
+                <td class="text-nowrap">{{ entree.date|date:"d/m/Y H:i:s" }}</td>
+                <td>{{ entree.table }}</td>
+                <td>
+                    {% if entree.action_code == "+" %}
+                        <span class="badge bg-success">{{ entree.action }}</span>
+                    {% elif entree.action_code == "~" %}
+                        <span class="badge bg-warning text-dark">{{ entree.action }}</span>
+                    {% elif entree.action_code == "-" %}
+                        <span class="badge bg-danger">{{ entree.action }}</span>
+                    {% else %}
+                        {{ entree.action }}
+                    {% endif %}
+                </td>
+                <td>{{ entree.objet_id }}</td>
+                <td>{{ entree.utilisateur|default:"(système)" }}</td>
+            </tr>
+        {% empty %}
+            <tr>
+                <td colspan="5" class="text-center text-muted py-3">
+                    Aucune entrée trouvée.
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{# Pagination #}
+{% if page_obj.has_other_pages %}
+<nav aria-label="Pagination du journal d'audit">
+    <ul class="pagination pagination-sm justify-content-center">
+        {% if page_obj.has_previous %}
+        <li class="page-item">
+            <a class="page-link"
+               href="?{{ filtres_querystring }}&page={{ page_obj.previous_page_number }}">
+                &laquo;
+            </a>
+        </li>
+        {% endif %}
+        <li class="page-item active">
+            <span class="page-link">
+                {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+            </span>
+        </li>
+        {% if page_obj.has_next %}
+        <li class="page-item">
+            <a class="page-link"
+               href="?{{ filtres_querystring }}&page={{ page_obj.next_page_number }}">
+                &raquo;
+            </a>
+        </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}
