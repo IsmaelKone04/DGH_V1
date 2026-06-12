@@ -27,6 +27,9 @@ fichier source : idempotence garantie.
 """
 
 from dataclasses import dataclass, field
+from pathlib import Path
+
+import yaml
 
 from etl.extraction import (
     FEUILLE_1956,
@@ -65,6 +68,9 @@ from etl.regles.r10_manquants import construire_valeur_source, normaliser_vide
 
 # Ordre de priorité des feuilles « puits » : pivot d'abord (CLAUDE.md §1).
 ORDRE_PRIORITE = (FEUILLE_CHRONO, FEUILLE_1956, FEUILLE_PAR_BLOCS)
+
+# Décisions métier versionnées sur les conflits R9 (sous-tâche 2.3.2.2).
+CHEMIN_ARBITRAGES = Path(__file__).resolve().parent / "arbitrages.yaml"
 
 # Colonne portant le nom du puits dans chaque feuille.
 COLONNES_NOM = {
@@ -580,13 +586,45 @@ def _construire_forage(ligne, quarantaine, referentiels):
     }
 
 
-def transformer(chemin_xlsx):
+def _charger_arbitrages(chemin):
+    """Charge les décisions métier versionnées (``etl/arbitrages.yaml``,
+    sous-tâche 2.3.2.2) : {cle_r1: {attribut: valeur_retenue}}."""
+    with open(chemin, encoding="utf-8") as flux:
+        contenu = yaml.safe_load(flux) or {}
+    return contenu.get("conflits") or {}
+
+
+def _appliquer_arbitrages(puits, conflits, arbitrages):
+    """Applique les décisions métier : la valeur arbitrée remplace celle
+    du pivot sur l'entité, et le conflit correspondant sort du rapport
+    d'arbitrage. Retourne (conflits restants, nombre appliqué)."""
+    if not arbitrages:
+        return conflits, 0
+    par_cle = {p["cle"]: p for p in puits}
+    appliques = 0
+    restants = []
+    for conflit in conflits:
+        valeur = arbitrages.get(conflit.cle, {}).get(conflit.attribut)
+        if valeur is None or conflit.cle not in par_cle:
+            restants.append(conflit)
+            continue
+        par_cle[conflit.cle][conflit.attribut] = valeur
+        appliques += 1
+    return restants, appliques
+
+
+def transformer(chemin_xlsx, chemin_arbitrages=None):
     """Pipeline complet : fichier Excel -> :class:`ResultatTransformation`.
 
-    Fonction pure du fichier source (aucun état externe) : deux
-    exécutions sur le même fichier produisent le même résultat
+    Fonction pure de ses entrées (fichier source + arbitrages
+    versionnés) : deux exécutions produisent le même résultat
     (idempotence, testée sur le fichier réel).
+
+    ``chemin_arbitrages`` : décisions métier R9 (défaut :
+    ``etl/arbitrages.yaml`` versionné).
     """
+    if chemin_arbitrages is None:
+        chemin_arbitrages = CHEMIN_ARBITRAGES
     extractions = {
         FEUILLE_CHRONO: lire_puits_chrono(chemin_xlsx),
         FEUILLE_1956: lire_puits_1956(chemin_xlsx),
@@ -729,6 +767,12 @@ def transformer(chemin_xlsx):
             )
         )
 
+    # Décisions métier versionnées (2.3.2.2) : un conflit arbitré est
+    # appliqué à l'entité et sort du rapport d'arbitrage.
+    conflits, arbitrages_appliques = _appliquer_arbitrages(
+        puits, conflits, _charger_arbitrages(chemin_arbitrages)
+    )
+
     compteurs = {
         "lignes_par_feuille": {
             feuille: extraction.nb_lignes_utiles
@@ -741,6 +785,7 @@ def transformer(chemin_xlsx):
         "horizons": len(horizons),
         "quarantaine": len(quarantaine),
         "conflits": len(conflits),
+        "arbitrages_appliques": arbitrages_appliques,
         "noms_composes": len(noms_composes),
     }
     return ResultatTransformation(

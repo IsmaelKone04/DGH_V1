@@ -107,6 +107,7 @@ class TestCompteursReels:
             "horizons": 73,
             "quarantaine": 511,
             "conflits": 134,
+            "arbitrages_appliques": 0,  # etl/arbitrages.yaml sans décision
             "noms_composes": 61,
         }
 
