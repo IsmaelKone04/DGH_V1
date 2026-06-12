@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block titre %}Changer le mot de passe{% endblock %}
+
+{% block contenu %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <h5 class="mb-0">Changer le mot de passe</h5>
+            </div>
+            <div class="card-body p-4">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+
+                    {% for champ in form %}
+                    <div class="mb-3">
+                        <label for="{{ champ.id_for_label }}" class="form-label fw-semibold">
+                            {{ champ.label }}
+                        </label>
+                        <input type="password"
+                               id="{{ champ.id_for_label }}"
+                               name="{{ champ.html_name }}"
+                               class="form-control{% if champ.errors %} is-invalid{% endif %}"
+                               autocomplete="{% if champ.html_name == 'old_password' %}current-password{% else %}new-password{% endif %}">
+                        {% if champ.errors %}
+                        <div class="invalid-feedback">{{ champ.errors|join:", " }}</div>
+                        {% endif %}
+                        {% if champ.help_text %}
+                        <div class="form-text text-muted small">{{ champ.help_text }}</div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary">Enregistrer</button>
+                        <a href="/" class="btn btn-outline-secondary">Annuler</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

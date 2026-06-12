@@ -6,6 +6,7 @@ Toutes les valeurs sensibles ou dépendantes de l'environnement proviennent
 du fichier .env (non versionné) lu par django-environ. Aucun secret ici.
 """
 
+import datetime
 from pathlib import Path
 
 import environ
@@ -29,6 +30,8 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    # Sécurité — verrouillage après 5 échecs (3.1.1.2)
+    "axes",
     # Applications métier SIGFOR
     "apps.referentiels",
     "apps.puits",
@@ -38,6 +41,8 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    # AxesMiddleware doit être après Session et avant Auth (doc axes 7.x)
+    "axes.middleware.AxesMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -82,6 +87,28 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # Modèle utilisateur personnalisé — défini AVANT la première migration
 # (obligation Django) ; enrichi en Phase 3 avec les rôles SIGFOR.
 AUTH_USER_MODEL = "comptes.Utilisateur"
+
+# Backends d'authentification : AxesStandaloneBackend EN PREMIER pour que
+# le verrouillage soit vérifié avant la validation du mot de passe.
+AUTHENTICATION_BACKENDS = [
+    "axes.backends.AxesStandaloneBackend",
+    "django.contrib.auth.backends.ModelBackend",
+]
+
+# --- Verrouillage après 5 échecs (3.1.1.2 — django-axes 7.x) ---
+AXES_FAILURE_LIMIT = 5
+AXES_LOCK_OUT_AT_FAILURE = True
+AXES_COOLOFF_TIME = datetime.timedelta(hours=1)
+AXES_RESET_ON_SUCCESS = True
+
+# --- Sessions — expiration après 60 min d'inactivité (3.1.1.2) ---
+SESSION_COOKIE_AGE = 3600
+SESSION_SAVE_EVERY_REQUEST = True  # renouvelle le délai à chaque requête
+
+# --- Authentification : URLs nommées ---
+LOGIN_URL = "comptes:connexion"
+LOGIN_REDIRECT_URL = "/"
+LOGOUT_REDIRECT_URL = "comptes:connexion"
 
 # Option du cahier des charges (3.1.1.1) : masquer les données
 # financières (AFE, coûts réels, rapports financiers) aux Lecteurs.

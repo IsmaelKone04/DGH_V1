@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block titre %}Connexion{% endblock %}
+
+{% block contenu %}
+<div class="row justify-content-center">
+    <div class="col-md-5 col-lg-4">
+        <div class="card shadow-sm mt-4">
+            <div class="card-header bg-primary text-white text-center py-3">
+                <h5 class="mb-0">SIGFOR</h5>
+                <small class="text-white-50">Gestion des Forages Petroliers</small>
+            </div>
+            <div class="card-body p-4">
+
+                {% if form.errors %}
+                <div class="alert alert-danger py-2 small" role="alert">
+                    Identifiant ou mot de passe incorrect.
+                </div>
+                {% endif %}
+
+                <form method="post" novalidate>
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label for="id_username" class="form-label fw-semibold">Identifiant</label>
+                        <input type="text" id="id_username" name="username"
+                               class="form-control{% if form.username.errors %} is-invalid{% endif %}"
+                               autocomplete="username" autofocus required>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="id_password" class="form-label fw-semibold">Mot de passe</label>
+                        <input type="password" id="id_password" name="password"
+                               class="form-control{% if form.password.errors %} is-invalid{% endif %}"
+                               autocomplete="current-password" required>
+                    </div>
+
+                    {% if next %}
+                    <input type="hidden" name="next" value="{{ next }}">
+                    {% endif %}
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary">Se connecter</button>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
