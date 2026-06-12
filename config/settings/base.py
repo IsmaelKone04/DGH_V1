@@ -83,6 +83,11 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # (obligation Django) ; enrichi en Phase 3 avec les rôles SIGFOR.
 AUTH_USER_MODEL = "comptes.Utilisateur"
 
+# Option du cahier des charges (3.1.1.1) : masquer les données
+# financières (AFE, coûts réels, rapports financiers) aux Lecteurs.
+# Activée par défaut (prudence) ; modifiable via .env sans toucher au code.
+MASQUER_FINANCES_LECTEURS = env.bool("MASQUER_FINANCES_LECTEURS", default=True)
+
 # --- Validation des mots de passe ---
 AUTH_PASSWORD_VALIDATORS = [
     {
