@@ -1,0 +1,32 @@
+# Arbitrages métier de la migration SIGFOR (sous-tâche 2.3.2.2).
+#
+# Ce fichier versionné consigne les DÉCISIONS MÉTIER prises par
+# l'utilisateur sur les conflits inter-feuilles R9 (rapport d'arbitrage :
+# docs/arbitrage_migration.md). Tant qu'un conflit n'est pas arbitré ici,
+# le pipeline charge la valeur du PIVOT « Puits Chrono » (ou, à défaut,
+# de la première feuille qui renseigne l'attribut, ordre Chrono > 1956 >
+# Par blocs) et le conflit reste au rapport d'arbitrage.
+#
+# Format d'une décision (valeurs CANONIQUES exigées : statuts/types des
+# tables R2/R3, blocs au format CI-NNN, opérateur en graphie exacte du
+# référentiel) :
+#
+#   conflits:
+#     VITRE1:            # clé R1 du puits (colonne cle_puits du rapport)
+#       bloc: CI-520     # attribut: valeur retenue
+#     ACAJOU2X:
+#       statut: HUILE
+#       type: DEVELOPPEMENT
+#
+# Une décision appliquée retire le conflit du rapport d'arbitrage et la
+# valeur retenue est chargée en base (traçabilité : la graphie source de
+# chaque feuille reste dans valeur_source — règle R10).
+
+conflits: {}
+
+# Politique pour les noms composés R1 (« A1-2X & A1-2X dir »,
+# « LION A4 /LION-A4ST »…) : CONSERVER = la cellule reste un seul puits
+# portant le nom composé (aucun découpage automatique). Tout découpage
+# éventuel sera une décision métier explicite, puits par puits.
+noms_composes:
+  politique: CONSERVER

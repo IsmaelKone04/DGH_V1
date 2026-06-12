@@ -21,6 +21,12 @@ django-simple-history==3.8.0
 openpyxl==3.1.5
 pandas==2.2.3
 
+# ETL — tables de correspondance et arbitrages versionnés (R2/R3/R4)
+PyYAML==6.0.3
+
+# ETL — contrôle croisé DMS <-> X/Y métriques en projection TM 5 NW (R5)
+pyproj==3.7.2
+
 # Exports PDF
 WeasyPrint==65.1
 
