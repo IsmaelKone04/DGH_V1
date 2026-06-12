@@ -27,13 +27,14 @@ class ValeurNormalisee:
     """Résultat d'une règle de normalisation.
 
     - ``valeur`` : valeur canonique (texte pour R2/R3/R4, nombre pour
-      R5/R6), ou ``None`` (source vide → R10, ou valeur en quarantaine) ;
+      R5/R6, ``datetime.date`` pour R7), ou ``None`` (source vide → R10,
+      ou valeur en quarantaine) ;
     - ``source`` : valeur brute d'origine, toujours conservée (traçabilité) ;
     - ``en_quarantaine`` / ``motif`` : renseignés uniquement pour une
       valeur non transformable.
     """
 
-    valeur: str | float | None
+    valeur: object
     source: object
     en_quarantaine: bool = False
     motif: str | None = None
