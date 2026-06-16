@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block titre %}Puits{% endblock %}
+
+{% block contenu %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Puits ({{ page_obj.paginator.count }})</h2>
+    {% if peut_ajouter %}
+    <a href="{% url 'puits:creer' %}" class="btn btn-primary">+ Nouveau puits</a>
+    {% endif %}
+</div>
+
+{# Filtres #}
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-3">
+        <input type="text" name="q" value="{{ recherche }}" class="form-control" placeholder="Nom du puits…">
+    </div>
+    <div class="col-md-2">
+        <select name="statut" class="form-select">
+            <option value="">— Statut —</option>
+            {% for val, lib in statuts %}
+            <option value="{{ val }}" {% if statut_actif == val %}selected{% endif %}>{{ lib }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-2">
+        <select name="type_puits" class="form-select">
+            <option value="">— Type —</option>
+            {% for val, lib in types %}
+            <option value="{{ val }}" {% if type_actif == val %}selected{% endif %}>{{ lib }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-2">
+        <select name="environnement" class="form-select">
+            <option value="">— Env. —</option>
+            {% for val, lib in environnements %}
+            <option value="{{ val }}" {% if environnement_actif == val %}selected{% endif %}>{{ lib }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-2">
+        <select name="bloc" class="form-select">
+            <option value="">— Bloc —</option>
+            {% for b in blocs %}
+            <option value="{{ b.pk }}" {% if bloc_actif == b.pk|stringformat:"s" %}selected{% endif %}>{{ b.code }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-1 d-flex gap-1">
+        <button type="submit" class="btn btn-secondary w-100">Filtrer</button>
+    </div>
+    {% if peut_supprimer %}
+    <div class="col-12">
+        <div class="form-check">
+            <input type="checkbox" name="supprimes" value="1" class="form-check-input"
+                   id="chkSupprimes" {% if afficher_supprimes %}checked{% endif %}
+                   onchange="this.form.submit()">
+            <label class="form-check-label" for="chkSupprimes">Afficher les puits supprimés</label>
+        </div>
+    </div>
+    {% endif %}
+</form>
+
+{# Tableau #}
+{% if page_obj.object_list %}
+<div class="table-responsive">
+    <table class="table table-hover table-sm align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Nom</th>
+                <th>Bloc</th>
+                <th>Statut</th>
+                <th>Type</th>
+                <th>Env.</th>
+                <th>TD (m)</th>
+                <th>Date fin</th>
+                <th>État</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in page_obj %}
+            <tr {% if p.est_supprime %}class="text-muted"{% endif %}>
+                <td><a href="{% url 'puits:detail' pk=p.pk %}">{{ p.nom }}</a></td>
+                <td>{{ p.bloc.code|default:"—" }}</td>
+                <td>
+                    {% if p.statut %}
+                    <span class="badge bg-secondary">{{ p.get_statut_display }}</span>
+                    {% else %}—{% endif %}
+                </td>
+                <td>{{ p.get_type_puits_display|default:"—" }}</td>
+                <td>{{ p.get_environnement_display|default:"—" }}</td>
+                <td>{{ p.td_m|default:"—" }}</td>
+                <td>{{ p.date_fin_forage|default:"—" }}</td>
+                <td>
+                    {% if p.est_supprime %}
+                    <span class="badge bg-danger">Supprimé</span>
+                    {% else %}
+                    <span class="badge bg-success">Actif</span>
+                    {% endif %}
+                </td>
+                <td class="text-nowrap">
+                    {% if peut_modifier and not p.est_supprime %}
+                    <a href="{% url 'puits:modifier' pk=p.pk %}" class="btn btn-sm btn-outline-primary">Modifier</a>
+                    {% endif %}
+                    {% if peut_supprimer %}
+                        {% if p.est_supprime %}
+                        <form method="post" action="{% url 'puits:restaurer' pk=p.pk %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-success">Restaurer</button>
+                        </form>
+                        {% else %}
+                        <form method="post" action="{% url 'puits:supprimer' pk=p.pk %}" class="d-inline"
+                              onsubmit="return confirm('Confirmer la suppression de « {{ p.nom }} » ?')">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+                        </form>
+                        {% endif %}
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{# Pagination #}
+{% if page_obj.has_other_pages %}
+<nav>
+    <ul class="pagination pagination-sm">
+        {% if page_obj.has_previous %}
+        <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ recherche }}&statut={{ statut_actif }}&type_puits={{ type_actif }}&environnement={{ environnement_actif }}&bloc={{ bloc_actif }}{% if afficher_supprimes %}&supprimes=1{% endif %}">«</a>
+        </li>
+        {% endif %}
+        <li class="page-item disabled">
+            <span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+        </li>
+        {% if page_obj.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ recherche }}&statut={{ statut_actif }}&type_puits={{ type_actif }}&environnement={{ environnement_actif }}&bloc={{ bloc_actif }}{% if afficher_supprimes %}&supprimes=1{% endif %}">»</a>
+        </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+
+{% else %}
+<div class="alert alert-info">Aucun puits ne correspond aux critères de recherche.</div>
+{% endif %}
+{% endblock %}
