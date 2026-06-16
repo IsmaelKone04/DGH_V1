@@ -10,52 +10,101 @@
 </div>
 
 {# Filtres #}
-<form method="get" class="row g-2 mb-3">
-    <div class="col-md-3">
-        <input type="text" name="q" value="{{ recherche }}" class="form-control" placeholder="Nom du puits…">
+<form method="get" class="mb-3">
+    <div class="row g-2">
+        <div class="col-md-3">
+            <input type="text" name="q" value="{{ recherche }}" class="form-control"
+                   placeholder="Nom du puits (insensible aux espaces)…">
+        </div>
+        <div class="col-md-2">
+            <select name="statut" class="form-select">
+                <option value="">— Statut —</option>
+                {% for val, lib in statuts %}
+                <option value="{{ val }}" {% if statut_actif == val %}selected{% endif %}>{{ lib }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="type_puits" class="form-select">
+                <option value="">— Type —</option>
+                {% for val, lib in types %}
+                <option value="{{ val }}" {% if type_actif == val %}selected{% endif %}>{{ lib }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="environnement" class="form-select">
+                <option value="">— Env. —</option>
+                {% for val, lib in environnements %}
+                <option value="{{ val }}" {% if environnement_actif == val %}selected{% endif %}>{{ lib }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="bloc" class="form-select">
+                <option value="">— Bloc —</option>
+                {% for b in blocs %}
+                <option value="{{ b.pk }}" {% if bloc_actif == b.pk|stringformat:"s" %}selected{% endif %}>{{ b.code }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-1">
+            <button type="submit" class="btn btn-secondary w-100">Filtrer</button>
+        </div>
     </div>
-    <div class="col-md-2">
-        <select name="statut" class="form-select">
-            <option value="">— Statut —</option>
-            {% for val, lib in statuts %}
-            <option value="{{ val }}" {% if statut_actif == val %}selected{% endif %}>{{ lib }}</option>
-            {% endfor %}
-        </select>
+
+    {# Deuxième ligne de filtres #}
+    <div class="row g-2 mt-1">
+        <div class="col-md-3">
+            <select name="operateur" class="form-select">
+                <option value="">— Opérateur —</option>
+                {% for op in operateurs %}
+                <option value="{{ op.pk }}" {% if operateur_actif == op.pk|stringformat:"s" %}selected{% endif %}>{{ op.nom }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <div class="input-group">
+                <span class="input-group-text small">TD ft ≥</span>
+                <input type="number" name="td_min" value="{{ td_min }}" class="form-control"
+                       placeholder="min" step="1" min="0">
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="input-group">
+                <span class="input-group-text small">TD ft ≤</span>
+                <input type="number" name="td_max" value="{{ td_max }}" class="form-control"
+                       placeholder="max" step="1" min="0">
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="input-group">
+                <span class="input-group-text small">Année ≥</span>
+                <input type="number" name="annee_min" value="{{ annee_min }}" class="form-control"
+                       placeholder="1956" min="1956" max="2099">
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="input-group">
+                <span class="input-group-text small">Année ≤</span>
+                <input type="number" name="annee_max" value="{{ annee_max }}" class="form-control"
+                       placeholder="2099" min="1956" max="2099">
+            </div>
+        </div>
+        <div class="col-md-1">
+            <a href="{% url 'puits:liste' %}" class="btn btn-outline-secondary w-100">Réinit.</a>
+        </div>
     </div>
-    <div class="col-md-2">
-        <select name="type_puits" class="form-select">
-            <option value="">— Type —</option>
-            {% for val, lib in types %}
-            <option value="{{ val }}" {% if type_actif == val %}selected{% endif %}>{{ lib }}</option>
-            {% endfor %}
-        </select>
-    </div>
-    <div class="col-md-2">
-        <select name="environnement" class="form-select">
-            <option value="">— Env. —</option>
-            {% for val, lib in environnements %}
-            <option value="{{ val }}" {% if environnement_actif == val %}selected{% endif %}>{{ lib }}</option>
-            {% endfor %}
-        </select>
-    </div>
-    <div class="col-md-2">
-        <select name="bloc" class="form-select">
-            <option value="">— Bloc —</option>
-            {% for b in blocs %}
-            <option value="{{ b.pk }}" {% if bloc_actif == b.pk|stringformat:"s" %}selected{% endif %}>{{ b.code }}</option>
-            {% endfor %}
-        </select>
-    </div>
-    <div class="col-md-1 d-flex gap-1">
-        <button type="submit" class="btn btn-secondary w-100">Filtrer</button>
-    </div>
+
     {% if peut_supprimer %}
-    <div class="col-12">
-        <div class="form-check">
-            <input type="checkbox" name="supprimes" value="1" class="form-check-input"
-                   id="chkSupprimes" {% if afficher_supprimes %}checked{% endif %}
-                   onchange="this.form.submit()">
-            <label class="form-check-label" for="chkSupprimes">Afficher les puits supprimés</label>
+    <div class="row mt-1">
+        <div class="col-12">
+            <div class="form-check">
+                <input type="checkbox" name="supprimes" value="1" class="form-check-input"
+                       id="chkSupprimes" {% if afficher_supprimes %}checked{% endif %}
+                       onchange="this.form.submit()">
+                <label class="form-check-label" for="chkSupprimes">Afficher les puits supprimés</label>
+            </div>
         </div>
     </div>
     {% endif %}
@@ -67,13 +116,53 @@
     <table class="table table-hover table-sm align-middle">
         <thead class="table-light">
             <tr>
-                <th>Nom</th>
-                <th>Bloc</th>
-                <th>Statut</th>
+                <th>
+                    {% if tri == "nom" %}
+                    <a href="?{{ params_filtres }}&tri=-nom">Nom ▲</a>
+                    {% elif tri == "-nom" %}
+                    <a href="?{{ params_filtres }}&tri=nom">Nom ▼</a>
+                    {% else %}
+                    <a href="?{{ params_filtres }}&tri=nom">Nom</a>
+                    {% endif %}
+                </th>
+                <th>
+                    {% if tri == "bloc" %}
+                    <a href="?{{ params_filtres }}&tri=-bloc">Bloc ▲</a>
+                    {% elif tri == "-bloc" %}
+                    <a href="?{{ params_filtres }}&tri=bloc">Bloc ▼</a>
+                    {% else %}
+                    <a href="?{{ params_filtres }}&tri=bloc">Bloc</a>
+                    {% endif %}
+                </th>
+                <th>
+                    {% if tri == "statut" %}
+                    <a href="?{{ params_filtres }}&tri=-statut">Statut ▲</a>
+                    {% elif tri == "-statut" %}
+                    <a href="?{{ params_filtres }}&tri=statut">Statut ▼</a>
+                    {% else %}
+                    <a href="?{{ params_filtres }}&tri=statut">Statut</a>
+                    {% endif %}
+                </th>
                 <th>Type</th>
                 <th>Env.</th>
-                <th>TD (m)</th>
-                <th>Date fin</th>
+                <th>
+                    {% if tri == "td_m" %}
+                    <a href="?{{ params_filtres }}&tri=-td_m">TD (m) ▲</a>
+                    {% elif tri == "-td_m" %}
+                    <a href="?{{ params_filtres }}&tri=td_m">TD (m) ▼</a>
+                    {% else %}
+                    <a href="?{{ params_filtres }}&tri=td_m">TD (m)</a>
+                    {% endif %}
+                </th>
+                <th>
+                    {% if tri == "date" %}
+                    <a href="?{{ params_filtres }}&tri=-date">Date fin ▲</a>
+                    {% elif tri == "-date" %}
+                    <a href="?{{ params_filtres }}&tri=date">Date fin ▼</a>
+                    {% else %}
+                    <a href="?{{ params_filtres }}&tri=date">Date fin</a>
+                    {% endif %}
+                </th>
                 <th>État</th>
                 <th></th>
             </tr>
@@ -130,7 +219,7 @@
     <ul class="pagination pagination-sm">
         {% if page_obj.has_previous %}
         <li class="page-item">
-            <a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ recherche }}&statut={{ statut_actif }}&type_puits={{ type_actif }}&environnement={{ environnement_actif }}&bloc={{ bloc_actif }}{% if afficher_supprimes %}&supprimes=1{% endif %}">«</a>
+            <a class="page-link" href="?{{ params_filtres }}&page={{ page_obj.previous_page_number }}">«</a>
         </li>
         {% endif %}
         <li class="page-item disabled">
@@ -138,7 +227,7 @@
         </li>
         {% if page_obj.has_next %}
         <li class="page-item">
-            <a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ recherche }}&statut={{ statut_actif }}&type_puits={{ type_actif }}&environnement={{ environnement_actif }}&bloc={{ bloc_actif }}{% if afficher_supprimes %}&supprimes=1{% endif %}">»</a>
+            <a class="page-link" href="?{{ params_filtres }}&page={{ page_obj.next_page_number }}">»</a>
         </li>
         {% endif %}
     </ul>

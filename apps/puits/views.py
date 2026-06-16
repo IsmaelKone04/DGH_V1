@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Vues CRUD des puits SIGFOR (4.1.2.1).
+"""Vues CRUD des puits SIGFOR (4.1.2.1 / 4.2.1.1).
 
 Permissions (matrice §3.1.1.1) :
   - Lecteur      : view uniquement → liste et détail en lecture seule
@@ -7,31 +7,52 @@ Permissions (matrice §3.1.1.1) :
   - Admin        : idem + delete → suppression logique + restauration
 """
 
+from decimal import Decimal, InvalidOperation
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
+from django.db.models import Value
+from django.db.models.functions import Replace
 from django.shortcuts import get_object_or_404, redirect, render
 
-from apps.referentiels.models import Bloc
+from apps.referentiels.models import Bloc, Operateur
 
 from .forms import ForageForm, HorizonFormSet, PuitsForm
 from .models import Environnement, Forage, Puits, StatutPuits, TypePuits
 
 PAR_PAGE = 25
 
+_CHAMPS_TRI = {
+    "nom": "nom",
+    "-nom": "-nom",
+    "bloc": "bloc__code",
+    "-bloc": "-bloc__code",
+    "statut": "statut",
+    "-statut": "-statut",
+    "td_m": "td_m",
+    "-td_m": "-td_m",
+    "date": "date_fin_forage",
+    "-date": "-date_fin_forage",
+}
+
 
 @login_required
 def liste(request):
-    """Liste paginée des puits avec filtres multicritères."""
+    """Liste paginée des puits avec filtres multicritères (4.2.1.1)."""
     if not request.user.has_perm("puits.view_puits"):
         raise PermissionDenied
 
-    qs = Puits.objects.select_related("bloc", "operateur").order_by("nom")
+    qs = Puits.objects.select_related("bloc", "operateur")
 
+    # Recherche par nom : insensible à la casse ET aux espaces (R1)
     recherche = request.GET.get("q", "").strip()
     if recherche:
-        qs = qs.filter(nom__icontains=recherche)
+        terme_norm = recherche.replace(" ", "")
+        qs = qs.annotate(
+            _nom_norm=Replace("nom", Value(" "), Value(""))
+        ).filter(_nom_norm__icontains=terme_norm)
 
     statut = request.GET.get("statut", "")
     if statut:
@@ -49,12 +70,50 @@ def liste(request):
     if bloc_id:
         qs = qs.filter(bloc_id=bloc_id)
 
+    operateur_id = request.GET.get("operateur", "")
+    if operateur_id:
+        qs = qs.filter(operateur_id=operateur_id)
+
+    td_min = request.GET.get("td_min", "").strip()
+    if td_min:
+        try:
+            qs = qs.filter(td_ft__gte=Decimal(td_min))
+        except (InvalidOperation, ValueError):
+            td_min = ""
+
+    td_max = request.GET.get("td_max", "").strip()
+    if td_max:
+        try:
+            qs = qs.filter(td_ft__lte=Decimal(td_max))
+        except (InvalidOperation, ValueError):
+            td_max = ""
+
+    annee_min = request.GET.get("annee_min", "").strip()
+    if annee_min:
+        try:
+            qs = qs.filter(date_fin_forage__year__gte=int(annee_min))
+        except (ValueError, TypeError):
+            annee_min = ""
+
+    annee_max = request.GET.get("annee_max", "").strip()
+    if annee_max:
+        try:
+            qs = qs.filter(date_fin_forage__year__lte=int(annee_max))
+        except (ValueError, TypeError):
+            annee_max = ""
+
     afficher_supprimes = request.GET.get("supprimes") == "1"
     if not afficher_supprimes:
         qs = qs.filter(est_supprime=False)
 
+    tri = request.GET.get("tri", "nom")
+    qs = qs.order_by(_CHAMPS_TRI.get(tri, "nom"))
+
     paginator = Paginator(qs, PAR_PAGE)
     page_obj = paginator.get_page(request.GET.get("page"))
+
+    params = request.GET.copy()
+    params.pop("page", None)
 
     return render(
         request,
@@ -66,11 +125,19 @@ def liste(request):
             "type_actif": type_puits,
             "environnement_actif": environnement,
             "bloc_actif": bloc_id,
+            "operateur_actif": operateur_id,
+            "td_min": td_min,
+            "td_max": td_max,
+            "annee_min": annee_min,
+            "annee_max": annee_max,
+            "tri": tri,
             "afficher_supprimes": afficher_supprimes,
             "statuts": StatutPuits.choices,
             "types": TypePuits.choices,
             "environnements": Environnement.choices,
             "blocs": Bloc.objects.filter(actif=True).order_by("code"),
+            "operateurs": Operateur.objects.filter(actif=True).order_by("nom"),
+            "params_filtres": params.urlencode(),
             "peut_ajouter": request.user.has_perm("puits.add_puits"),
             "peut_modifier": request.user.has_perm("puits.change_puits"),
             "peut_supprimer": request.user.has_perm("puits.delete_puits"),
