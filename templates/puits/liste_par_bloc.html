@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block titre %}Puits — vue par bloc{% endblock %}
+
+{% block contenu %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Puits par bloc ({{ total }} puits actifs)</h2>
+    <div class="d-flex gap-2">
+        <a href="{% url 'puits:chronologique' %}" class="btn btn-outline-secondary">Vue chronologique</a>
+        <a href="{% url 'puits:liste' %}" class="btn btn-outline-secondary">Vue filtrée</a>
+    </div>
+</div>
+
+{% if groupes %}
+{% for groupe in groupes %}
+<div class="card mb-3">
+    <div class="card-header fw-semibold d-flex justify-content-between">
+        <span>{{ groupe.code_bloc }}</span>
+        <span class="badge bg-secondary">{{ groupe.puits|length }} puits</span>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-sm mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Nom</th>
+                    <th>Opérateur</th>
+                    <th>Statut</th>
+                    <th>Type</th>
+                    <th>Environnement</th>
+                    <th>TD (m)</th>
+                    <th>Date fin forage</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in groupe.puits %}
+                <tr>
+                    <td><a href="{% url 'puits:detail' pk=p.pk %}">{{ p.nom }}</a></td>
+                    <td>{{ p.operateur.nom|default:"—" }}</td>
+                    <td>
+                        {% if p.statut %}
+                        <span class="badge bg-secondary">{{ p.get_statut_display }}</span>
+                        {% else %}—{% endif %}
+                    </td>
+                    <td>{{ p.get_type_puits_display|default:"—" }}</td>
+                    <td>{{ p.get_environnement_display|default:"—" }}</td>
+                    <td>{{ p.td_m|default:"—" }}</td>
+                    <td>{{ p.date_fin_forage|default:"—" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endfor %}
+{% else %}
+<div class="alert alert-info">Aucun puits actif enregistré.</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block titre %}Puits — vue chronologique{% endblock %}
+
+{% block contenu %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Puits — vue chronologique ({{ page_obj.paginator.count }})</h2>
+    <div class="d-flex gap-2">
+        <a href="{% url 'puits:par_bloc' %}" class="btn btn-outline-secondary">Vue par bloc</a>
+        <a href="{% url 'puits:liste' %}" class="btn btn-outline-secondary">Vue filtrée</a>
+    </div>
+</div>
+
+{% if page_obj.object_list %}
+<div class="table-responsive">
+    <table class="table table-hover table-sm align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Nom</th>
+                <th>Bloc</th>
+                <th>Opérateur</th>
+                <th>Statut</th>
+                <th>Type</th>
+                <th>Environnement</th>
+                <th>TD (m)</th>
+                <th>Date fin forage</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in page_obj %}
+            <tr>
+                <td><a href="{% url 'puits:detail' pk=p.pk %}">{{ p.nom }}</a></td>
+                <td>{{ p.bloc.code|default:"—" }}</td>
+                <td>{{ p.operateur.nom|default:"—" }}</td>
+                <td>
+                    {% if p.statut %}
+                    <span class="badge bg-secondary">{{ p.get_statut_display }}</span>
+                    {% else %}—{% endif %}
+                </td>
+                <td>{{ p.get_type_puits_display|default:"—" }}</td>
+                <td>{{ p.get_environnement_display|default:"—" }}</td>
+                <td>{{ p.td_m|default:"—" }}</td>
+                <td>{{ p.date_fin_forage|default:"—" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if page_obj.has_other_pages %}
+<nav>
+    <ul class="pagination pagination-sm">
+        {% if page_obj.has_previous %}
+        <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.previous_page_number }}">«</a>
+        </li>
+        {% endif %}
+        <li class="page-item disabled">
+            <span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+        </li>
+        {% if page_obj.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.next_page_number }}">»</a>
+        </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+
+{% else %}
+<div class="alert alert-info">Aucun puits actif enregistré.</div>
+{% endif %}
+{% endblock %}

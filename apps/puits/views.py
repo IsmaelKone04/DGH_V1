@@ -147,17 +147,103 @@ def liste(request):
 
 @login_required
 def detail(request, pk):
-    """Fiche de consultation d'un puits."""
+    """Fiche consolidée d'un puits (4.2.1.2) : identité, forages + horizons, audit."""
     if not request.user.has_perm("puits.view_puits"):
         raise PermissionDenied
     puits = get_object_or_404(Puits, pk=pk)
+
+    forages = (
+        puits.forages
+        .select_related("operateur", "rig", "contracteur")
+        .prefetch_related("horizons__formation")
+        .order_by("annee", "date_debut")
+    )
+
+    # Historique d'audit visible par Gestionnaire et Admin uniquement
+    peut_voir_audit = request.user.has_perm("puits.change_puits")
+    historique_audit = []
+    if peut_voir_audit:
+        records = list(
+            puits.history.select_related("history_user").order_by("-history_date")[:15]
+        )
+        for i, rec in enumerate(records):
+            prev = records[i + 1] if i + 1 < len(records) else None
+            changements = []
+            if prev:
+                try:
+                    delta = rec.diff_against(prev)
+                    changements = [
+                        {"champ": c.field, "avant": c.old, "apres": c.new}
+                        for c in delta.changes
+                    ]
+                except Exception:
+                    pass
+            historique_audit.append(
+                {
+                    "date": rec.history_date,
+                    "utilisateur": rec.history_user,
+                    "type": rec.get_history_type_display(),
+                    "changements": changements,
+                }
+            )
+
     return render(
         request,
         "puits/detail.html",
         {
             "puits": puits,
+            "forages": forages,
             "peut_modifier": request.user.has_perm("puits.change_puits"),
             "peut_supprimer": request.user.has_perm("puits.delete_puits"),
+            "peut_voir_audit": peut_voir_audit,
+            "historique_audit": historique_audit,
+        },
+    )
+
+
+@login_required
+def liste_chronologique(request):
+    """Tous les puits actifs triés chronologiquement par date_fin_forage (4.2.1.2)."""
+    if not request.user.has_perm("puits.view_puits"):
+        raise PermissionDenied
+    qs = (
+        Puits.objects.filter(est_supprime=False)
+        .select_related("bloc", "operateur")
+        .order_by("date_fin_forage", "nom")
+    )
+    paginator = Paginator(qs, PAR_PAGE)
+    page_obj = paginator.get_page(request.GET.get("page"))
+    return render(request, "puits/liste_chronologique.html", {"page_obj": page_obj})
+
+
+@login_required
+def liste_par_bloc(request):
+    """Puits actifs regroupés par bloc (4.2.1.2)."""
+    from itertools import groupby
+
+    if not request.user.has_perm("puits.view_puits"):
+        raise PermissionDenied
+    puits_qs = list(
+        Puits.objects.filter(est_supprime=False)
+        .select_related("bloc", "operateur")
+        .order_by("bloc__code", "nom")
+    )
+    groupes = []
+    for code_bloc, puits_iter in groupby(
+        puits_qs, key=lambda p: p.bloc.code if p.bloc else None
+    ):
+        groupes.append(
+            {
+                "code_bloc": code_bloc or "Sans bloc",
+                "puits": list(puits_iter),
+            }
+        )
+    return render(
+        request,
+        "puits/liste_par_bloc.html",
+        {
+            "groupes": groupes,
+            "total": len(puits_qs),
         },
     )
 

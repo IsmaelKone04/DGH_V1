@@ -12,6 +12,10 @@
             {% endif %}
         </h2>
         <a href="{% url 'puits:liste' %}" class="text-muted small">← Retour à la liste</a>
+        <span class="text-muted small mx-2">|</span>
+        <a href="{% url 'puits:chronologique' %}" class="text-muted small">Vue chronologique</a>
+        <span class="text-muted small mx-2">|</span>
+        <a href="{% url 'puits:par_bloc' %}" class="text-muted small">Vue par bloc</a>
     </div>
     <div class="d-flex gap-2">
         {% if peut_modifier and not puits.est_supprime %}
@@ -112,45 +116,108 @@
         </div>
     </div>
 
-    {# Forages associés #}
+    {# Forages associés — triés chronologiquement, horizons inline #}
     <div class="col-12">
         <div class="card">
             <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
-                <span>Forages associés ({{ puits.forages.count }})</span>
+                <span>Forages associés ({{ forages|length }})</span>
                 {% if peut_modifier and not puits.est_supprime %}
                 <a href="{% url 'puits:forage_creer' puits_pk=puits.pk %}" class="btn btn-sm btn-outline-primary">+ Nouveau forage</a>
                 {% endif %}
             </div>
-            {% if puits.forages.exists %}
+            {% if forages %}
             <div class="card-body p-0">
-                <table class="table table-sm mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Année</th>
-                            <th>Début</th>
-                            <th>Fin</th>
-                            <th>Rig</th>
-                            <th>TD (m)</th>
-                            <th>Résultat</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for f in puits.forages.all %}
-                        <tr>
-                            <td>{{ f.annee|default:"—" }}</td>
-                            <td>{{ f.date_debut|default:"—" }}</td>
-                            <td>{{ f.date_fin|default:"—" }}</td>
-                            <td>{{ f.rig.nom|default:"—" }}</td>
-                            <td>{{ f.td_m|default:"—" }}</td>
-                            <td>{{ f.resultat|default:"—" }}</td>
-                            <td>
-                                <a href="{% url 'puits:forage_detail' puits_pk=puits.pk pk=f.pk %}" class="btn btn-sm btn-outline-secondary">Détail</a>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+                <div class="accordion accordion-flush" id="accordeonForages">
+                {% for f in forages %}
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed py-2" type="button"
+                                data-bs-toggle="collapse"
+                                data-bs-target="#forage-{{ f.pk }}"
+                                aria-expanded="false">
+                            <span class="me-3 fw-semibold">{{ f.annee|default:"?" }}</span>
+                            <span class="me-3 text-muted">{{ f.date_debut|default:"" }}{% if f.date_debut and f.date_fin %} → {{ f.date_fin }}{% endif %}</span>
+                            <span class="me-3">{{ f.rig.nom|default:"" }}</span>
+                            {% if f.td_m %}<span class="me-3 text-muted">TD {{ f.td_m }} m</span>{% endif %}
+                            {% if f.resultat %}<span class="badge bg-secondary">{{ f.resultat }}</span>{% endif %}
+                        </button>
+                    </h2>
+                    <div id="forage-{{ f.pk }}" class="accordion-collapse collapse">
+                        <div class="accordion-body pt-2">
+                            <div class="row g-2 mb-2">
+                                <div class="col-md-6">
+                                    <dl class="row small mb-0">
+                                        <dt class="col-sm-5">Opérateur</dt>
+                                        <dd class="col-sm-7">{{ f.operateur.nom|default:"—" }}</dd>
+                                        <dt class="col-sm-5">Rig</dt>
+                                        <dd class="col-sm-7">{{ f.rig.nom|default:"—" }}</dd>
+                                        <dt class="col-sm-5">Contracteur</dt>
+                                        <dd class="col-sm-7">{{ f.contracteur.nom|default:"—" }}</dd>
+                                        <dt class="col-sm-5">Durée (j)</dt>
+                                        <dd class="col-sm-7">{{ f.duree_jours|default:"—" }}</dd>
+                                    </dl>
+                                </div>
+                                <div class="col-md-6">
+                                    <dl class="row small mb-0">
+                                        <dt class="col-sm-6">TD (ft)</dt>
+                                        <dd class="col-sm-6">{{ f.td_ft|default:"—" }}</dd>
+                                        <dt class="col-sm-6">TD (m)</dt>
+                                        <dd class="col-sm-6">{{ f.td_m|default:"—" }}</dd>
+                                        {% if peut_modifier %}
+                                        <dt class="col-sm-6">AFE (USD)</dt>
+                                        <dd class="col-sm-6">{{ f.budget_afe_usd|default:"—" }}</dd>
+                                        <dt class="col-sm-6">Coût réel (USD)</dt>
+                                        <dd class="col-sm-6">{{ f.cout_reel_usd|default:"—" }}</dd>
+                                        {% endif %}
+                                        <dt class="col-sm-6">Fuel (t)</dt>
+                                        <dd class="col-sm-6">{{ f.fuel_conso_t|default:"—" }}</dd>
+                                    </dl>
+                                </div>
+                            </div>
+
+                            {# Horizons forés inline #}
+                            {% if f.horizons.all %}
+                            <div class="mt-2">
+                                <strong class="small">Horizons forés</strong>
+                                <table class="table table-sm table-bordered mt-1 mb-2">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Rang</th><th>Formation</th>
+                                            <th>Sommet (m)</th><th>Base (m)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for h in f.horizons.all %}
+                                        <tr>
+                                            <td>{{ h.rang }}</td>
+                                            <td>{{ h.formation.nom }}</td>
+                                            <td>{{ h.prof_sommet_m|default:"—" }}</td>
+                                            <td>{{ h.prof_base_m|default:"—" }}</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            {% endif %}
+
+                            {% if f.objectif or f.resultat %}
+                            <p class="small mb-1">{% if f.objectif %}<strong>Objectif :</strong> {{ f.objectif }} {% endif %}{% if f.resultat %}<strong>Résultat :</strong> {{ f.resultat }}{% endif %}</p>
+                            {% endif %}
+                            {% if f.observations %}
+                            <p class="small text-muted mb-1"><em>{{ f.observations }}</em></p>
+                            {% endif %}
+
+                            <div class="d-flex gap-2 mt-1">
+                                <a href="{% url 'puits:forage_detail' puits_pk=puits.pk pk=f.pk %}" class="btn btn-sm btn-outline-secondary">Fiche complète</a>
+                                {% if peut_modifier %}
+                                <a href="{% url 'puits:forage_modifier' puits_pk=puits.pk pk=f.pk %}" class="btn btn-sm btn-outline-primary">Modifier</a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                </div>
             </div>
             {% else %}
             <div class="card-body text-muted">Aucun forage enregistré.</div>
@@ -164,6 +231,63 @@
         <div class="card">
             <div class="card-header fw-semibold">Observations</div>
             <div class="card-body">{{ puits.observations }}</div>
+        </div>
+    </div>
+    {% endif %}
+
+    {# Journal d'audit — Gestionnaire et Admin uniquement #}
+    {% if peut_voir_audit %}
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header fw-semibold">Journal d'audit (15 dernières entrées)</div>
+            <div class="card-body p-0">
+                {% if historique_audit %}
+                <table class="table table-sm mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date</th>
+                            <th>Utilisateur</th>
+                            <th>Action</th>
+                            <th>Modifications</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for entree in historique_audit %}
+                        <tr>
+                            <td class="text-nowrap">{{ entree.date|date:"d/m/Y H:i" }}</td>
+                            <td>{{ entree.utilisateur|default:"—" }}</td>
+                            <td>
+                                {% if entree.type == "Created" or entree.type == "Création" %}
+                                <span class="badge bg-success">Créé</span>
+                                {% elif entree.type == "Deleted" or entree.type == "Suppression" %}
+                                <span class="badge bg-danger">Supprimé</span>
+                                {% else %}
+                                <span class="badge bg-primary">Modifié</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if entree.changements %}
+                                <ul class="list-unstyled mb-0 small">
+                                    {% for c in entree.changements %}
+                                    <li>
+                                        <strong>{{ c.champ }}</strong> :
+                                        <span class="text-danger">{{ c.avant|default:"—" }}</span>
+                                        → <span class="text-success">{{ c.apres|default:"—" }}</span>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                                {% else %}
+                                <span class="text-muted">—</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="p-3 text-muted">Aucun historique disponible.</div>
+                {% endif %}
+            </div>
         </div>
     </div>
     {% endif %}

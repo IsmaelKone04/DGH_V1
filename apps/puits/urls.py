@@ -10,6 +10,8 @@ app_name = "puits"
 urlpatterns = [
     # Puits
     path("", views.liste, name="liste"),
+    path("chronologique/", views.liste_chronologique, name="chronologique"),
+    path("par-bloc/", views.liste_par_bloc, name="par_bloc"),
     path("creer/", views.creer, name="creer"),
     path("<int:pk>/", views.detail, name="detail"),
     path("<int:pk>/modifier/", views.modifier, name="modifier"),
