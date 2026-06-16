@@ -15,8 +15,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.referentiels.models import Bloc
 
-from .forms import PuitsForm
-from .models import Environnement, Puits, StatutPuits, TypePuits
+from .forms import ForageForm, HorizonFormSet, PuitsForm
+from .models import Environnement, Forage, Puits, StatutPuits, TypePuits
 
 PAR_PAGE = 25
 
@@ -161,4 +161,112 @@ def restaurer(request, pk):
     puits._history_user = request.user
     puits.save(update_fields=["est_supprime", "modifie_le"])
     messages.success(request, f"Puits « {puits} » restauré.")
+    return redirect("puits:detail", pk=puits.pk)
+
+
+# ---------------------------------------------------------------------------
+# Vues Forage (4.1.2.2)
+# ---------------------------------------------------------------------------
+
+
+@login_required
+def forage_detail(request, puits_pk, pk):
+    """Fiche de consultation d'un forage avec ses horizons."""
+    if not request.user.has_perm("puits.view_forage"):
+        raise PermissionDenied
+    puits = get_object_or_404(Puits, pk=puits_pk)
+    forage = get_object_or_404(Forage, pk=pk, puits=puits)
+    return render(
+        request,
+        "puits/forage_detail.html",
+        {
+            "puits": puits,
+            "forage": forage,
+            "horizons": forage.horizons.select_related("formation").order_by("rang"),
+            "peut_modifier": request.user.has_perm("puits.change_forage"),
+            "peut_supprimer": request.user.has_perm("puits.delete_forage"),
+        },
+    )
+
+
+@login_required
+def forage_creer(request, puits_pk):
+    """Formulaire de création d'un forage + horizons inline."""
+    if not request.user.has_perm("puits.add_forage"):
+        raise PermissionDenied
+    puits = get_object_or_404(Puits, pk=puits_pk, est_supprime=False)
+    formulaire = ForageForm(request.POST or None)
+    formset = HorizonFormSet(request.POST or None)
+    if request.method == "POST" and formulaire.is_valid() and formset.is_valid():
+        forage = formulaire.save(commit=False)
+        forage.puits = puits
+        forage._history_user = request.user
+        forage.save()
+        formset.instance = forage
+        horizons = formset.save(commit=False)
+        for h in horizons:
+            h._history_user = request.user
+            h.save()
+        for h in formset.deleted_objects:
+            h.delete()
+        messages.success(request, f"Forage créé pour le puits « {puits} ».")
+        return redirect("puits:forage_detail", puits_pk=puits.pk, pk=forage.pk)
+    return render(
+        request,
+        "puits/forage_form.html",
+        {
+            "puits": puits,
+            "formulaire": formulaire,
+            "formset_horizons": formset,
+            "action": "Créer",
+        },
+    )
+
+
+@login_required
+def forage_modifier(request, puits_pk, pk):
+    """Formulaire de modification d'un forage + horizons inline."""
+    if not request.user.has_perm("puits.change_forage"):
+        raise PermissionDenied
+    puits = get_object_or_404(Puits, pk=puits_pk, est_supprime=False)
+    forage = get_object_or_404(Forage, pk=pk, puits=puits)
+    formulaire = ForageForm(request.POST or None, instance=forage)
+    formset = HorizonFormSet(request.POST or None, instance=forage)
+    if request.method == "POST" and formulaire.is_valid() and formset.is_valid():
+        obj = formulaire.save(commit=False)
+        obj._history_user = request.user
+        obj.save()
+        horizons = formset.save(commit=False)
+        for h in horizons:
+            h._history_user = request.user
+            h.save()
+        for h in formset.deleted_objects:
+            h.delete()
+        messages.success(request, "Forage modifié.")
+        return redirect("puits:forage_detail", puits_pk=puits.pk, pk=forage.pk)
+    return render(
+        request,
+        "puits/forage_form.html",
+        {
+            "puits": puits,
+            "forage": forage,
+            "formulaire": formulaire,
+            "formset_horizons": formset,
+            "action": "Modifier",
+        },
+    )
+
+
+@login_required
+def forage_supprimer(request, puits_pk, pk):
+    """Suppression physique d'un forage (POST uniquement, Admin)."""
+    if not request.user.has_perm("puits.delete_forage"):
+        raise PermissionDenied
+    if request.method != "POST":
+        raise PermissionDenied
+    puits = get_object_or_404(Puits, pk=puits_pk)
+    forage = get_object_or_404(Forage, pk=pk, puits=puits)
+    forage._history_user = request.user
+    forage.delete()
+    messages.success(request, "Forage supprimé.")
     return redirect("puits:detail", pk=puits.pk)

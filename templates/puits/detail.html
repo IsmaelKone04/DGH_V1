@@ -113,10 +113,15 @@
     </div>
 
     {# Forages associés #}
-    {% if puits.forages.exists %}
     <div class="col-12">
         <div class="card">
-            <div class="card-header fw-semibold">Forages associés ({{ puits.forages.count }})</div>
+            <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+                <span>Forages associés ({{ puits.forages.count }})</span>
+                {% if peut_modifier and not puits.est_supprime %}
+                <a href="{% url 'puits:forage_creer' puits_pk=puits.pk %}" class="btn btn-sm btn-outline-primary">+ Nouveau forage</a>
+                {% endif %}
+            </div>
+            {% if puits.forages.exists %}
             <div class="card-body p-0">
                 <table class="table table-sm mb-0">
                     <thead class="table-light">
@@ -127,6 +132,7 @@
                             <th>Rig</th>
                             <th>TD (m)</th>
                             <th>Résultat</th>
+                            <th></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -138,14 +144,19 @@
                             <td>{{ f.rig.nom|default:"—" }}</td>
                             <td>{{ f.td_m|default:"—" }}</td>
                             <td>{{ f.resultat|default:"—" }}</td>
+                            <td>
+                                <a href="{% url 'puits:forage_detail' puits_pk=puits.pk pk=f.pk %}" class="btn btn-sm btn-outline-secondary">Détail</a>
+                            </td>
                         </tr>
                         {% endfor %}
                     </tbody>
                 </table>
             </div>
+            {% else %}
+            <div class="card-body text-muted">Aucun forage enregistré.</div>
+            {% endif %}
         </div>
     </div>
-    {% endif %}
 
     {# Observations #}
     {% if puits.observations %}

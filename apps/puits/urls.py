@@ -8,10 +8,24 @@ from . import views
 app_name = "puits"
 
 urlpatterns = [
+    # Puits
     path("", views.liste, name="liste"),
     path("creer/", views.creer, name="creer"),
     path("<int:pk>/", views.detail, name="detail"),
     path("<int:pk>/modifier/", views.modifier, name="modifier"),
     path("<int:pk>/supprimer/", views.supprimer, name="supprimer"),
     path("<int:pk>/restaurer/", views.restaurer, name="restaurer"),
+    # Forages (imbriqués sous un puits)
+    path("<int:puits_pk>/forages/creer/", views.forage_creer, name="forage_creer"),
+    path("<int:puits_pk>/forages/<int:pk>/", views.forage_detail, name="forage_detail"),
+    path(
+        "<int:puits_pk>/forages/<int:pk>/modifier/",
+        views.forage_modifier,
+        name="forage_modifier",
+    ),
+    path(
+        "<int:puits_pk>/forages/<int:pk>/supprimer/",
+        views.forage_supprimer,
+        name="forage_supprimer",
+    ),
 ]
