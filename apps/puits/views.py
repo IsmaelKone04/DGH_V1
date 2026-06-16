@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Vues CRUD des puits SIGFOR (4.1.2.1 / 4.2.1.1).
+"""Vues CRUD des puits SIGFOR (4.1.2.1 / 4.2.1.1 / 4.3.1.1).
 
 Permissions (matrice §3.1.1.1) :
   - Lecteur      : view uniquement → liste et détail en lecture seule
@@ -7,6 +7,8 @@ Permissions (matrice §3.1.1.1) :
   - Admin        : idem + delete → suppression logique + restauration
 """
 
+import csv
+import io
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
@@ -15,7 +17,12 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Value
 from django.db.models.functions import Replace
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+
+import openpyxl
+from openpyxl.styles import Font, PatternFill
 
 from apps.referentiels.models import Bloc, Operateur
 
@@ -37,16 +44,55 @@ _CHAMPS_TRI = {
     "-date": "-date_fin_forage",
 }
 
+# Colonnes export — correspondance avec les feuilles Excel source (4.3.1.1)
+_EN_TETES_EXPORT = [
+    "Nom",
+    "Bloc",
+    "Opérateur",
+    "Statut",
+    "Type",
+    "Environnement",
+    "TD (ft)",
+    "TD (m)",
+    "KB/RT (ft)",
+    "Profondeur eau (m)",
+    "Formation au TD",
+    "Latitude tête (°)",
+    "Longitude tête (°)",
+    "Latitude fond (°)",
+    "Longitude fond (°)",
+    "Date fin forage",
+    "État",
+]
 
-@login_required
-def liste(request):
-    """Liste paginée des puits avec filtres multicritères (4.2.1.1)."""
-    if not request.user.has_perm("puits.view_puits"):
-        raise PermissionDenied
 
-    qs = Puits.objects.select_related("bloc", "operateur")
+def _ligne_puits(p):
+    """Convertit un objet Puits en liste de valeurs pour l'export."""
+    return [
+        p.nom,
+        p.bloc.code if p.bloc else "",
+        p.operateur.nom if p.operateur else "",
+        p.get_statut_display() if p.statut else "",
+        p.get_type_puits_display() if p.type_puits else "",
+        p.get_environnement_display() if p.environnement else "",
+        float(p.td_ft) if p.td_ft is not None else "",
+        float(p.td_m) if p.td_m is not None else "",
+        float(p.kb_rt_ft) if p.kb_rt_ft is not None else "",
+        float(p.profondeur_eau_m) if p.profondeur_eau_m is not None else "",
+        p.formation_td.nom if p.formation_td else "",
+        float(p.latitude_dd) if p.latitude_dd is not None else "",
+        float(p.longitude_dd) if p.longitude_dd is not None else "",
+        float(p.latitude_fond_dd) if p.latitude_fond_dd is not None else "",
+        float(p.longitude_fond_dd) if p.longitude_fond_dd is not None else "",
+        str(p.date_fin_forage) if p.date_fin_forage else "",
+        "Supprimé" if p.est_supprime else "Actif",
+    ]
 
-    # Recherche par nom : insensible à la casse ET aux espaces (R1)
+
+def _construire_qs(request):
+    """Construit le queryset filtré (partagé par liste, export Excel et CSV)."""
+    qs = Puits.objects.select_related("bloc", "operateur", "formation_td")
+
     recherche = request.GET.get("q", "").strip()
     if recherche:
         terme_norm = recherche.replace(" ", "")
@@ -79,28 +125,28 @@ def liste(request):
         try:
             qs = qs.filter(td_ft__gte=Decimal(td_min))
         except (InvalidOperation, ValueError):
-            td_min = ""
+            pass
 
     td_max = request.GET.get("td_max", "").strip()
     if td_max:
         try:
             qs = qs.filter(td_ft__lte=Decimal(td_max))
         except (InvalidOperation, ValueError):
-            td_max = ""
+            pass
 
     annee_min = request.GET.get("annee_min", "").strip()
     if annee_min:
         try:
             qs = qs.filter(date_fin_forage__year__gte=int(annee_min))
         except (ValueError, TypeError):
-            annee_min = ""
+            pass
 
     annee_max = request.GET.get("annee_max", "").strip()
     if annee_max:
         try:
             qs = qs.filter(date_fin_forage__year__lte=int(annee_max))
         except (ValueError, TypeError):
-            annee_max = ""
+            pass
 
     afficher_supprimes = request.GET.get("supprimes") == "1"
     if not afficher_supprimes:
@@ -108,6 +154,30 @@ def liste(request):
 
     tri = request.GET.get("tri", "nom")
     qs = qs.order_by(_CHAMPS_TRI.get(tri, "nom"))
+
+    return qs, afficher_supprimes
+
+
+@login_required
+def liste(request):
+    """Liste paginée des puits avec filtres multicritères (4.2.1.1)."""
+    if not request.user.has_perm("puits.view_puits"):
+        raise PermissionDenied
+
+    qs, afficher_supprimes = _construire_qs(request)
+
+    # Récupération des paramètres individuels pour ré-affichage dans le template
+    recherche = request.GET.get("q", "").strip()
+    statut = request.GET.get("statut", "")
+    type_puits = request.GET.get("type_puits", "")
+    environnement = request.GET.get("environnement", "")
+    bloc_id = request.GET.get("bloc", "")
+    operateur_id = request.GET.get("operateur", "")
+    td_min = request.GET.get("td_min", "").strip()
+    td_max = request.GET.get("td_max", "").strip()
+    annee_min = request.GET.get("annee_min", "").strip()
+    annee_max = request.GET.get("annee_max", "").strip()
+    tri = request.GET.get("tri", "nom")
 
     paginator = Paginator(qs, PAR_PAGE)
     page_obj = paginator.get_page(request.GET.get("page"))
@@ -246,6 +316,75 @@ def liste_par_bloc(request):
             "total": len(puits_qs),
         },
     )
+
+
+@login_required
+def exporter_excel(request):
+    """Export Excel de la liste filtrée (4.3.1.1) — colonnes = feuilles Excel source."""
+    if not request.user.has_perm("puits.view_puits"):
+        raise PermissionDenied
+
+    qs, _ = _construire_qs(request)
+
+    classeur = openpyxl.Workbook()
+    feuille = classeur.active
+    feuille.title = "Puits"
+
+    # En-tête en gras sur fond gris clair
+    en_tete_style = Font(bold=True)
+    fond_gris = PatternFill(fill_type="solid", fgColor="D9D9D9")
+    for col_idx, titre in enumerate(_EN_TETES_EXPORT, start=1):
+        cellule = feuille.cell(row=1, column=col_idx, value=titre)
+        cellule.font = en_tete_style
+        cellule.fill = fond_gris
+
+    for row_idx, p in enumerate(qs, start=2):
+        for col_idx, valeur in enumerate(_ligne_puits(p), start=1):
+            feuille.cell(row=row_idx, column=col_idx, value=valeur)
+
+    # Largeur automatique approximative
+    largeurs = [max(len(str(h)), 12) for h in _EN_TETES_EXPORT]
+    for col_idx, largeur in enumerate(largeurs, start=1):
+        feuille.column_dimensions[
+            openpyxl.utils.get_column_letter(col_idx)
+        ].width = largeur
+
+    date_export = timezone.now().strftime("%Y%m%d_%H%M")
+    nom_fichier = f"sigfor_puits_{date_export}.xlsx"
+
+    buffer = io.BytesIO()
+    classeur.save(buffer)
+    buffer.seek(0)
+
+    reponse = HttpResponse(
+        buffer.getvalue(),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    reponse["Content-Disposition"] = f'attachment; filename="{nom_fichier}"'
+    return reponse
+
+
+@login_required
+def exporter_csv(request):
+    """Export CSV de la liste filtrée (4.3.1.1) — colonnes = feuilles Excel source."""
+    if not request.user.has_perm("puits.view_puits"):
+        raise PermissionDenied
+
+    qs, _ = _construire_qs(request)
+
+    date_export = timezone.now().strftime("%Y%m%d_%H%M")
+    nom_fichier = f"sigfor_puits_{date_export}.csv"
+
+    reponse = HttpResponse(content_type="text/csv; charset=utf-8")
+    reponse["Content-Disposition"] = f'attachment; filename="{nom_fichier}"'
+    reponse.write("﻿")  # BOM UTF-8 pour compatibilité Excel
+
+    writer = csv.writer(reponse, delimiter=";")
+    writer.writerow(_EN_TETES_EXPORT)
+    for p in qs:
+        writer.writerow(_ligne_puits(p))
+
+    return reponse
 
 
 @login_required

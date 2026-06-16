@@ -110,6 +110,18 @@
     {% endif %}
 </form>
 
+{# Boutons d'export (filtres courants transmis) #}
+<div class="d-flex justify-content-end gap-2 mb-2">
+    <a href="{% url 'puits:export_excel' %}{% if params_filtres %}?{{ params_filtres }}{% endif %}"
+       class="btn btn-outline-success btn-sm">
+        ↓ Excel
+    </a>
+    <a href="{% url 'puits:export_csv' %}{% if params_filtres %}?{{ params_filtres }}{% endif %}"
+       class="btn btn-outline-secondary btn-sm">
+        ↓ CSV
+    </a>
+</div>
+
 {# Tableau #}
 {% if page_obj.object_list %}
 <div class="table-responsive">
