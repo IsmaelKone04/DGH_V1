@@ -19,6 +19,7 @@ from django.db.models import Value
 from django.db.models.functions import Replace
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.utils import timezone
 
 import openpyxl
@@ -384,6 +385,38 @@ def exporter_csv(request):
     for p in qs:
         writer.writerow(_ligne_puits(p))
 
+    return reponse
+
+
+@login_required
+def exporter_pdf(request, pk):
+    """Export PDF de la fiche puits via WeasyPrint (4.3.1.2)."""
+    if not request.user.has_perm("puits.view_puits"):
+        raise PermissionDenied
+    from weasyprint import HTML as WeasyHTML  # import lazy — requiert GTK système
+    puits = get_object_or_404(Puits, pk=pk)
+    forages = (
+        puits.forages
+        .select_related("operateur", "rig", "contracteur")
+        .prefetch_related("horizons__formation")
+        .order_by("annee", "date_debut")
+    )
+    peut_voir_finances = request.user.has_perm("puits.change_puits")
+    contexte = {
+        "puits": puits,
+        "forages": forages,
+        "peut_voir_finances": peut_voir_finances,
+        "date_generation": timezone.now().strftime("%d/%m/%Y %H:%M"),
+        "utilisateur": str(request.user),
+    }
+    html_str = render_to_string("puits/fiche_pdf.html", contexte, request=request)
+    pdf_bytes = WeasyHTML(
+        string=html_str, base_url=request.build_absolute_uri("/")
+    ).write_pdf()
+    nom = puits.nom.replace(" ", "_").replace("/", "-")
+    nom_fichier = f"sigfor_{nom}_{timezone.now().strftime('%Y%m%d')}.pdf"
+    reponse = HttpResponse(pdf_bytes, content_type="application/pdf")
+    reponse["Content-Disposition"] = f'attachment; filename="{nom_fichier}"'
     return reponse
 
 

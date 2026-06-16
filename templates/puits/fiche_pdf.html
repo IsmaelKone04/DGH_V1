@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Fiche puits — {{ puits.nom }}</title>
+<style>
+@page {
+    size: A4;
+    margin: 2cm 1.5cm;
+    @bottom-center {
+        content: "Page " counter(page) " / " counter(pages);
+        font-size: 8pt;
+        color: #888;
+    }
+}
+body { font-family: sans-serif; font-size: 10pt; color: #222; margin: 0; }
+.entete { display: flex; justify-content: space-between; margin-bottom: 1em; border-bottom: 2pt solid #1a4a6b; padding-bottom: 6pt; }
+.entete-titre { font-size: 11pt; font-weight: bold; color: #1a4a6b; }
+.entete-meta { font-size: 8pt; color: #666; text-align: right; }
+h1 { font-size: 15pt; color: #1a4a6b; margin: 0.5em 0 0.3em; }
+h2 { font-size: 11pt; color: #1a4a6b; border-bottom: 1pt solid #c0d4e8; padding-bottom: 2pt; margin: 1em 0 0.4em; }
+.badge-actif { color: #1a7a1a; font-size: 10pt; }
+.badge-supprime { color: #cc0000; font-size: 10pt; }
+.deux-col { display: flex; gap: 1em; }
+.deux-col > table { flex: 1; }
+table { width: 100%; border-collapse: collapse; font-size: 9pt; margin-bottom: 0.5em; }
+th, td { border: 0.5pt solid #ccc; padding: 3pt 5pt; }
+th { background: #e4edf5; font-weight: bold; width: 38%; }
+.forage-bloc { border: 0.5pt solid #bbb; padding: 6pt; margin-bottom: 0.6em; border-radius: 2pt; }
+.forage-titre { font-weight: bold; font-size: 10pt; color: #1a4a6b; margin-bottom: 4pt; }
+table.horizons th { background: #f0f4f8; }
+.no-data { color: #999; font-style: italic; }
+.pied { margin-top: 2em; font-size: 8pt; color: #aaa; border-top: 0.5pt solid #ddd; padding-top: 4pt; }
+</style>
+</head>
+<body>
+
+<div class="entete">
+    <div class="entete-titre">SIGFOR — Système d'Information de Gestion des Forages</div>
+    <div class="entete-meta">
+        Généré le {{ date_generation }}<br>
+        Par : {{ utilisateur }}
+    </div>
+</div>
+
+<h1>
+    Fiche puits — {{ puits.nom }}
+    {% if puits.est_supprime %}
+    <span class="badge-supprime">[SUPPRIMÉ]</span>
+    {% else %}
+    <span class="badge-actif">[ACTIF]</span>
+    {% endif %}
+</h1>
+
+<h2>Identité et profondeurs</h2>
+<div class="deux-col">
+    <table>
+        <tr><th>Nom</th><td>{{ puits.nom }}</td></tr>
+        <tr><th>Bloc</th><td>{{ puits.bloc.code|default:"—" }}</td></tr>
+        <tr><th>Opérateur</th><td>{{ puits.operateur.nom|default:"—" }}</td></tr>
+        <tr><th>Statut</th><td>{{ puits.get_statut_display|default:"—" }}</td></tr>
+        <tr><th>Type</th><td>{{ puits.get_type_puits_display|default:"—" }}</td></tr>
+        <tr><th>Environnement</th><td>{{ puits.get_environnement_display|default:"—" }}</td></tr>
+        <tr><th>Date fin forage</th><td>{{ puits.date_fin_forage|default:"—" }}</td></tr>
+    </table>
+    <table>
+        <tr><th>TD (ft)</th><td>{{ puits.td_ft|default:"—" }}</td></tr>
+        <tr><th>TD (m)</th><td>{{ puits.td_m|default:"—" }}</td></tr>
+        <tr><th>KB/RT (ft)</th><td>{{ puits.kb_rt_ft|default:"—" }}</td></tr>
+        <tr><th>Profondeur eau (m)</th><td>{{ puits.profondeur_eau_m|default:"—" }}</td></tr>
+        <tr><th>Formation au TD</th><td>{{ puits.formation_td.nom|default:"—" }}</td></tr>
+        <tr><th>Lat. tête (°)</th><td>{{ puits.latitude_dd|default:"—" }}</td></tr>
+        <tr><th>Lon. tête (°)</th><td>{{ puits.longitude_dd|default:"—" }}</td></tr>
+    </table>
+</div>
+
+{% if puits.latitude_fond_dd or puits.longitude_fond_dd %}
+<h2>Coordonnées fond de puits</h2>
+<table style="width:50%;">
+    <tr><th>Lat. fond (°)</th><td>{{ puits.latitude_fond_dd|default:"—" }}</td></tr>
+    <tr><th>Lon. fond (°)</th><td>{{ puits.longitude_fond_dd|default:"—" }}</td></tr>
+</table>
+{% endif %}
+
+<h2>Forages associés ({{ forages|length }})</h2>
+{% if forages %}
+{% for f in forages %}
+<div class="forage-bloc">
+    <div class="forage-titre">
+        Forage {{ f.annee|default:"?" }}
+        {% if f.date_debut %} — {{ f.date_debut }}{% if f.date_fin %} → {{ f.date_fin }}{% endif %}{% endif %}
+        {% if f.resultat %} | {{ f.resultat }}{% endif %}
+    </div>
+    <table>
+        <tr>
+            <th>Rig</th><td>{{ f.rig.nom|default:"—" }}</td>
+            <th>Contracteur</th><td>{{ f.contracteur.nom|default:"—" }}</td>
+        </tr>
+        <tr>
+            <th>TD (ft)</th><td>{{ f.td_ft|default:"—" }}</td>
+            <th>TD (m)</th><td>{{ f.td_m|default:"—" }}</td>
+        </tr>
+        <tr>
+            <th>Durée (j)</th><td>{{ f.duree_jours|default:"—" }}</td>
+            <th>Fuel (t)</th><td>{{ f.fuel_conso_t|default:"—" }}</td>
+        </tr>
+        {% if peut_voir_finances %}
+        <tr>
+            <th>AFE (USD)</th><td>{{ f.budget_afe_usd|default:"—" }}</td>
+            <th>Coût réel (USD)</th><td>{{ f.cout_reel_usd|default:"—" }}</td>
+        </tr>
+        {% endif %}
+    </table>
+    {% if f.horizons.all %}
+    <table class="horizons" style="margin-top:4pt;">
+        <thead>
+            <tr><th>Rang</th><th>Formation</th><th>Sommet (m)</th><th>Base (m)</th></tr>
+        </thead>
+        <tbody>
+            {% for h in f.horizons.all %}
+            <tr>
+                <td>{{ h.rang }}</td>
+                <td>{{ h.formation.nom }}</td>
+                <td>{{ h.prof_sommet_m|default:"—" }}</td>
+                <td>{{ h.prof_base_m|default:"—" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+    {% if f.objectif or f.observations %}
+    <p style="font-size:9pt;margin:4pt 0 0;">
+        {% if f.objectif %}<strong>Objectif :</strong> {{ f.objectif }}<br>{% endif %}
+        {% if f.observations %}<em>{{ f.observations }}</em>{% endif %}
+    </p>
+    {% endif %}
+</div>
+{% endfor %}
+{% else %}
+<p class="no-data">Aucun forage enregistré.</p>
+{% endif %}
+
+{% if puits.observations %}
+<h2>Observations</h2>
+<p>{{ puits.observations }}</p>
+{% endif %}
+
+<div class="pied">
+    Créé le {{ puits.cree_le|date:"d/m/Y H:i" }} — Modifié le {{ puits.modifie_le|date:"d/m/Y H:i" }}
+</div>
+
+</body>
+</html>

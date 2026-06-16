@@ -14,6 +14,7 @@ urlpatterns = [
     path("par-bloc/", views.liste_par_bloc, name="par_bloc"),
     path("export/excel/", views.exporter_excel, name="export_excel"),
     path("export/csv/", views.exporter_csv, name="export_csv"),
+    path("<int:pk>/pdf/", views.exporter_pdf, name="export_pdf"),
     path("creer/", views.creer, name="creer"),
     path("<int:pk>/", views.detail, name="detail"),
     path("<int:pk>/modifier/", views.modifier, name="modifier"),

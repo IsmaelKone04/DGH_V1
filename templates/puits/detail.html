@@ -18,6 +18,7 @@
         <a href="{% url 'puits:par_bloc' %}" class="text-muted small">Vue par bloc</a>
     </div>
     <div class="d-flex gap-2">
+        <a href="{% url 'puits:export_pdf' pk=puits.pk %}" class="btn btn-outline-secondary btn-sm">↓ PDF</a>
         {% if peut_modifier and not puits.est_supprime %}
         <a href="{% url 'puits:modifier' pk=puits.pk %}" class="btn btn-outline-primary">Modifier</a>
         {% endif %}
