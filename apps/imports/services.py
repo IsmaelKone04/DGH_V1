@@ -111,10 +111,20 @@ def executer_dry_run(chemin_xlsx):
 def executer_import_confirme(chemin_xlsx, utilisateur=None, historique_id=None):
     """Exécute le pipeline ETL en mode réel (écriture transactionnelle).
 
-    Retourne un dictionnaire de compteurs.
+    Retourne un dictionnaire de compteurs. Chaque puits créé ou mis à jour
+    reçoit un ``history_change_reason`` pointant vers le fichier source et
+    l'identifiant d'historique, pour une traçabilité complète dans l'audit.
     """
+    import os
+    nom = os.path.basename(chemin_xlsx)
+    motif = f"Import: {nom}"
+    if historique_id is not None:
+        motif = f"{motif} (id={historique_id})"
+    # Tronqué à 100 car. (limite du champ history_change_reason)
+    motif = motif[:100]
+
     transformation = transformer(chemin_xlsx)
-    resultat = charger(transformation)
+    resultat = charger(transformation, change_reason=motif)
     return _rapport_depuis_resultat(resultat, transformation)
 
 

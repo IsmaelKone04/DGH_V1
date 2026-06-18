@@ -179,7 +179,7 @@ def _champs_puits(entite, referentiels, quarantaine):
     }
 
 
-def _upsert_puits(transformation, referentiels, resultat):
+def _upsert_puits(transformation, referentiels, resultat, change_reason=None):
     """Upsert des puits par clé R1 ; retourne {cle_r1: instance}."""
     existants = {}
     for instance in Puits.objects.select_related("bloc", "operateur", "formation_td"):
@@ -191,7 +191,10 @@ def _upsert_puits(transformation, referentiels, resultat):
         champs = _champs_puits(entite, referentiels, transformation.quarantaine)
         instance = existants.get(entite["cle"])
         if instance is None:
-            instance = Puits.objects.create(**champs)
+            instance = Puits(**champs)
+            if change_reason:
+                instance._change_reason = change_reason
+            instance.save()
             resultat.puits_crees += 1
         else:
             modifies = [
@@ -202,6 +205,8 @@ def _upsert_puits(transformation, referentiels, resultat):
             if modifies:
                 for champ in modifies:
                     setattr(instance, champ, champs[champ])
+                if change_reason:
+                    instance._change_reason = change_reason
                 instance.save(update_fields=modifies + ["modifie_le"])
                 resultat.puits_mis_a_jour += 1
             else:
@@ -283,15 +288,22 @@ def _charger_forages(transformation, referentiels, puits_par_cle, resultat):
         resultat.horizons_crees += len(horizons)
 
 
-def charger(transformation):
+def charger(transformation, change_reason=None):
     """Charge un :class:`~etl.transformation.ResultatTransformation`
     dans la base, en **transaction unique** (rollback total en cas
-    d'erreur). Retourne les compteurs du rapport de migration."""
+    d'erreur). Retourne les compteurs du rapport de migration.
+
+    ``change_reason`` (≤ 100 car.) est enregistré dans le journal d'audit
+    (history_change_reason) de chaque puits créé ou mis à jour — permet
+    de retrouver l'import à l'origine de chaque modification.
+    """
     resultat = ResultatChargement()
     nb_quarantaine_avant = len(transformation.quarantaine)
     with transaction.atomic():
         referentiels = _charger_referentiels(transformation, resultat.referentiels)
-        puits_par_cle = _upsert_puits(transformation, referentiels, resultat)
+        puits_par_cle = _upsert_puits(
+            transformation, referentiels, resultat, change_reason=change_reason
+        )
         _charger_forages(transformation, referentiels, puits_par_cle, resultat)
     resultat.quarantaine_chargement = (
         len(transformation.quarantaine) - nb_quarantaine_avant
