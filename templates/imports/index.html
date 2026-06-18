@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block titre %}Import Excel{% endblock %}
+
+{% block contenu %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Import Excel récurrent</h2>
+    <span class="badge bg-warning text-dark">Réservé Administrateur</span>
+</div>
+
+{# Formulaire de téléversement #}
+<div class="card mb-4">
+    <div class="card-header">Téléverser un fichier Excel</div>
+    <div class="card-body">
+        <form method="post" action="{% url 'imports:televerser' %}" enctype="multipart/form-data">
+            {% csrf_token %}
+            {% if formulaire.errors %}
+            <div class="alert alert-danger">
+                {% for field in formulaire %}{% for err in field.errors %}<div>{{ err }}</div>{% endfor %}{% endfor %}
+                {% for err in formulaire.non_field_errors %}<div>{{ err }}</div>{% endfor %}
+            </div>
+            {% endif %}
+            <div class="mb-3">
+                <label for="{{ formulaire.fichier.id_for_label }}" class="form-label fw-semibold">
+                    {{ formulaire.fichier.label }}
+                </label>
+                <input type="file" name="fichier" accept=".xlsx"
+                       class="form-control {% if formulaire.fichier.errors %}is-invalid{% endif %}"
+                       id="{{ formulaire.fichier.id_for_label }}" required>
+                <div class="form-text">{{ formulaire.fichier.help_text }}</div>
+            </div>
+            <button type="submit" class="btn btn-primary">Analyser le fichier (simulation)</button>
+        </form>
+    </div>
+</div>
+
+{# Historique des imports #}
+<h4>Historique des imports</h4>
+{% if historique %}
+<div class="table-responsive">
+    <table class="table table-sm table-hover">
+        <thead class="table-light">
+            <tr>
+                <th>Date</th>
+                <th>Fichier</th>
+                <th>Utilisateur</th>
+                <th>Statut</th>
+                <th class="text-end">Lus</th>
+                <th class="text-end">Nouveaux</th>
+                <th class="text-end">Mis à jour</th>
+                <th class="text-end">Quarantaine</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for h in historique %}
+            <tr>
+                <td class="text-nowrap">{{ h.date_import|date:"d/m/Y H:i" }}</td>
+                <td>{{ h.nom_fichier }}</td>
+                <td>{{ h.utilisateur|default:"—" }}</td>
+                <td>
+                    {% if h.statut == "CONFIRME" %}<span class="badge bg-success">Confirmé</span>
+                    {% elif h.statut == "DRY_RUN" %}<span class="badge bg-info text-dark">Simulation</span>
+                    {% elif h.statut == "ERREUR" %}<span class="badge bg-danger">Erreur</span>
+                    {% else %}<span class="badge bg-secondary">{{ h.get_statut_display }}</span>
+                    {% endif %}
+                </td>
+                <td class="text-end">{{ h.nb_puits_lus }}</td>
+                <td class="text-end">{{ h.nb_puits_nouveaux }}</td>
+                <td class="text-end">{{ h.nb_puits_mis_a_jour }}</td>
+                <td class="text-end">{{ h.nb_quarantaine }}</td>
+                <td><a href="{% url 'imports:resultat' pk=h.pk %}" class="btn btn-sm btn-outline-secondary">Détail</a></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="alert alert-info">Aucun import effectué.</div>
+{% endif %}
+{% endblock %}

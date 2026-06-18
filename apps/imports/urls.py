@@ -1,0 +1,17 @@
+# -*- coding: utf-8 -*-
+"""URLs de l'application imports (5.1.1.1)."""
+
+from django.urls import path
+
+from . import views
+
+app_name = "imports"
+
+urlpatterns = [
+    path("", views.index, name="index"),
+    path("televerser/", views.televerser, name="televerser"),
+    path("<int:pk>/previsualiser/", views.previsualiser, name="previsualiser"),
+    path("<int:pk>/confirmer/", views.confirmer, name="confirmer"),
+    path("<int:pk>/resultat/", views.resultat, name="resultat"),
+    path("<int:pk>/annuler/", views.annuler, name="annuler"),
+]

@@ -1,0 +1,159 @@
+# -*- coding: utf-8 -*-
+"""Vues Import Excel récurrent — réservé Admin (5.1.1.1)."""
+
+import os
+import tempfile
+
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.shortcuts import get_object_or_404, redirect, render
+
+from .forms import FormulaireImport
+from .models import HistoriqueImport, StatutImport
+from .services import executer_dry_run, executer_import_confirme
+
+
+def _verifier_admin(request):
+    """Lève PermissionDenied si l'utilisateur n'est pas ADMIN."""
+    from apps.comptes.models import RoleUtilisateur
+    if not request.user.is_authenticated:
+        raise PermissionDenied
+    if request.user.role != RoleUtilisateur.ADMIN:
+        raise PermissionDenied
+
+
+@login_required
+def index(request):
+    """Écran d'accueil import : liste des imports passés + formulaire upload."""
+    _verifier_admin(request)
+    historique = HistoriqueImport.objects.select_related("utilisateur").all()[:50]
+    formulaire = FormulaireImport()
+    return render(request, "imports/index.html", {
+        "formulaire": formulaire,
+        "historique": historique,
+    })
+
+
+@login_required
+def televerser(request):
+    """POST : reçoit le fichier, le valide, lance le dry-run, redirige vers la prévisualisation."""
+    _verifier_admin(request)
+    if request.method != "POST":
+        return redirect("imports:index")
+
+    formulaire = FormulaireImport(request.POST, request.FILES)
+    if not formulaire.is_valid():
+        historique = HistoriqueImport.objects.select_related("utilisateur").all()[:50]
+        return render(request, "imports/index.html", {
+            "formulaire": formulaire,
+            "historique": historique,
+        })
+
+    fichier = formulaire.cleaned_data["fichier"]
+    nom_fichier = fichier.name
+
+    # Sauvegarder dans D:\sigfor\tmp\imports\
+    dossier_tmp = os.path.join("D:\\", "sigfor", "tmp", "imports")
+    os.makedirs(dossier_tmp, exist_ok=True)
+    chemin_tmp = os.path.join(dossier_tmp, nom_fichier)
+    with open(chemin_tmp, "wb") as dest:
+        for chunk in fichier.chunks():
+            dest.write(chunk)
+
+    # Créer l'entrée historique
+    entree = HistoriqueImport.objects.create(
+        utilisateur=request.user,
+        nom_fichier=nom_fichier,
+        statut=StatutImport.EN_ATTENTE,
+    )
+
+    # Dry-run
+    try:
+        rapport = executer_dry_run(chemin_tmp)
+        entree.statut = StatutImport.DRY_RUN
+        entree.nb_puits_lus = rapport.get("nb_lus", 0)
+        entree.nb_puits_nouveaux = rapport.get("nb_nouveaux", 0)
+        entree.nb_puits_mis_a_jour = rapport.get("nb_mis_a_jour", 0)
+        entree.nb_puits_inchanges = rapport.get("nb_inchanges", 0)
+        entree.nb_quarantaine = rapport.get("nb_quarantaine", 0)
+        entree.rapport_json = rapport
+        entree.save()
+    except Exception as exc:
+        entree.statut = StatutImport.ERREUR
+        entree.message_erreur = str(exc)
+        entree.save()
+        return render(request, "imports/erreur.html", {"entree": entree, "erreur": str(exc)})
+
+    # Stocker le chemin en session pour la confirmation
+    request.session[f"import_{entree.pk}_chemin"] = chemin_tmp
+    return redirect("imports:previsualiser", pk=entree.pk)
+
+
+@login_required
+def previsualiser(request, pk):
+    """Affiche le rapport dry-run et propose de confirmer ou d'annuler."""
+    _verifier_admin(request)
+    entree = get_object_or_404(HistoriqueImport, pk=pk)
+    if entree.statut not in (StatutImport.DRY_RUN,):
+        return redirect("imports:index")
+    return render(request, "imports/previsualisation.html", {"entree": entree})
+
+
+@login_required
+def confirmer(request, pk):
+    """POST : applique l'import de façon transactionnelle."""
+    _verifier_admin(request)
+    if request.method != "POST":
+        return redirect("imports:previsualiser", pk=pk)
+
+    entree = get_object_or_404(HistoriqueImport, pk=pk)
+    if entree.statut != StatutImport.DRY_RUN:
+        return redirect("imports:index")
+
+    chemin_tmp = request.session.get(f"import_{entree.pk}_chemin")
+    if not chemin_tmp or not os.path.exists(chemin_tmp):
+        entree.statut = StatutImport.ERREUR
+        entree.message_erreur = "Fichier temporaire introuvable — veuillez re-téléverser le fichier."
+        entree.save()
+        return render(request, "imports/erreur.html", {"entree": entree, "erreur": entree.message_erreur})
+
+    try:
+        rapport = executer_import_confirme(chemin_tmp, utilisateur=request.user, historique_id=entree.pk)
+        entree.statut = StatutImport.CONFIRME
+        entree.nb_puits_lus = rapport.get("nb_lus", 0)
+        entree.nb_puits_nouveaux = rapport.get("nb_nouveaux", 0)
+        entree.nb_puits_mis_a_jour = rapport.get("nb_mis_a_jour", 0)
+        entree.nb_puits_inchanges = rapport.get("nb_inchanges", 0)
+        entree.nb_quarantaine = rapport.get("nb_quarantaine", 0)
+        entree.rapport_json = rapport
+        entree.save()
+        # Nettoyer la session
+        request.session.pop(f"import_{entree.pk}_chemin", None)
+    except Exception as exc:
+        entree.statut = StatutImport.ERREUR
+        entree.message_erreur = str(exc)
+        entree.save()
+        return render(request, "imports/erreur.html", {"entree": entree, "erreur": str(exc)})
+
+    return redirect("imports:resultat", pk=entree.pk)
+
+
+@login_required
+def resultat(request, pk):
+    """Affiche le résultat final de l'import."""
+    _verifier_admin(request)
+    entree = get_object_or_404(HistoriqueImport, pk=pk)
+    return render(request, "imports/resultat.html", {"entree": entree})
+
+
+@login_required
+def annuler(request, pk):
+    """Annule un import en attente (dry-run non confirmé)."""
+    _verifier_admin(request)
+    entree = get_object_or_404(HistoriqueImport, pk=pk)
+    if entree.statut == StatutImport.DRY_RUN:
+        chemin_tmp = request.session.pop(f"import_{entree.pk}_chemin", None)
+        if chemin_tmp and os.path.exists(chemin_tmp):
+            os.remove(chemin_tmp)
+        entree.delete()
+    return redirect("imports:index")

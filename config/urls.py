@@ -10,4 +10,5 @@ urlpatterns = [
     path("audit/", include("apps.audit.urls")),
     path("referentiels/", include("apps.referentiels.urls")),
     path("puits/", include("apps.puits.urls")),
+    path("imports/", include("apps.imports.urls")),
 ]

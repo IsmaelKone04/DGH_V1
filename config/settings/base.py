@@ -40,6 +40,8 @@ INSTALLED_APPS = [
     "apps.comptes",
     # Vue de consultation du journal d'audit (3.2.1.2)
     "apps.audit",
+    # Import Excel récurrent réservé Admin (5.1.1.1)
+    "apps.imports",
 ]
 
 MIDDLEWARE = [

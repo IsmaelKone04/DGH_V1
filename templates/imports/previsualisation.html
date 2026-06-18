@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block titre %}Prévisualisation import{% endblock %}
+
+{% block contenu %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Rapport de simulation — {{ entree.nom_fichier }}</h2>
+    <a href="{% url 'imports:index' %}" class="text-muted small">← Retour</a>
+</div>
+
+<div class="alert alert-info">
+    <strong>Mode simulation</strong> — aucune donnée n'a été modifiée en base.
+    Vérifiez les résultats ci-dessous puis confirmez ou annulez.
+</div>
+
+{# Compteurs #}
+<div class="row g-3 mb-4">
+    <div class="col-md-2">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="display-6">{{ entree.nb_puits_lus }}</div>
+                <div class="text-muted small">Puits lus</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card text-center border-success">
+            <div class="card-body">
+                <div class="display-6 text-success">{{ entree.nb_puits_nouveaux }}</div>
+                <div class="text-muted small">Nouveaux</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card text-center border-primary">
+            <div class="card-body">
+                <div class="display-6 text-primary">{{ entree.nb_puits_mis_a_jour }}</div>
+                <div class="text-muted small">Mis à jour</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="display-6">{{ entree.nb_puits_inchanges }}</div>
+                <div class="text-muted small">Inchangés</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card text-center {% if entree.nb_quarantaine %}border-warning{% endif %}">
+            <div class="card-body">
+                <div class="display-6 {% if entree.nb_quarantaine %}text-warning{% endif %}">
+                    {{ entree.nb_quarantaine }}
+                </div>
+                <div class="text-muted small">Quarantaine</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# Quarantaine détaillée #}
+{% if entree.rapport_json.quarantaine_details %}
+<h5>Lignes en quarantaine ({{ entree.rapport_json.quarantaine_details|length }}
+    {% if entree.nb_quarantaine > 200 %}sur {{ entree.nb_quarantaine }} — les 200 premières{% endif %})
+</h5>
+<div class="table-responsive mb-4" style="max-height: 300px; overflow-y: auto;">
+    <table class="table table-sm table-bordered">
+        <thead class="table-warning sticky-top">
+            <tr><th>Feuille</th><th>Ligne</th><th>Règle</th><th>Motif</th><th>Valeur source</th></tr>
+        </thead>
+        <tbody>
+            {% for q in entree.rapport_json.quarantaine_details %}
+            <tr>
+                <td>{{ q.feuille }}</td>
+                <td>{{ q.ligne|default:"—" }}</td>
+                <td><code>{{ q.regle }}</code></td>
+                <td>{{ q.motif }}</td>
+                <td class="font-monospace small">{{ q.valeur|truncatechars:80 }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+
+{# Boutons confirmation / annulation #}
+<div class="d-flex gap-3">
+    <form method="post" action="{% url 'imports:confirmer' pk=entree.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-success btn-lg"
+                onclick="return confirm('Confirmer l\'import de {{ entree.nb_puits_nouveaux }} nouveaux et {{ entree.nb_puits_mis_a_jour }} mises à jour ?')">
+            ✓ Confirmer l'import
+        </button>
+    </form>
+    <form method="post" action="{% url 'imports:annuler' pk=entree.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-danger btn-lg">✕ Annuler</button>
+    </form>
+</div>
+{% endblock %}
