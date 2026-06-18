@@ -16,7 +16,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
-from django.db.models import Count, Value
+from django.db.models import Count, Q, Value
 from django.db.models.functions import Replace
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -635,6 +635,64 @@ def rapport_statistiques(request):
             "par_decennie": par_decennie,
         },
     )
+
+
+@login_required
+def rapport_financier(request):
+    """Rapport AFE vs coût réel par forage — réservé Gestionnaire+ (4.3.2.2)."""
+    if not request.user.has_perm("puits.change_puits"):
+        raise PermissionDenied
+
+    qs = (
+        Forage.objects
+        .filter(Q(budget_afe_usd__isnull=False) | Q(cout_reel_usd__isnull=False))
+        .select_related("puits", "operateur")
+        .order_by("puits__nom", "annee", "date_debut")
+    )
+
+    lignes = []
+    total_afe = Decimal(0)
+    total_reel = Decimal(0)
+    nb_afe = 0
+    nb_reel = 0
+
+    for f in qs:
+        afe = f.budget_afe_usd
+        reel = f.cout_reel_usd
+        if afe is not None and reel is not None:
+            ecart = reel - afe
+            try:
+                pct = float(ecart / afe * 100) if afe != 0 else None
+            except (InvalidOperation, ZeroDivisionError):
+                pct = None
+        else:
+            ecart = None
+            pct = None
+        if afe is not None:
+            total_afe += afe
+            nb_afe += 1
+        if reel is not None:
+            total_reel += reel
+            nb_reel += 1
+        lignes.append({
+            "puits": f.puits.nom,
+            "annee": f.annee,
+            "operateur": f.operateur.nom if f.operateur else "—",
+            "afe": afe,
+            "reel": reel,
+            "ecart": ecart,
+            "pct": round(pct, 1) if pct is not None else None,
+        })
+
+    total_ecart = total_reel - total_afe if nb_afe and nb_reel else None
+
+    return render(request, "puits/rapport_financier.html", {
+        "lignes": lignes,
+        "nb_forages": len(lignes),
+        "total_afe": total_afe if nb_afe else None,
+        "total_reel": total_reel if nb_reel else None,
+        "total_ecart": total_ecart,
+    })
 
 
 @login_required

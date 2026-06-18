@@ -6,6 +6,9 @@
     <h2>Puits ({{ page_obj.paginator.count }})</h2>
     <div class="d-flex gap-2">
         <a href="{% url 'puits:rapport_statistiques' %}" class="btn btn-outline-secondary btn-sm">Statistiques</a>
+        {% if perms.puits.change_puits %}
+        <a href="{% url 'puits:rapport_financier' %}" class="btn btn-outline-info btn-sm">Rapport financier</a>
+        {% endif %}
         {% if peut_ajouter %}
         <a href="{% url 'puits:creer' %}" class="btn btn-primary">+ Nouveau puits</a>
         {% endif %}

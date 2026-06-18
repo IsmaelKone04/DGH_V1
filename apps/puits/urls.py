@@ -13,6 +13,7 @@ urlpatterns = [
     path("chronologique/", views.liste_chronologique, name="chronologique"),
     path("par-bloc/", views.liste_par_bloc, name="par_bloc"),
     path("rapports/statistiques/", views.rapport_statistiques, name="rapport_statistiques"),
+    path("rapports/financier/", views.rapport_financier, name="rapport_financier"),
     path("export/excel/", views.exporter_excel, name="export_excel"),
     path("export/csv/", views.exporter_csv, name="export_csv"),
     path("<int:pk>/pdf/", views.exporter_pdf, name="export_pdf"),

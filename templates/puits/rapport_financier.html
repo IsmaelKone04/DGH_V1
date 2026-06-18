@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block titre %}Rapport financier{% endblock %}
+
+{% block contenu %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2>Rapport financier — AFE vs Coût réel</h2>
+        <a href="{% url 'puits:liste' %}" class="text-muted small">← Retour à la liste</a>
+    </div>
+    <span class="badge bg-primary fs-6">{{ nb_forages }} forage{{ nb_forages|pluralize }}</span>
+</div>
+
+{% if not nb_forages %}
+<div class="alert alert-info">Aucun forage avec données financières (AFE ou coût réel) en base.</div>
+{% else %}
+
+<div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Puits</th>
+                <th class="text-center">Année</th>
+                <th>Opérateur</th>
+                <th class="text-end">AFE (USD)</th>
+                <th class="text-end">Coût réel (USD)</th>
+                <th class="text-end">Écart (USD)</th>
+                <th class="text-end">Écart (%)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for l in lignes %}
+            <tr>
+                <td>{{ l.puits }}</td>
+                <td class="text-center">{{ l.annee|default:"—" }}</td>
+                <td>{{ l.operateur }}</td>
+                <td class="text-end font-monospace">
+                    {% if l.afe %}{{ l.afe|floatformat:0 }}{% else %}—{% endif %}
+                </td>
+                <td class="text-end font-monospace">
+                    {% if l.reel %}{{ l.reel|floatformat:0 }}{% else %}—{% endif %}
+                </td>
+                <td class="text-end font-monospace
+                    {% if l.ecart %}
+                        {% if l.ecart > 0 %}text-danger{% elif l.ecart < 0 %}text-success{% endif %}
+                    {% endif %}">
+                    {% if l.ecart is not None %}
+                        {% if l.ecart > 0 %}+{% endif %}{{ l.ecart|floatformat:0 }}
+                    {% else %}—{% endif %}
+                </td>
+                <td class="text-end
+                    {% if l.pct is not None %}
+                        {% if l.pct > 0 %}text-danger{% elif l.pct < 0 %}text-success{% endif %}
+                    {% endif %}">
+                    {% if l.pct is not None %}
+                        {% if l.pct > 0 %}+{% endif %}{{ l.pct }}&nbsp;%
+                    {% else %}—{% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot class="table-secondary fw-semibold">
+            <tr>
+                <td colspan="3">Totaux</td>
+                <td class="text-end font-monospace">
+                    {% if total_afe %}{{ total_afe|floatformat:0 }}{% else %}—{% endif %}
+                </td>
+                <td class="text-end font-monospace">
+                    {% if total_reel %}{{ total_reel|floatformat:0 }}{% else %}—{% endif %}
+                </td>
+                <td class="text-end font-monospace
+                    {% if total_ecart is not None %}
+                        {% if total_ecart > 0 %}text-danger{% elif total_ecart < 0 %}text-success{% endif %}
+                    {% endif %}">
+                    {% if total_ecart is not None %}
+                        {% if total_ecart > 0 %}+{% endif %}{{ total_ecart|floatformat:0 }}
+                    {% else %}—{% endif %}
+                </td>
+                <td></td>
+            </tr>
+        </tfoot>
+    </table>
+</div>
+
+<p class="text-muted small mt-2">
+    Seuls les forages disposant d'au moins un montant (AFE ou coût réel) sont affichés.
+    Les cases « — » correspondent à des données non renseignées (règle R10).
+</p>
+
+{% endif %}
+{% endblock %}
