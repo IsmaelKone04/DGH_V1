@@ -232,7 +232,7 @@ def _charger_forages(transformation, referentiels, puits_par_cle, resultat):
             segments = " ; ".join(entite["horizons_en_clair"])
             prefixe = f"{observations}\n" if observations else ""
             observations = f"{prefixe}Horizons non parsés (R8) : {segments}"
-        feuille = "Doc forage depuis 2011"
+        feuille = entite.get("source", "Doc forage depuis 2011")
 
         def contraint(valeur, decimales, champ, strictement_positif):
             return _decimal_contraint(
@@ -245,20 +245,29 @@ def _charger_forages(transformation, referentiels, puits_par_cle, resultat):
                 champ=champ,
             )
 
+        # td_ft : disponible pour les forages 1956 (pieds = source de vérité R6).
+        # Pour les forages Doc 2011 (pas de colonne pieds), td_ft reste NULL.
+        td_ft = contraint(entite.get("td_ft"), 2, "td_ft", True)
+        # td_m : calculé depuis td_ft si présent (forages 1956), sinon prof_m
+        # (forages Doc 2011). Si td_ft est rejeté, td_m est aussi rejeté (R6).
+        if td_ft is not None:
+            td_m = contraint(entite.get("td_m"), 2, "td_m", True)
+        elif entite.get("td_ft") is not None:
+            td_m = None  # td_ft existait mais rejeté : td_m dérivé rejeté aussi
+        else:
+            td_m = contraint(entite.get("prof_m"), 2, "td_m", True)
+
         forage = Forage.objects.create(
             puits=puits_par_cle[entite["cle_puits"]],
             operateur=referentiels["operateurs"].get(entite["operateur"]),
-            rig=referentiels["rigs"].get(entite["rig"]),
-            contracteur=None,  # colonne CONTR DE FORAGE vide dans la source
+            rig=referentiels["rigs"].get(entite.get("rig")),
+            contracteur=referentiels["contracteurs"].get(entite.get("contracteur")),
             annee=entite["annee"],
             date_debut=entite["date_debut"],
             date_fin=entite["date_fin"],
             duree_jours=contraint(entite["duree_jours"], 1, "duree_jours", False),
-            # Doc forage est en mètres (aucune colonne en pieds) : td_m
-            # vient de la source, td_ft reste NULL (R10 — pas de
-            # conversion inverse inventée).
-            td_ft=None,
-            td_m=contraint(entite["prof_m"], 2, "td_m", True),
+            td_ft=td_ft,
+            td_m=td_m,
             budget_afe_usd=contraint(
                 entite["budget_afe_usd"], 2, "budget_afe_usd", False
             ),

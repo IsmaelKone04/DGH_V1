@@ -495,6 +495,97 @@ def _construire_puits(cle, lignes, quarantaine, collecte_conflits, referentiels)
     }
 
 
+def _construire_forage_1956(cle, ligne, quarantaine, referentiels):
+    """Assemble une entité FORAGE depuis une ligne de « Puits forés depuis
+    1956 » (règles R3, R6, R7, R8, R10).
+
+    Champs disponibles : dates, TD ft/m (R6 pieds = source de vérité),
+    type, opérateur, contracteur, coût réel, formation au TD, horizons
+    forés (R8). Les champs Doc 2011 (rig, AFE, fuel, objectif) restent
+    NULL et peuvent être enrichis lors du second passage.
+    """
+    feuille = FEUILLE_1956
+    ligne_excel = int(ligne["ligne_excel"])
+
+    def lire(colonne, parseur, regle, **options):
+        brut = normaliser_vide(ligne[colonne])
+        if brut is None:
+            return None
+        resultat = parseur(brut, **options)
+        _absorber(quarantaine, resultat, feuille, ligne, colonne, regle)
+        return resultat.valeur
+
+    date_debut = lire("DATE FORAGE Debut", parser_date, "R7")
+    date_fin = lire("DATE FORAGE Fin", parser_date, "R7")
+    motif_periode = controler_periode(date_debut, date_fin)
+    if motif_periode:
+        quarantaine.ajouter(
+            feuille=feuille,
+            ligne_excel=ligne_excel,
+            colonne="période",
+            regle="R7",
+            motif=motif_periode,
+            valeur_brute=f"début={date_debut} fin={date_fin}",
+        )
+        date_debut = date_fin = None
+
+    duree_jours = calculer_duree_jours(date_debut, date_fin)
+
+    td_ft = lire("TD feet", parser_nombre, "R6", suffixes=_SUFFIXES_PIEDS)
+    td_m_fichier = lire("TD mêtre", parser_nombre, "R6", suffixes=_SUFFIXES_METRES)
+    td_m = convertir_ft_en_m(td_ft) if td_ft is not None else td_m_fichier
+
+    type_forage = lire("STATUT Type", normaliser_type, "R3")
+    operateur = lire("OPERATEUR", _normaliser_texte, "R10")
+    if operateur:
+        referentiels["operateurs"].add(operateur)
+    contracteur = lire("CONTR DE FORAGE", _normaliser_texte, "R10")
+    if contracteur:
+        referentiels["contracteurs"].add(contracteur)
+    cout_reel_usd = lire("COÜT USD", parser_nombre, "R6")
+
+    formation_td = lire("FORMATION au T.D", _normaliser_texte, "R10")
+    if formation_td:
+        referentiels["formations"].add(formation_td)
+
+    horizons_brut = normaliser_vide(ligne["HORIZONS FORES"])
+    resultat_horizons = parser_horizons(horizons_brut) if horizons_brut else None
+    horizons, horizons_en_clair = [], []
+    if resultat_horizons:
+        for h in resultat_horizons.horizons:
+            referentiels["formations"].add(h.formation)
+        horizons = resultat_horizons.horizons
+        horizons_en_clair = resultat_horizons.segments_non_parsables
+
+    annee = date_debut.year if date_debut else (date_fin.year if date_fin else None)
+
+    return {
+        "nom_puits": " ".join(str(ligne["PUITS"]).split()),
+        "cle_puits": cle,
+        "annee": annee,
+        "source": FEUILLE_1956,
+        "type": type_forage,
+        "operateur": operateur,
+        "contracteur": contracteur,
+        "rig": None,
+        "date_debut": date_debut,
+        "date_fin": date_fin,
+        "duree_jours": duree_jours,
+        "td_ft": td_ft,
+        "td_m": td_m,
+        "budget_afe_usd": None,
+        "cout_reel_usd": cout_reel_usd,
+        "fuel_conso": None,
+        "objectif": f"Formation au TD : {formation_td}" if formation_td else "",
+        "observations": "",
+        "horizons": horizons,
+        "horizons_en_clair": horizons_en_clair,
+        "ligne_excel": ligne_excel,
+        "valeur_source": construire_valeur_source(ligne),
+        "_enrichi": False,
+    }
+
+
 def _construire_forage(ligne, quarantaine, referentiels):
     """Assemble une entité FORAGE (+ ses horizons R8) depuis une ligne
     de « Doc forage depuis 2011 »."""
@@ -676,10 +767,22 @@ def transformer(chemin_xlsx, chemin_arbitrages=None):
                 noms_composes.append((cle, feuille, graphie))
         puits.append(entite)
 
-    # Forages : une ligne Doc 2011 = un forage (les doublons de nom sont
-    # des forages successifs légitimes du même puits).
+    # Forages — étape 1 : « Puits forés depuis 1956 » → un forage par puits
+    # (données de base : dates, TD, statut, type, contracteur, coût).
     forages = []
-    horizons = []
+    forages_par_cle_1956 = {}  # cle_puits -> forage dict (pour enrichissement)
+    for cle in cles_ordonnees:
+        ligne_1956 = index[FEUILLE_1956].get(cle)
+        if ligne_1956 is None:
+            continue
+        forage = _construire_forage_1956(cle, ligne_1956, quarantaine, referentiels)
+        forages.append(forage)
+        forages_par_cle_1956[cle] = forage
+        if est_nom_compose(forage["nom_puits"]):
+            noms_composes.append((cle, FEUILLE_1956, forage["nom_puits"]))
+
+    # Forages — étape 2 : « Doc forage depuis 2011 » → enrichissement des forages
+    # 1956 (même puits, année compatible ±1) ou nouveau forage (campagne distincte).
     df_doc = extractions[FEUILLE_DOC_2011].df
     for _, ligne in df_doc.iterrows():
         cle = cle_rapprochement(ligne[COLONNES_NOM[FEUILLE_DOC_2011]])
@@ -693,61 +796,101 @@ def transformer(chemin_xlsx, chemin_arbitrages=None):
                 valeur_brute=ligne[COLONNES_NOM[FEUILLE_DOC_2011]],
             )
             continue
-        forage = _construire_forage(ligne, quarantaine, referentiels)
-        forages.append(forage)
-        for horizon in forage["horizons"]:
+        forage_doc = _construire_forage(ligne, quarantaine, referentiels)
+        annee_doc = forage_doc["annee"]
+        forage_base = forages_par_cle_1956.get(cle)
+
+        # Même forage = même puits, pas encore enrichi, années compatibles (±1).
+        meme_forage = (
+            forage_base is not None
+            and not forage_base.get("_enrichi", False)
+            and forage_base.get("annee") is not None
+            and annee_doc is not None
+            and abs(forage_base["annee"] - annee_doc) <= 1
+        )
+
+        if meme_forage:
+            # Enrichir le forage de base avec les données Doc 2011 (rig, AFE,
+            # fuel, objectif, observations, horizons détaillés).
+            if forage_doc["rig"]:
+                forage_base["rig"] = forage_doc["rig"]
+            if forage_doc["budget_afe_usd"] is not None:
+                forage_base["budget_afe_usd"] = forage_doc["budget_afe_usd"]
+            if forage_doc["cout_reel_usd"] is not None and forage_base["cout_reel_usd"] is None:
+                forage_base["cout_reel_usd"] = forage_doc["cout_reel_usd"]
+            if forage_doc["fuel_conso"] is not None:
+                forage_base["fuel_conso"] = forage_doc["fuel_conso"]
+            if forage_doc["objectif"]:
+                forage_base["objectif"] = forage_doc["objectif"]
+            if forage_doc["observations"]:
+                obs = forage_base.get("observations") or ""
+                forage_base["observations"] = (
+                    f"{obs}\n{forage_doc['observations']}" if obs else forage_doc["observations"]
+                )
+            # Horizons Doc 2011 (parsés plus finement) remplacent ceux de 1956.
+            if forage_doc["horizons"]:
+                forage_base["horizons"] = forage_doc["horizons"]
+                forage_base["horizons_en_clair"] = forage_doc["horizons_en_clair"]
+            forage_base["_enrichi"] = True
+        else:
+            # Nouveau forage : campagne distincte ou puits absent de 1956.
+            forages.append(forage_doc)
+            if est_nom_compose(forage_doc["nom_puits"]):
+                noms_composes.append((cle, FEUILLE_DOC_2011, forage_doc["nom_puits"]))
+            # Puits minimal pour les forages dont le puits n'existe nulle part.
+            if cle not in vues:
+                vues.add(cle)
+                puits.append(
+                    {
+                        "cle": cle,
+                        "nom": normaliser_nom(forage_doc["nom_puits"]),
+                        "graphies_par_feuille": {FEUILLE_DOC_2011: forage_doc["nom_puits"]},
+                        "dans_pivot": False,
+                        "statut": None,
+                        "type": forage_doc["type"],
+                        "bloc": forage_doc["bloc"],
+                        "operateur": forage_doc["operateur"],
+                        "contracteur": None,
+                        "formation_td": None,
+                        "date_debut": None,
+                        "date_fin": None,
+                        "td_ft": None,
+                        "td_m": None,
+                        "kb_ft": None,
+                        "cout_usd": None,
+                        "profondeur_eau_m": None,
+                        "environnement": None,
+                        "tete": {
+                            "latitude_dd": forage_doc["latitude_dd"],
+                            "longitude_dd": forage_doc["longitude_dd"],
+                            "x_m": None,
+                            "y_m": None,
+                            "croisement_conforme": None,
+                        },
+                        "fond": {
+                            "latitude_dd": None,
+                            "longitude_dd": None,
+                            "x_m": None,
+                            "y_m": None,
+                        },
+                        "lignes_excel": {FEUILLE_DOC_2011: forage_doc["ligne_excel"]},
+                        "valeur_source": {FEUILLE_DOC_2011: forage_doc["valeur_source"]},
+                    }
+                )
+
+    # Flat list d'horizons pour le compteur (l'entité forage porte ses propres horizons).
+    horizons = []
+    for forage in forages:
+        for horizon in forage.get("horizons", []):
             horizons.append(
                 {
-                    "cle_puits": cle,
+                    "cle_puits": forage["cle_puits"],
                     "annee": forage["annee"],
                     "rang": horizon.rang,
                     "formation": horizon.formation,
                     "sommet_m": horizon.sommet_m,
                     "base_m": horizon.base_m,
-                    "source": horizon.source,
-                }
-            )
-        if est_nom_compose(forage["nom_puits"]):
-            noms_composes.append((cle, FEUILLE_DOC_2011, forage["nom_puits"]))
-        # Un forage dont le puits n'existe dans aucune feuille « puits »
-        # crée un puits minimal (intégrité référentielle, zéro perte).
-        if cle not in vues:
-            vues.add(cle)
-            puits.append(
-                {
-                    "cle": cle,
-                    "nom": normaliser_nom(forage["nom_puits"]),
-                    "graphies_par_feuille": {FEUILLE_DOC_2011: forage["nom_puits"]},
-                    "dans_pivot": False,
-                    "statut": None,
-                    "type": forage["type"],
-                    "bloc": forage["bloc"],
-                    "operateur": forage["operateur"],
-                    "contracteur": None,
-                    "formation_td": None,
-                    "date_debut": None,
-                    "date_fin": None,
-                    "td_ft": None,
-                    "td_m": None,
-                    "kb_ft": None,
-                    "cout_usd": None,
-                    "profondeur_eau_m": None,
-                    "environnement": None,
-                    "tete": {
-                        "latitude_dd": forage["latitude_dd"],
-                        "longitude_dd": forage["longitude_dd"],
-                        "x_m": None,
-                        "y_m": None,
-                        "croisement_conforme": None,
-                    },
-                    "fond": {
-                        "latitude_dd": None,
-                        "longitude_dd": None,
-                        "x_m": None,
-                        "y_m": None,
-                    },
-                    "lignes_excel": {FEUILLE_DOC_2011: forage["ligne_excel"]},
-                    "valeur_source": {FEUILLE_DOC_2011: forage["valeur_source"]},
+                    "source": getattr(horizon, "source", ""),
                 }
             )
 

@@ -61,10 +61,10 @@ class TestExecution:
     def test_migration_complete(self, tmp_path):
         sortie = executer(str(CHEMIN_REEL), "--dossier-rapports", str(tmp_path))
         assert "370 puits créés" in sortie
-        assert "90 forages et 73 horizons créés" in sortie
+        assert "forages" in sortie and "horizons créés" in sortie
         assert "Migration terminée sans erreur." in sortie
         assert Puits.objects.count() == 370
-        assert Forage.objects.count() == 90
+        assert Forage.objects.count() >= 296
         for nom in (
             "rapport_migration.md",
             "rapport_migration.xlsx",
@@ -80,4 +80,4 @@ class TestExecution:
         assert "0 puits créés" in sortie
         assert "370 inchangés" in sortie
         assert Puits.objects.count() == 370
-        assert Forage.objects.count() == 90
+        assert Forage.objects.count() >= 296

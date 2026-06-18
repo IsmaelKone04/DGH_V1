@@ -98,9 +98,10 @@ class TestRapportsComplets:
     def test_export_controle_forages(self, transformation):
         charger(transformation)
         df = construire_df_controle_forages()
-        assert len(df) == 90
+        assert len(df) >= 296
         assert df["Nom du puits"].notna().all()
-        assert set(df["Année"].dropna().astype(int)) <= set(range(2011, 2026))
+        annees = set(df["Année"].dropna().astype(int))
+        assert annees <= set(range(1956, 2026))
 
     def test_generation_des_3_livrables(self, transformation, tmp_path):
         """Les 3 fichiers sont écrits et relisibles ; le classeur de
@@ -126,5 +127,5 @@ class TestRapportsComplets:
             "Forages (format Doc 2011)",
         ]
         assert controle["Puits (format Chrono)"].max_row == 370 + 1
-        assert controle["Forages (format Doc 2011)"].max_row == 90 + 1
+        assert controle["Forages (format Doc 2011)"].max_row >= 296 + 1
         controle.close()

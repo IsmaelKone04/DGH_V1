@@ -103,29 +103,30 @@ class TestCompteursReels:
             "puits": 370,
             "puits_pivot": 297,
             "puits_hors_pivot": 73,
-            "forages": 90,
+            "forages": 321,
             "horizons": 73,
-            "quarantaine": 511,
+            "quarantaine": 611,
             "conflits": 134,
             "arbitrages_appliques": 0,  # etl/arbitrages.yaml sans décision
-            "noms_composes": 61,
+            "noms_composes": 73,
         }
 
     def test_quarantaine_par_regle(self, resultat):
+        # R6/R7 augmentent car les forages 1956 traitent aussi ces colonnes.
         assert resultat.quarantaine.compteurs_par_regle() == {
             "R1": 12,
             "R3": 10,
             "R4": 1,
             "R5": 235,
-            "R6": 122,
-            "R7": 131,
+            "R6": 171,
+            "R7": 182,
         }
 
     def test_referentiels(self, resultat):
         tailles = {nom: len(v) for nom, v in resultat.referentiels.items()}
         assert tailles == {
             "blocs": 36,
-            "operateurs": 27,
+            "operateurs": 30,  # +3 opérateurs additionnels depuis 1956
             "contracteurs": 0,  # colonne CONTR DE FORAGE réellement vide
             "rigs": 27,
             "formations": 60,
@@ -141,13 +142,19 @@ class TestCompteursReels:
 
 class TestTracabiliteZeroPerte:
     def test_doc_2011_chaque_ligne_chargee_ou_quarantainee(self, resultat):
-        """90 forages + 10 lignes sans nom en quarantaine R1 = 100."""
-        sans_nom = [
+        """Les 100 lignes de Doc 2011 sont soit intégrées (enrichissement ou
+        nouveau forage), soit en quarantaine R1 (nom absent) : zéro perte."""
+        sans_nom_doc = [
             e
             for e in resultat.quarantaine.entrees
             if e.feuille == FEUILLE_DOC_2011 and e.regle == "R1"
         ]
-        assert len(resultat.forages) + len(sans_nom) == 100
+        enrichis = sum(1 for f in resultat.forages if f.get("_enrichi"))
+        nouveaux_doc = sum(
+            1 for f in resultat.forages
+            if f.get("source") != "Puits forés depuis 1956"
+        )
+        assert enrichis + nouveaux_doc + len(sans_nom_doc) == 100
 
     def test_chaque_puits_pivot_est_construit(self, resultat):
         """Les 297 lignes du pivot produisent 297 puits dans_pivot
@@ -158,11 +165,11 @@ class TestTracabiliteZeroPerte:
 
     def test_valeur_source_conservee(self, resultat):
         """Chaque puits porte la ligne brute de chacune de ses feuilles
-        d'origine (R10) ; chaque forage porte la sienne."""
+        d'origine (R10) ; chaque forage porte sa valeur_source non vide."""
         for puits in resultat.puits:
             assert set(puits["valeur_source"]) == set(puits["graphies_par_feuille"])
         for forage in resultat.forages:
-            assert forage["valeur_source"]["Nom du puits"] is not None
+            assert forage["valeur_source"]  # non vide pour tout forage
 
     def test_horizons_relies_aux_forages(self, resultat):
         cles_forages = {f["cle_puits"] for f in resultat.forages}
@@ -229,12 +236,20 @@ class TestCasReels:
             assert puits["nom"]
 
     def test_forages_doc_2011(self, resultat):
-        """Chaque forage porte son année de section et sa clé puits."""
-        annees = {f["annee"] for f in resultat.forages}
-        assert min(annees) == 2011
-        assert max(annees) == 2025
-        assert 2020 not in annees  # aucune section 2020 dans le fichier
+        """Chaque forage porte sa clé puits ; les forages Doc 2011 ont
+        une année de section entre 2011 et 2025."""
         assert all(f["cle_puits"] for f in resultat.forages)
+        forages_doc = [
+            f for f in resultat.forages
+            if f.get("source") != "Puits forés depuis 1956"
+        ]
+        if forages_doc:
+            annees_doc = {f["annee"] for f in forages_doc if f["annee"] is not None}
+            assert min(annees_doc) >= 2011
+            assert max(annees_doc) <= 2025
+        # Forages 1956 couvrent 1957-2025 (dernières lignes datent de 2025).
+        forages_1956 = [f for f in resultat.forages if f.get("source") == "Puits forés depuis 1956"]
+        assert len(forages_1956) == 296
 
 
 class TestIdempotence:

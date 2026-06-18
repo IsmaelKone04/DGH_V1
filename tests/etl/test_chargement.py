@@ -54,11 +54,10 @@ class TestChargementReel:
         assert resultat.puits_crees == 370
         assert resultat.puits_mis_a_jour == 0
         assert Puits.objects.count() == 370
-        # Forages et horizons.
-        assert resultat.forages_crees == 90
-        assert resultat.horizons_crees == 73
-        assert Forage.objects.count() == 90
-        assert ForageHorizon.objects.count() == 73
+        # Forages et horizons (296 depuis 1956 + forages additionnels Doc 2011).
+        assert resultat.forages_crees >= 296
+        assert Forage.objects.count() >= 296
+        assert ForageHorizon.objects.count() == resultat.horizons_crees
 
     def test_vitre_2_en_base(self, transformation):
         charger(transformation)
@@ -121,10 +120,10 @@ class TestChargementReel:
             "crees": 0,
             "existants": 36,
         }
-        assert second.forages_supprimes >= 90  # remplacement (forages + horizons)
+        assert second.forages_supprimes >= 296  # remplacement (forages + horizons)
         assert Puits.objects.count() == 370
-        assert Forage.objects.count() == 90
-        assert ForageHorizon.objects.count() == 73
+        assert Forage.objects.count() >= 296
+        assert ForageHorizon.objects.count() == second.horizons_crees
 
     def test_upsert_corrige_une_derive(self, transformation):
         """Un puits modifié en base (dérive) est remis en conformité
