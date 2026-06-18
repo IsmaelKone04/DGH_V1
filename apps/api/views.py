@@ -4,6 +4,7 @@
 from django.conf import settings
 from django.db.models import Avg, Count, Q, Value
 from django.db.models.functions import Replace, Upper
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema, extend_schema_view
 from rest_framework import status, viewsets
 from rest_framework.authentication import SessionAuthentication, TokenAuthentication
 from rest_framework.decorators import action
@@ -29,9 +30,28 @@ from .serializers import (
 
 AUTH_CLASSES = [SessionAuthentication, TokenAuthentication]
 
+_FILTRE_ACTIF = OpenApiParameter(
+    "actif", bool, description="Filtrer par statut actif/inactif."
+)
+
 
 # ─────────────────────────── Référentiels (lecture seule) ────────────────────
 
+@extend_schema_view(
+    list=extend_schema(
+        summary="Liste des blocs pétroliers",
+        description="Retourne tous les blocs au format canonique CI-NNN, ordonnés par code.",
+        parameters=[
+            _FILTRE_ACTIF,
+            OpenApiParameter("zone", str, description="Filtrer par zone : ONSHORE ou OFFSHORE."),
+        ],
+        tags=["Référentiels"],
+    ),
+    retrieve=extend_schema(
+        summary="Détail d'un bloc",
+        tags=["Référentiels"],
+    ),
+)
 class BlocViewSet(viewsets.ReadOnlyModelViewSet):
     """
     Liste et détail des blocs pétroliers.
@@ -55,6 +75,10 @@ class BlocViewSet(viewsets.ReadOnlyModelViewSet):
         return qs
 
 
+@extend_schema_view(
+    list=extend_schema(summary="Liste des opérateurs", parameters=[_FILTRE_ACTIF], tags=["Référentiels"]),
+    retrieve=extend_schema(summary="Détail d'un opérateur", tags=["Référentiels"]),
+)
 class OperateurViewSet(viewsets.ReadOnlyModelViewSet):
     """Liste et détail des opérateurs. Filtre : `?actif=true|false`"""
 
@@ -71,6 +95,10 @@ class OperateurViewSet(viewsets.ReadOnlyModelViewSet):
         return qs
 
 
+@extend_schema_view(
+    list=extend_schema(summary="Liste des contracteurs", tags=["Référentiels"]),
+    retrieve=extend_schema(summary="Détail d'un contracteur", tags=["Référentiels"]),
+)
 class ContracteurViewSet(viewsets.ReadOnlyModelViewSet):
     """Liste et détail des contracteurs."""
 
@@ -80,6 +108,10 @@ class ContracteurViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [EstAuthentifie]
 
 
+@extend_schema_view(
+    list=extend_schema(summary="Liste des rigs", tags=["Référentiels"]),
+    retrieve=extend_schema(summary="Détail d'un rig", tags=["Référentiels"]),
+)
 class RigViewSet(viewsets.ReadOnlyModelViewSet):
     """Liste et détail des rigs."""
 
@@ -89,6 +121,10 @@ class RigViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [EstAuthentifie]
 
 
+@extend_schema_view(
+    list=extend_schema(summary="Liste des formations géologiques", tags=["Référentiels"]),
+    retrieve=extend_schema(summary="Détail d'une formation", tags=["Référentiels"]),
+)
 class FormationViewSet(viewsets.ReadOnlyModelViewSet):
     """Liste et détail des formations géologiques."""
 
@@ -100,6 +136,58 @@ class FormationViewSet(viewsets.ReadOnlyModelViewSet):
 
 # ─────────────────────────── Puits ───────────────────────────────────────────
 
+_FILTRES_PUITS = [
+    OpenApiParameter("nom", str, description="Recherche par nom (insensible casse/espaces)."),
+    OpenApiParameter("bloc", str, description="Code bloc canonique (ex. CI-101)."),
+    OpenApiParameter("statut", str, description="Statut canonique : GAZ, HUILE, SEC…"),
+    OpenApiParameter("type_puits", str, description="Type : EXPLORATION, DEVELOPPEMENT…"),
+    OpenApiParameter("environnement", str, description="ONSHORE ou OFFSHORE."),
+    OpenApiParameter("operateur", int, description="Identifiant de l'opérateur."),
+    OpenApiParameter("annee_min", int, description="Année de fin de forage ≥ cette valeur."),
+    OpenApiParameter("annee_max", int, description="Année de fin de forage ≤ cette valeur."),
+    OpenApiParameter("td_min", float, description="Profondeur totale (ft) ≥ cette valeur."),
+    OpenApiParameter("td_max", float, description="Profondeur totale (ft) ≤ cette valeur."),
+]
+
+
+@extend_schema_view(
+    list=extend_schema(
+        summary="Liste des puits (filtrée, paginée)",
+        description=(
+            "Retourne la liste paginée des puits actifs (non supprimés logiquement). "
+            "Combinaison libre de tous les filtres disponibles. "
+            "Rôle minimum requis : LECTEUR."
+        ),
+        parameters=_FILTRES_PUITS,
+        tags=["Puits"],
+    ),
+    retrieve=extend_schema(
+        summary="Fiche détaillée d'un puits",
+        description="Retourne tous les champs du puits ainsi que ses forages et horizons forés.",
+        tags=["Puits"],
+    ),
+    create=extend_schema(
+        summary="Créer un puits",
+        description="Rôle requis : GESTIONNAIRE ou ADMIN. "
+                    "Le champ `td_m` est calculé automatiquement depuis `td_ft`.",
+        tags=["Puits"],
+    ),
+    update=extend_schema(
+        summary="Mettre à jour un puits (remplacement complet)",
+        description="Rôle requis : GESTIONNAIRE ou ADMIN.",
+        tags=["Puits"],
+    ),
+    partial_update=extend_schema(
+        summary="Mettre à jour un puits (partiel)",
+        description="Rôle requis : GESTIONNAIRE ou ADMIN.",
+        tags=["Puits"],
+    ),
+    destroy=extend_schema(
+        summary="Supprimer logiquement un puits",
+        description="Suppression logique (est_supprime=True). Rôle requis : GESTIONNAIRE ou ADMIN.",
+        tags=["Puits"],
+    ),
+)
 class PuitsViewSet(viewsets.ModelViewSet):
     """
     CRUD puits avec filtres multicritères.
@@ -194,6 +282,12 @@ class PuitsViewSet(viewsets.ModelViewSet):
         instance.save(update_fields=["est_supprime", "modifie_le"])
         return Response(status=status.HTTP_204_NO_CONTENT)
 
+    @extend_schema(
+        summary="Restaurer un puits supprimé",
+        description="Annule la suppression logique d'un puits. Rôle requis : ADMIN.",
+        tags=["Puits"],
+        responses={200: {"type": "object", "properties": {"detail": {"type": "string"}}}},
+    )
     @action(detail=True, methods=["post"], permission_classes=[EstAdmin])
     def restaurer(self, request, pk=None):
         """Restauration d'un puits supprimé logiquement (ADMIN uniquement)."""
@@ -211,6 +305,28 @@ class PuitsViewSet(viewsets.ModelViewSet):
 
 # ─────────────────────────── Forages ─────────────────────────────────────────
 
+@extend_schema_view(
+    list=extend_schema(
+        summary="Liste des forages",
+        description="Filtrés et paginés. Données financières masquées pour les Lecteurs.",
+        parameters=[
+            OpenApiParameter("puits", int, description="Identifiant du puits."),
+            OpenApiParameter("annee", int, description="Année du forage."),
+            OpenApiParameter("rig", int, description="Identifiant du rig."),
+            OpenApiParameter("operateur", int, description="Identifiant de l'opérateur."),
+        ],
+        tags=["Forages"],
+    ),
+    retrieve=extend_schema(summary="Détail d'un forage", tags=["Forages"]),
+    create=extend_schema(
+        summary="Créer un forage",
+        description="Rôle requis : GESTIONNAIRE ou ADMIN. `td_m` calculé automatiquement.",
+        tags=["Forages"],
+    ),
+    update=extend_schema(summary="Mettre à jour un forage (complet)", tags=["Forages"]),
+    partial_update=extend_schema(summary="Mettre à jour un forage (partiel)", tags=["Forages"]),
+    destroy=extend_schema(summary="Supprimer un forage", tags=["Forages"]),
+)
 class ForageViewSet(viewsets.ModelViewSet):
     """
     CRUD forages.
@@ -258,6 +374,15 @@ class ForageViewSet(viewsets.ModelViewSet):
 
 # ─────────────────────────── Statistiques ────────────────────────────────────
 
+@extend_schema(
+    summary="Statistiques agrégées sur les puits",
+    description=(
+        "Retourne les indicateurs clés : total de puits, répartitions par statut, type, "
+        "environnement, top 10 des blocs, distribution par décennie et profondeur moyenne."
+    ),
+    tags=["Statistiques"],
+    responses={200: dict},
+)
 class StatistiquesView(APIView):
     """
     Statistiques agrégées sur les puits.
@@ -334,6 +459,16 @@ class StatistiquesView(APIView):
 
 # ─────────────────────────── Recherche ───────────────────────────────────────
 
+@extend_schema(
+    summary="Recherche multicritère de puits",
+    description=(
+        "Endpoint de recherche optimisé retournant count + liste de résultats (non paginée). "
+        "Paramètres identiques à GET /api/puits/."
+    ),
+    parameters=_FILTRES_PUITS,
+    tags=["Recherche"],
+    responses={200: dict},
+)
 class RechercheView(APIView):
     """
     Recherche multicritère rapide sur les puits (alias de GET /api/puits/ avec filtres).

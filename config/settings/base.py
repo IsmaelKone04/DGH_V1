@@ -182,4 +182,10 @@ SPECTACULAR_SETTINGS = {
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_GENERATE_CHOICE_DESCRIPTION": True,
+    # Environnement (Puits) et ZoneBloc (Bloc) ont les mêmes valeurs ONSHORE/OFFSHORE.
+    # spectacular détecte le conflit de nommage mais génère un schéma techniquement correct.
+    # On unifie sous un seul nom pour éliminer l'avertissement.
+    "ENUM_NAME_OVERRIDES": {
+        "ZoneEnvironnementEnum": "apps.puits.models.Environnement",
+    },
 }

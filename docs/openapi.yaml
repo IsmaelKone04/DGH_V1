@@ -1,0 +1,2645 @@
+openapi: 3.0.3
+info:
+  title: API SIGFOR
+  version: 1.0.0
+  description: 'Système d''Information de Gestion des Forages Pétroliers (Côte d''Ivoire).
+    Tous les endpoints sont documentés en français. Authentification : session Django
+    ou token HTTP (`Authorization: Token <token>`).'
+paths:
+  /api/blocs/:
+    get:
+      operationId: api_blocs_list
+      description: Retourne tous les blocs au format canonique CI-NNN, ordonnés par
+        code.
+      summary: Liste des blocs pétroliers
+      parameters:
+      - in: query
+        name: actif
+        schema:
+          type: boolean
+        description: Filtrer par statut actif/inactif.
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: zone
+        schema:
+          type: string
+        description: 'Filtrer par zone : ONSHORE ou OFFSHORE.'
+      tags:
+      - Référentiels
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedBlocList'
+          description: ''
+  /api/blocs/{id}/:
+    get:
+      operationId: api_blocs_retrieve
+      description: |-
+        Liste et détail des blocs pétroliers.
+
+        Filtres : `?actif=true|false`, `?zone=ONSHORE|OFFSHORE`
+      summary: Détail d'un bloc
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this bloc.
+        required: true
+      tags:
+      - Référentiels
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bloc'
+          description: ''
+  /api/contracteurs/:
+    get:
+      operationId: api_contracteurs_list
+      description: Liste et détail des contracteurs.
+      summary: Liste des contracteurs
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - Référentiels
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedContracteurList'
+          description: ''
+  /api/contracteurs/{id}/:
+    get:
+      operationId: api_contracteurs_retrieve
+      description: Liste et détail des contracteurs.
+      summary: Détail d'un contracteur
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this contracteur.
+        required: true
+      tags:
+      - Référentiels
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contracteur'
+          description: ''
+  /api/forages/:
+    get:
+      operationId: api_forages_list
+      description: Filtrés et paginés. Données financières masquées pour les Lecteurs.
+      summary: Liste des forages
+      parameters:
+      - in: query
+        name: annee
+        schema:
+          type: integer
+        description: Année du forage.
+      - in: query
+        name: operateur
+        schema:
+          type: integer
+        description: Identifiant de l'opérateur.
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: puits
+        schema:
+          type: integer
+        description: Identifiant du puits.
+      - in: query
+        name: rig
+        schema:
+          type: integer
+        description: Identifiant du rig.
+      tags:
+      - Forages
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedForageList'
+          description: ''
+    post:
+      operationId: api_forages_create
+      description: 'Rôle requis : GESTIONNAIRE ou ADMIN. `td_m` calculé automatiquement.'
+      summary: Créer un forage
+      tags:
+      - Forages
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForageEcritureRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ForageEcritureRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ForageEcritureRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForageEcriture'
+          description: ''
+  /api/forages/{id}/:
+    get:
+      operationId: api_forages_retrieve
+      description: |-
+        CRUD forages.
+
+        Filtres : `?puits=<id>`, `?annee=2015`, `?rig=<id>`, `?operateur=<id>`
+
+        ### Permissions
+        - Lecture : tous les rôles
+        - Écriture : GESTIONNAIRE+
+      summary: Détail d'un forage
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this forage.
+        required: true
+      tags:
+      - Forages
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Forage'
+          description: ''
+    put:
+      operationId: api_forages_update
+      description: |-
+        CRUD forages.
+
+        Filtres : `?puits=<id>`, `?annee=2015`, `?rig=<id>`, `?operateur=<id>`
+
+        ### Permissions
+        - Lecture : tous les rôles
+        - Écriture : GESTIONNAIRE+
+      summary: Mettre à jour un forage (complet)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this forage.
+        required: true
+      tags:
+      - Forages
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForageEcritureRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ForageEcritureRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ForageEcritureRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForageEcriture'
+          description: ''
+    patch:
+      operationId: api_forages_partial_update
+      description: |-
+        CRUD forages.
+
+        Filtres : `?puits=<id>`, `?annee=2015`, `?rig=<id>`, `?operateur=<id>`
+
+        ### Permissions
+        - Lecture : tous les rôles
+        - Écriture : GESTIONNAIRE+
+      summary: Mettre à jour un forage (partiel)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this forage.
+        required: true
+      tags:
+      - Forages
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedForageEcritureRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedForageEcritureRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedForageEcritureRequest'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForageEcriture'
+          description: ''
+    delete:
+      operationId: api_forages_destroy
+      description: |-
+        CRUD forages.
+
+        Filtres : `?puits=<id>`, `?annee=2015`, `?rig=<id>`, `?operateur=<id>`
+
+        ### Permissions
+        - Lecture : tous les rôles
+        - Écriture : GESTIONNAIRE+
+      summary: Supprimer un forage
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this forage.
+        required: true
+      tags:
+      - Forages
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/formations/:
+    get:
+      operationId: api_formations_list
+      description: Liste et détail des formations géologiques.
+      summary: Liste des formations géologiques
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - Référentiels
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFormationList'
+          description: ''
+  /api/formations/{id}/:
+    get:
+      operationId: api_formations_retrieve
+      description: Liste et détail des formations géologiques.
+      summary: Détail d'une formation
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this formation.
+        required: true
+      tags:
+      - Référentiels
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Formation'
+          description: ''
+  /api/operateurs/:
+    get:
+      operationId: api_operateurs_list
+      description: 'Liste et détail des opérateurs. Filtre : `?actif=true|false`'
+      summary: Liste des opérateurs
+      parameters:
+      - in: query
+        name: actif
+        schema:
+          type: boolean
+        description: Filtrer par statut actif/inactif.
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - Référentiels
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedOperateurList'
+          description: ''
+  /api/operateurs/{id}/:
+    get:
+      operationId: api_operateurs_retrieve
+      description: 'Liste et détail des opérateurs. Filtre : `?actif=true|false`'
+      summary: Détail d'un opérateur
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this opérateur.
+        required: true
+      tags:
+      - Référentiels
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Operateur'
+          description: ''
+  /api/puits/:
+    get:
+      operationId: api_puits_list
+      description: 'Retourne la liste paginée des puits actifs (non supprimés logiquement).
+        Combinaison libre de tous les filtres disponibles. Rôle minimum requis : LECTEUR.'
+      summary: Liste des puits (filtrée, paginée)
+      parameters:
+      - in: query
+        name: annee_max
+        schema:
+          type: integer
+        description: Année de fin de forage ≤ cette valeur.
+      - in: query
+        name: annee_min
+        schema:
+          type: integer
+        description: Année de fin de forage ≥ cette valeur.
+      - in: query
+        name: bloc
+        schema:
+          type: string
+        description: Code bloc canonique (ex. CI-101).
+      - in: query
+        name: environnement
+        schema:
+          type: string
+        description: ONSHORE ou OFFSHORE.
+      - in: query
+        name: nom
+        schema:
+          type: string
+        description: Recherche par nom (insensible casse/espaces).
+      - in: query
+        name: operateur
+        schema:
+          type: integer
+        description: Identifiant de l'opérateur.
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: statut
+        schema:
+          type: string
+        description: 'Statut canonique : GAZ, HUILE, SEC…'
+      - in: query
+        name: td_max
+        schema:
+          type: number
+          format: double
+        description: Profondeur totale (ft) ≤ cette valeur.
+      - in: query
+        name: td_min
+        schema:
+          type: number
+          format: double
+        description: Profondeur totale (ft) ≥ cette valeur.
+      - in: query
+        name: type_puits
+        schema:
+          type: string
+        description: 'Type : EXPLORATION, DEVELOPPEMENT…'
+      tags:
+      - Puits
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPuitsListList'
+          description: ''
+    post:
+      operationId: api_puits_create
+      description: 'Rôle requis : GESTIONNAIRE ou ADMIN. Le champ `td_m` est calculé
+        automatiquement depuis `td_ft`.'
+      summary: Créer un puits
+      tags:
+      - Puits
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PuitsEcritureRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PuitsEcritureRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PuitsEcritureRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PuitsEcriture'
+          description: ''
+  /api/puits/{id}/:
+    get:
+      operationId: api_puits_retrieve
+      description: Retourne tous les champs du puits ainsi que ses forages et horizons
+        forés.
+      summary: Fiche détaillée d'un puits
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this puits.
+        required: true
+      tags:
+      - Puits
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PuitsDetail'
+          description: ''
+    put:
+      operationId: api_puits_update
+      description: 'Rôle requis : GESTIONNAIRE ou ADMIN.'
+      summary: Mettre à jour un puits (remplacement complet)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this puits.
+        required: true
+      tags:
+      - Puits
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PuitsEcritureRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PuitsEcritureRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PuitsEcritureRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PuitsEcriture'
+          description: ''
+    patch:
+      operationId: api_puits_partial_update
+      description: 'Rôle requis : GESTIONNAIRE ou ADMIN.'
+      summary: Mettre à jour un puits (partiel)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this puits.
+        required: true
+      tags:
+      - Puits
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPuitsEcritureRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPuitsEcritureRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPuitsEcritureRequest'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PuitsEcriture'
+          description: ''
+    delete:
+      operationId: api_puits_destroy
+      description: 'Suppression logique (est_supprime=True). Rôle requis : GESTIONNAIRE
+        ou ADMIN.'
+      summary: Supprimer logiquement un puits
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this puits.
+        required: true
+      tags:
+      - Puits
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/puits/{id}/restaurer/:
+    post:
+      operationId: api_puits_restaurer_create
+      description: 'Annule la suppression logique d''un puits. Rôle requis : ADMIN.'
+      summary: Restaurer un puits supprimé
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this puits.
+        required: true
+      tags:
+      - Puits
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PuitsDetailRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PuitsDetailRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PuitsDetailRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+          description: ''
+  /api/recherche/:
+    get:
+      operationId: api_recherche_retrieve
+      description: Endpoint de recherche optimisé retournant count + liste de résultats
+        (non paginée). Paramètres identiques à GET /api/puits/.
+      summary: Recherche multicritère de puits
+      parameters:
+      - in: query
+        name: annee_max
+        schema:
+          type: integer
+        description: Année de fin de forage ≤ cette valeur.
+      - in: query
+        name: annee_min
+        schema:
+          type: integer
+        description: Année de fin de forage ≥ cette valeur.
+      - in: query
+        name: bloc
+        schema:
+          type: string
+        description: Code bloc canonique (ex. CI-101).
+      - in: query
+        name: environnement
+        schema:
+          type: string
+        description: ONSHORE ou OFFSHORE.
+      - in: query
+        name: nom
+        schema:
+          type: string
+        description: Recherche par nom (insensible casse/espaces).
+      - in: query
+        name: operateur
+        schema:
+          type: integer
+        description: Identifiant de l'opérateur.
+      - in: query
+        name: statut
+        schema:
+          type: string
+        description: 'Statut canonique : GAZ, HUILE, SEC…'
+      - in: query
+        name: td_max
+        schema:
+          type: number
+          format: double
+        description: Profondeur totale (ft) ≤ cette valeur.
+      - in: query
+        name: td_min
+        schema:
+          type: number
+          format: double
+        description: Profondeur totale (ft) ≥ cette valeur.
+      - in: query
+        name: type_puits
+        schema:
+          type: string
+        description: 'Type : EXPLORATION, DEVELOPPEMENT…'
+      tags:
+      - Recherche
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/rigs/:
+    get:
+      operationId: api_rigs_list
+      description: Liste et détail des rigs.
+      summary: Liste des rigs
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - Référentiels
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRigList'
+          description: ''
+  /api/rigs/{id}/:
+    get:
+      operationId: api_rigs_retrieve
+      description: Liste et détail des rigs.
+      summary: Détail d'un rig
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this rig.
+        required: true
+      tags:
+      - Référentiels
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rig'
+          description: ''
+  /api/statistiques/:
+    get:
+      operationId: api_statistiques_retrieve
+      description: 'Retourne les indicateurs clés : total de puits, répartitions par
+        statut, type, environnement, top 10 des blocs, distribution par décennie et
+        profondeur moyenne.'
+      summary: Statistiques agrégées sur les puits
+      tags:
+      - Statistiques
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/token/:
+    post:
+      operationId: api_token_create
+      tags:
+      - api
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AuthTokenRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AuthTokenRequest'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthTokenRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthToken'
+          description: ''
+components:
+  schemas:
+    AuthToken:
+      type: object
+      properties:
+        token:
+          type: string
+          readOnly: true
+          title: Jeton
+      required:
+      - token
+    AuthTokenRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          writeOnly: true
+          minLength: 1
+          title: Nom d'utilisateur
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          title: Mot de passe
+      required:
+      - password
+      - username
+    BlankEnum:
+      enum:
+      - ''
+    Bloc:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          description: Format canonique CI-NNN issu de la règle R4.
+          pattern: ^CI-\d{1,3}$
+          maxLength: 10
+        zone:
+          nullable: true
+          description: |-
+            Onshore ou offshore ; NULL si inconnu (règle R10).
+
+            * `ONSHORE` - Onshore
+            * `OFFSHORE` - Offshore
+          oneOf:
+          - $ref: '#/components/schemas/ZoneEnvironnementEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        actif:
+          type: boolean
+          description: Décocher pour retirer la valeur des listes sans la supprimer.
+      required:
+      - code
+      - id
+    BlocRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          description: Format canonique CI-NNN issu de la règle R4.
+          pattern: ^CI-\d{1,3}$
+          maxLength: 10
+        zone:
+          nullable: true
+          description: |-
+            Onshore ou offshore ; NULL si inconnu (règle R10).
+
+            * `ONSHORE` - Onshore
+            * `OFFSHORE` - Offshore
+          oneOf:
+          - $ref: '#/components/schemas/ZoneEnvironnementEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        actif:
+          type: boolean
+          description: Décocher pour retirer la valeur des listes sans la supprimer.
+      required:
+      - code
+    Contracteur:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nom:
+          type: string
+          description: Nom normalisé (graphies sources harmonisées par l'ETL).
+          maxLength: 120
+        actif:
+          type: boolean
+          description: Décocher pour retirer la valeur des listes sans la supprimer.
+      required:
+      - id
+      - nom
+    Forage:
+      type: object
+      description: Sérialiseur Forage — masque les données financières selon le rôle.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        puits:
+          type: integer
+          description: Puits foré (rapprochement par nom normalisé, règle R1).
+        puits_nom:
+          type: string
+          readOnly: true
+        operateur:
+          type: integer
+          nullable: true
+          title: Opérateur
+          description: Opérateur du forage ; NULL si inconnu (règle R10).
+        operateur_nom:
+          type: string
+          readOnly: true
+        rig:
+          type: integer
+          nullable: true
+          description: Appareil de forage ; NULL si inconnu.
+        rig_nom:
+          type: string
+          readOnly: true
+        contracteur:
+          type: integer
+          nullable: true
+          description: Société de forage ; NULL si inconnu.
+        contracteur_nom:
+          type: string
+          readOnly: true
+        annee:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+          title: Année
+          description: Année de la section source (« a) Année 2011 » …) ; sert de
+            repère même sans dates.
+        date_debut:
+          type: string
+          format: date
+          nullable: true
+          title: Date de début
+          description: 'Bornes : [1956-01-01, aujourd''hui] (règle R7).'
+        date_fin:
+          type: string
+          format: date
+          nullable: true
+          title: Date de fin
+          description: Doit être ≥ date de début (règle R7).
+        duree_jours:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,1})?$
+          nullable: true
+          title: Durée (jours)
+          description: Recalculée depuis les dates quand elles existent (règle R6).
+        td_ft:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,2})?$
+          nullable: true
+          title: TD (ft)
+          description: Profondeur totale atteinte, en pieds — source de vérité.
+        td_m:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,2})?$
+          nullable: true
+          title: TD (m)
+          description: 'Recalculée : td_ft × 0.3048 (règle R6).'
+        budget_afe_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Budget AFE (USD)
+          description: Budget autorisé (AFE) ; NULL si inconnu (manquant ~78 % dans
+            la source).
+        cout_reel_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Coût réel (USD)
+          description: Coût réel constaté ; NULL si inconnu.
+        fuel_conso_t:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+          title: Fuel consommé (t)
+          description: Consommation de fuel en tonnes ; NULL si inconnue.
+        objectif:
+          type: string
+          description: Objectif du forage tel que décrit dans la source.
+        resultat:
+          type: string
+          title: Résultat
+          description: Résultat du forage tel que décrit dans la source.
+          maxLength: 120
+        observations:
+          type: string
+          description: Mentions sources non normalisables, dont segments d'horizons
+            non parsables (règle R8).
+        horizons:
+          type: array
+          items:
+            $ref: '#/components/schemas/ForageHorizon'
+          readOnly: true
+        cree_le:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Créé le
+        modifie_le:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Modifié le
+      required:
+      - contracteur_nom
+      - cree_le
+      - horizons
+      - id
+      - modifie_le
+      - operateur_nom
+      - puits
+      - puits_nom
+      - rig_nom
+    ForageEcriture:
+      type: object
+      description: Sérialiseur de création/modification de forage (Gestionnaire+).
+      properties:
+        puits:
+          type: integer
+          description: Puits foré (rapprochement par nom normalisé, règle R1).
+        operateur:
+          type: integer
+          nullable: true
+          title: Opérateur
+          description: Opérateur du forage ; NULL si inconnu (règle R10).
+        rig:
+          type: integer
+          nullable: true
+          description: Appareil de forage ; NULL si inconnu.
+        contracteur:
+          type: integer
+          nullable: true
+          description: Société de forage ; NULL si inconnu.
+        annee:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+          title: Année
+          description: Année de la section source (« a) Année 2011 » …) ; sert de
+            repère même sans dates.
+        date_debut:
+          type: string
+          format: date
+          nullable: true
+          title: Date de début
+          description: 'Bornes : [1956-01-01, aujourd''hui] (règle R7).'
+        date_fin:
+          type: string
+          format: date
+          nullable: true
+          title: Date de fin
+          description: Doit être ≥ date de début (règle R7).
+        duree_jours:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,1})?$
+          nullable: true
+          title: Durée (jours)
+          description: Recalculée depuis les dates quand elles existent (règle R6).
+        td_ft:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,2})?$
+          nullable: true
+          title: TD (ft)
+          description: Profondeur totale atteinte, en pieds — source de vérité.
+        td_m:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,2})?$
+          nullable: true
+          title: TD (m)
+          description: 'Recalculée : td_ft × 0.3048 (règle R6).'
+        budget_afe_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Budget AFE (USD)
+          description: Budget autorisé (AFE) ; NULL si inconnu (manquant ~78 % dans
+            la source).
+        cout_reel_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Coût réel (USD)
+          description: Coût réel constaté ; NULL si inconnu.
+        fuel_conso_t:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+          title: Fuel consommé (t)
+          description: Consommation de fuel en tonnes ; NULL si inconnue.
+        objectif:
+          type: string
+          description: Objectif du forage tel que décrit dans la source.
+        resultat:
+          type: string
+          title: Résultat
+          description: Résultat du forage tel que décrit dans la source.
+          maxLength: 120
+        observations:
+          type: string
+          description: Mentions sources non normalisables, dont segments d'horizons
+            non parsables (règle R8).
+      required:
+      - puits
+    ForageEcritureRequest:
+      type: object
+      description: Sérialiseur de création/modification de forage (Gestionnaire+).
+      properties:
+        puits:
+          type: integer
+          description: Puits foré (rapprochement par nom normalisé, règle R1).
+        operateur:
+          type: integer
+          nullable: true
+          title: Opérateur
+          description: Opérateur du forage ; NULL si inconnu (règle R10).
+        rig:
+          type: integer
+          nullable: true
+          description: Appareil de forage ; NULL si inconnu.
+        contracteur:
+          type: integer
+          nullable: true
+          description: Société de forage ; NULL si inconnu.
+        annee:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+          title: Année
+          description: Année de la section source (« a) Année 2011 » …) ; sert de
+            repère même sans dates.
+        date_debut:
+          type: string
+          format: date
+          nullable: true
+          title: Date de début
+          description: 'Bornes : [1956-01-01, aujourd''hui] (règle R7).'
+        date_fin:
+          type: string
+          format: date
+          nullable: true
+          title: Date de fin
+          description: Doit être ≥ date de début (règle R7).
+        duree_jours:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,1})?$
+          nullable: true
+          title: Durée (jours)
+          description: Recalculée depuis les dates quand elles existent (règle R6).
+        td_ft:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,2})?$
+          nullable: true
+          title: TD (ft)
+          description: Profondeur totale atteinte, en pieds — source de vérité.
+        td_m:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,2})?$
+          nullable: true
+          title: TD (m)
+          description: 'Recalculée : td_ft × 0.3048 (règle R6).'
+        budget_afe_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Budget AFE (USD)
+          description: Budget autorisé (AFE) ; NULL si inconnu (manquant ~78 % dans
+            la source).
+        cout_reel_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Coût réel (USD)
+          description: Coût réel constaté ; NULL si inconnu.
+        fuel_conso_t:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+          title: Fuel consommé (t)
+          description: Consommation de fuel en tonnes ; NULL si inconnue.
+        objectif:
+          type: string
+          description: Objectif du forage tel que décrit dans la source.
+        resultat:
+          type: string
+          title: Résultat
+          description: Résultat du forage tel que décrit dans la source.
+          maxLength: 120
+        observations:
+          type: string
+          description: Mentions sources non normalisables, dont segments d'horizons
+            non parsables (règle R8).
+      required:
+      - puits
+    ForageHorizon:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        formation:
+          type: string
+          readOnly: true
+        prof_sommet_m:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,2})?$
+          nullable: true
+          title: Profondeur sommet (m)
+          description: Sommet du segment ; NULL si absent de la source (règle R10).
+        prof_base_m:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,2})?$
+          nullable: true
+          title: Profondeur base (m)
+          description: Base du segment ; doit être > sommet quand les deux sont connus.
+        rang:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          description: Ordre du segment dans la cellule source (1 = premier).
+      required:
+      - formation
+      - id
+      - rang
+    ForageHorizonRequest:
+      type: object
+      properties:
+        prof_sommet_m:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,2})?$
+          nullable: true
+          title: Profondeur sommet (m)
+          description: Sommet du segment ; NULL si absent de la source (règle R10).
+        prof_base_m:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,2})?$
+          nullable: true
+          title: Profondeur base (m)
+          description: Base du segment ; doit être > sommet quand les deux sont connus.
+        rang:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          description: Ordre du segment dans la cellule source (1 = premier).
+      required:
+      - rang
+    ForageRequest:
+      type: object
+      description: Sérialiseur Forage — masque les données financières selon le rôle.
+      properties:
+        puits:
+          type: integer
+          description: Puits foré (rapprochement par nom normalisé, règle R1).
+        operateur:
+          type: integer
+          nullable: true
+          title: Opérateur
+          description: Opérateur du forage ; NULL si inconnu (règle R10).
+        rig:
+          type: integer
+          nullable: true
+          description: Appareil de forage ; NULL si inconnu.
+        contracteur:
+          type: integer
+          nullable: true
+          description: Société de forage ; NULL si inconnu.
+        annee:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+          title: Année
+          description: Année de la section source (« a) Année 2011 » …) ; sert de
+            repère même sans dates.
+        date_debut:
+          type: string
+          format: date
+          nullable: true
+          title: Date de début
+          description: 'Bornes : [1956-01-01, aujourd''hui] (règle R7).'
+        date_fin:
+          type: string
+          format: date
+          nullable: true
+          title: Date de fin
+          description: Doit être ≥ date de début (règle R7).
+        duree_jours:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,1})?$
+          nullable: true
+          title: Durée (jours)
+          description: Recalculée depuis les dates quand elles existent (règle R6).
+        td_ft:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,2})?$
+          nullable: true
+          title: TD (ft)
+          description: Profondeur totale atteinte, en pieds — source de vérité.
+        td_m:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,2})?$
+          nullable: true
+          title: TD (m)
+          description: 'Recalculée : td_ft × 0.3048 (règle R6).'
+        budget_afe_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Budget AFE (USD)
+          description: Budget autorisé (AFE) ; NULL si inconnu (manquant ~78 % dans
+            la source).
+        cout_reel_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Coût réel (USD)
+          description: Coût réel constaté ; NULL si inconnu.
+        fuel_conso_t:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+          title: Fuel consommé (t)
+          description: Consommation de fuel en tonnes ; NULL si inconnue.
+        objectif:
+          type: string
+          description: Objectif du forage tel que décrit dans la source.
+        resultat:
+          type: string
+          title: Résultat
+          description: Résultat du forage tel que décrit dans la source.
+          maxLength: 120
+        observations:
+          type: string
+          description: Mentions sources non normalisables, dont segments d'horizons
+            non parsables (règle R8).
+      required:
+      - puits
+    Formation:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nom:
+          type: string
+          description: Libellé normalisé (ex. Maestrichtien, Campanien, Albien).
+          maxLength: 120
+        actif:
+          type: boolean
+          description: Décocher pour retirer la valeur des listes sans la supprimer.
+      required:
+      - id
+      - nom
+    FormationRequest:
+      type: object
+      properties:
+        nom:
+          type: string
+          minLength: 1
+          description: Libellé normalisé (ex. Maestrichtien, Campanien, Albien).
+          maxLength: 120
+        actif:
+          type: boolean
+          description: Décocher pour retirer la valeur des listes sans la supprimer.
+      required:
+      - nom
+    NullEnum:
+      enum:
+      - null
+    Operateur:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nom:
+          type: string
+          description: Nom normalisé (graphies sources harmonisées par l'ETL).
+          maxLength: 120
+        actif:
+          type: boolean
+          description: Décocher pour retirer la valeur des listes sans la supprimer.
+      required:
+      - id
+      - nom
+    OperateurRequest:
+      type: object
+      properties:
+        nom:
+          type: string
+          minLength: 1
+          description: Nom normalisé (graphies sources harmonisées par l'ETL).
+          maxLength: 120
+        actif:
+          type: boolean
+          description: Décocher pour retirer la valeur des listes sans la supprimer.
+      required:
+      - nom
+    PaginatedBlocList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Bloc'
+    PaginatedContracteurList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Contracteur'
+    PaginatedForageList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Forage'
+    PaginatedFormationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Formation'
+    PaginatedOperateurList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Operateur'
+    PaginatedPuitsListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PuitsList'
+    PaginatedRigList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rig'
+    PatchedForageEcritureRequest:
+      type: object
+      description: Sérialiseur de création/modification de forage (Gestionnaire+).
+      properties:
+        puits:
+          type: integer
+          description: Puits foré (rapprochement par nom normalisé, règle R1).
+        operateur:
+          type: integer
+          nullable: true
+          title: Opérateur
+          description: Opérateur du forage ; NULL si inconnu (règle R10).
+        rig:
+          type: integer
+          nullable: true
+          description: Appareil de forage ; NULL si inconnu.
+        contracteur:
+          type: integer
+          nullable: true
+          description: Société de forage ; NULL si inconnu.
+        annee:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+          title: Année
+          description: Année de la section source (« a) Année 2011 » …) ; sert de
+            repère même sans dates.
+        date_debut:
+          type: string
+          format: date
+          nullable: true
+          title: Date de début
+          description: 'Bornes : [1956-01-01, aujourd''hui] (règle R7).'
+        date_fin:
+          type: string
+          format: date
+          nullable: true
+          title: Date de fin
+          description: Doit être ≥ date de début (règle R7).
+        duree_jours:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,1})?$
+          nullable: true
+          title: Durée (jours)
+          description: Recalculée depuis les dates quand elles existent (règle R6).
+        td_ft:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,2})?$
+          nullable: true
+          title: TD (ft)
+          description: Profondeur totale atteinte, en pieds — source de vérité.
+        td_m:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,2})?$
+          nullable: true
+          title: TD (m)
+          description: 'Recalculée : td_ft × 0.3048 (règle R6).'
+        budget_afe_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Budget AFE (USD)
+          description: Budget autorisé (AFE) ; NULL si inconnu (manquant ~78 % dans
+            la source).
+        cout_reel_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Coût réel (USD)
+          description: Coût réel constaté ; NULL si inconnu.
+        fuel_conso_t:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+          title: Fuel consommé (t)
+          description: Consommation de fuel en tonnes ; NULL si inconnue.
+        objectif:
+          type: string
+          description: Objectif du forage tel que décrit dans la source.
+        resultat:
+          type: string
+          title: Résultat
+          description: Résultat du forage tel que décrit dans la source.
+          maxLength: 120
+        observations:
+          type: string
+          description: Mentions sources non normalisables, dont segments d'horizons
+            non parsables (règle R8).
+    PatchedPuitsEcritureRequest:
+      type: object
+      description: Sérialiseur de création/modification de puits (Gestionnaire+).
+      properties:
+        nom:
+          type: string
+          minLength: 1
+          description: Nom normalisé par la règle R1 (majuscules, espaces et tirets
+            harmonisés).
+          maxLength: 100
+        bloc:
+          type: integer
+          nullable: true
+          description: Bloc canonique CI-NNN (règle R4) ; NULL si inconnu.
+        operateur:
+          type: integer
+          nullable: true
+          title: Opérateur
+          description: NULL si inconnu (manquant ~50 % dans la source — règle R10).
+        formation_td:
+          type: integer
+          nullable: true
+          title: Formation au TD
+          description: Formation géologique atteinte à la profondeur totale.
+        statut:
+          nullable: true
+          description: |-
+            Valeur canonique de la table R2 ; NULL si la source est vide.
+
+            * `SEC` - Sec
+            * `GAZ` - Gaz
+            * `HUILE` - Huile
+            * `GAZ_HUILE` - Gaz et huile
+            * `GAZ_CONDENSAT` - Gaz à condensat
+            * `POSITIF` - Positif (découverte non précisée)
+            * `EN_SERVICE` - En service
+            * `ABANDON` - Abandonné
+            * `INCONNU` - Inconnu
+          oneOf:
+          - $ref: '#/components/schemas/StatutEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        type_puits:
+          nullable: true
+          title: Type
+          description: |-
+            Valeur canonique de la table R3 ; NULL si la source est vide.
+
+            * `EXPLORATION` - Exploration
+            * `DEVELOPPEMENT` - Développement
+            * `EVALUATION` - Évaluation
+            * `PRODUCTION` - Production
+            * `INJECTION` - Injection
+          oneOf:
+          - $ref: '#/components/schemas/TypePuitsEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        environnement:
+          nullable: true
+          description: |-
+            Onshore / offshore ; alimenté notamment par la règle R6.
+
+            * `ONSHORE` - Onshore
+            * `OFFSHORE` - Offshore
+          oneOf:
+          - $ref: '#/components/schemas/ZoneEnvironnementEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        latitude_dd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+          title: Latitude tête (°)
+          description: Tête de puits, degrés décimaux ; bornes [1.0, 8.0].
+        longitude_dd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+          title: Longitude tête (°)
+          description: Tête de puits ; longitude Ouest négative ; bornes [-9.0, -2.0].
+        latitude_fond_dd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+          title: Latitude fond (°)
+          description: Fond de puits (feuille « Puits par blocs ») ; bornes [1.0,
+            8.0].
+        longitude_fond_dd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+          title: Longitude fond (°)
+          description: Fond de puits ; longitude Ouest négative ; bornes [-9.0, -2.0].
+        kb_rt_ft:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          nullable: true
+          title: KB/RT (ft)
+          description: Élévation de la table de rotation ; NULL si inconnu.
+        profondeur_eau_m:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          nullable: true
+          title: Profondeur d'eau (m)
+          description: Unifiée en mètres (règle R6) ; NULL inconnu ≠ 0 réel (règle
+            R10).
+        td_ft:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,2})?$
+          nullable: true
+          title: TD (ft)
+          description: Profondeur totale en pieds — source de vérité (règle R6).
+        td_m:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,2})?$
+          nullable: true
+          title: TD (m)
+          description: 'Recalculée : td_ft × 0.3048 (règle R6), jamais saisie.'
+        date_fin_forage:
+          type: string
+          format: date
+          nullable: true
+          title: Date de fin de forage
+          description: 'Bornes : [1956-01-01, aujourd''hui] (règle R7) ; NULL si inconnue.'
+        observations:
+          type: string
+          description: Mentions sources non normalisables, conservées en clair (règle
+            R10).
+    PuitsDetail:
+      type: object
+      description: 'Vue détail : tous les champs + forages imbriqués.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nom:
+          type: string
+          description: Nom normalisé par la règle R1 (majuscules, espaces et tirets
+            harmonisés).
+          maxLength: 100
+        bloc:
+          allOf:
+          - $ref: '#/components/schemas/Bloc'
+          readOnly: true
+        operateur:
+          allOf:
+          - $ref: '#/components/schemas/Operateur'
+          readOnly: true
+        formation_td:
+          allOf:
+          - $ref: '#/components/schemas/Formation'
+          readOnly: true
+        statut:
+          nullable: true
+          description: |-
+            Valeur canonique de la table R2 ; NULL si la source est vide.
+
+            * `SEC` - Sec
+            * `GAZ` - Gaz
+            * `HUILE` - Huile
+            * `GAZ_HUILE` - Gaz et huile
+            * `GAZ_CONDENSAT` - Gaz à condensat
+            * `POSITIF` - Positif (découverte non précisée)
+            * `EN_SERVICE` - En service
+            * `ABANDON` - Abandonné
+            * `INCONNU` - Inconnu
+          oneOf:
+          - $ref: '#/components/schemas/StatutEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        type_puits:
+          nullable: true
+          title: Type
+          description: |-
+            Valeur canonique de la table R3 ; NULL si la source est vide.
+
+            * `EXPLORATION` - Exploration
+            * `DEVELOPPEMENT` - Développement
+            * `EVALUATION` - Évaluation
+            * `PRODUCTION` - Production
+            * `INJECTION` - Injection
+          oneOf:
+          - $ref: '#/components/schemas/TypePuitsEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        environnement:
+          nullable: true
+          description: |-
+            Onshore / offshore ; alimenté notamment par la règle R6.
+
+            * `ONSHORE` - Onshore
+            * `OFFSHORE` - Offshore
+          oneOf:
+          - $ref: '#/components/schemas/ZoneEnvironnementEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        latitude_dd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+          title: Latitude tête (°)
+          description: Tête de puits, degrés décimaux ; bornes [1.0, 8.0].
+        longitude_dd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+          title: Longitude tête (°)
+          description: Tête de puits ; longitude Ouest négative ; bornes [-9.0, -2.0].
+        latitude_fond_dd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+          title: Latitude fond (°)
+          description: Fond de puits (feuille « Puits par blocs ») ; bornes [1.0,
+            8.0].
+        longitude_fond_dd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+          title: Longitude fond (°)
+          description: Fond de puits ; longitude Ouest négative ; bornes [-9.0, -2.0].
+        kb_rt_ft:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          nullable: true
+          title: KB/RT (ft)
+          description: Élévation de la table de rotation ; NULL si inconnu.
+        profondeur_eau_m:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          nullable: true
+          title: Profondeur d'eau (m)
+          description: Unifiée en mètres (règle R6) ; NULL inconnu ≠ 0 réel (règle
+            R10).
+        td_ft:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,2})?$
+          nullable: true
+          title: TD (ft)
+          description: Profondeur totale en pieds — source de vérité (règle R6).
+        td_m:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,2})?$
+          nullable: true
+          title: TD (m)
+          description: 'Recalculée : td_ft × 0.3048 (règle R6), jamais saisie.'
+        date_fin_forage:
+          type: string
+          format: date
+          nullable: true
+          title: Date de fin de forage
+          description: 'Bornes : [1956-01-01, aujourd''hui] (règle R7) ; NULL si inconnue.'
+        observations:
+          type: string
+          description: Mentions sources non normalisables, conservées en clair (règle
+            R10).
+        est_supprime:
+          type: boolean
+          title: Supprimé (logique)
+          description: Suppression logique uniquement ; restauration réservée à l'Admin.
+        forages:
+          type: array
+          items:
+            $ref: '#/components/schemas/Forage'
+          readOnly: true
+        cree_le:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Créé le
+        modifie_le:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Modifié le
+      required:
+      - bloc
+      - cree_le
+      - forages
+      - formation_td
+      - id
+      - modifie_le
+      - nom
+      - operateur
+    PuitsDetailRequest:
+      type: object
+      description: 'Vue détail : tous les champs + forages imbriqués.'
+      properties:
+        nom:
+          type: string
+          minLength: 1
+          description: Nom normalisé par la règle R1 (majuscules, espaces et tirets
+            harmonisés).
+          maxLength: 100
+        statut:
+          nullable: true
+          description: |-
+            Valeur canonique de la table R2 ; NULL si la source est vide.
+
+            * `SEC` - Sec
+            * `GAZ` - Gaz
+            * `HUILE` - Huile
+            * `GAZ_HUILE` - Gaz et huile
+            * `GAZ_CONDENSAT` - Gaz à condensat
+            * `POSITIF` - Positif (découverte non précisée)
+            * `EN_SERVICE` - En service
+            * `ABANDON` - Abandonné
+            * `INCONNU` - Inconnu
+          oneOf:
+          - $ref: '#/components/schemas/StatutEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        type_puits:
+          nullable: true
+          title: Type
+          description: |-
+            Valeur canonique de la table R3 ; NULL si la source est vide.
+
+            * `EXPLORATION` - Exploration
+            * `DEVELOPPEMENT` - Développement
+            * `EVALUATION` - Évaluation
+            * `PRODUCTION` - Production
+            * `INJECTION` - Injection
+          oneOf:
+          - $ref: '#/components/schemas/TypePuitsEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        environnement:
+          nullable: true
+          description: |-
+            Onshore / offshore ; alimenté notamment par la règle R6.
+
+            * `ONSHORE` - Onshore
+            * `OFFSHORE` - Offshore
+          oneOf:
+          - $ref: '#/components/schemas/ZoneEnvironnementEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        latitude_dd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+          title: Latitude tête (°)
+          description: Tête de puits, degrés décimaux ; bornes [1.0, 8.0].
+        longitude_dd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+          title: Longitude tête (°)
+          description: Tête de puits ; longitude Ouest négative ; bornes [-9.0, -2.0].
+        latitude_fond_dd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+          title: Latitude fond (°)
+          description: Fond de puits (feuille « Puits par blocs ») ; bornes [1.0,
+            8.0].
+        longitude_fond_dd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+          title: Longitude fond (°)
+          description: Fond de puits ; longitude Ouest négative ; bornes [-9.0, -2.0].
+        kb_rt_ft:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          nullable: true
+          title: KB/RT (ft)
+          description: Élévation de la table de rotation ; NULL si inconnu.
+        profondeur_eau_m:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          nullable: true
+          title: Profondeur d'eau (m)
+          description: Unifiée en mètres (règle R6) ; NULL inconnu ≠ 0 réel (règle
+            R10).
+        td_ft:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,2})?$
+          nullable: true
+          title: TD (ft)
+          description: Profondeur totale en pieds — source de vérité (règle R6).
+        td_m:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,2})?$
+          nullable: true
+          title: TD (m)
+          description: 'Recalculée : td_ft × 0.3048 (règle R6), jamais saisie.'
+        date_fin_forage:
+          type: string
+          format: date
+          nullable: true
+          title: Date de fin de forage
+          description: 'Bornes : [1956-01-01, aujourd''hui] (règle R7) ; NULL si inconnue.'
+        observations:
+          type: string
+          description: Mentions sources non normalisables, conservées en clair (règle
+            R10).
+        est_supprime:
+          type: boolean
+          title: Supprimé (logique)
+          description: Suppression logique uniquement ; restauration réservée à l'Admin.
+      required:
+      - nom
+    PuitsEcriture:
+      type: object
+      description: Sérialiseur de création/modification de puits (Gestionnaire+).
+      properties:
+        nom:
+          type: string
+          description: Nom normalisé par la règle R1 (majuscules, espaces et tirets
+            harmonisés).
+          maxLength: 100
+        bloc:
+          type: integer
+          nullable: true
+          description: Bloc canonique CI-NNN (règle R4) ; NULL si inconnu.
+        operateur:
+          type: integer
+          nullable: true
+          title: Opérateur
+          description: NULL si inconnu (manquant ~50 % dans la source — règle R10).
+        formation_td:
+          type: integer
+          nullable: true
+          title: Formation au TD
+          description: Formation géologique atteinte à la profondeur totale.
+        statut:
+          nullable: true
+          description: |-
+            Valeur canonique de la table R2 ; NULL si la source est vide.
+
+            * `SEC` - Sec
+            * `GAZ` - Gaz
+            * `HUILE` - Huile
+            * `GAZ_HUILE` - Gaz et huile
+            * `GAZ_CONDENSAT` - Gaz à condensat
+            * `POSITIF` - Positif (découverte non précisée)
+            * `EN_SERVICE` - En service
+            * `ABANDON` - Abandonné
+            * `INCONNU` - Inconnu
+          oneOf:
+          - $ref: '#/components/schemas/StatutEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        type_puits:
+          nullable: true
+          title: Type
+          description: |-
+            Valeur canonique de la table R3 ; NULL si la source est vide.
+
+            * `EXPLORATION` - Exploration
+            * `DEVELOPPEMENT` - Développement
+            * `EVALUATION` - Évaluation
+            * `PRODUCTION` - Production
+            * `INJECTION` - Injection
+          oneOf:
+          - $ref: '#/components/schemas/TypePuitsEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        environnement:
+          nullable: true
+          description: |-
+            Onshore / offshore ; alimenté notamment par la règle R6.
+
+            * `ONSHORE` - Onshore
+            * `OFFSHORE` - Offshore
+          oneOf:
+          - $ref: '#/components/schemas/ZoneEnvironnementEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        latitude_dd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+          title: Latitude tête (°)
+          description: Tête de puits, degrés décimaux ; bornes [1.0, 8.0].
+        longitude_dd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+          title: Longitude tête (°)
+          description: Tête de puits ; longitude Ouest négative ; bornes [-9.0, -2.0].
+        latitude_fond_dd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+          title: Latitude fond (°)
+          description: Fond de puits (feuille « Puits par blocs ») ; bornes [1.0,
+            8.0].
+        longitude_fond_dd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+          title: Longitude fond (°)
+          description: Fond de puits ; longitude Ouest négative ; bornes [-9.0, -2.0].
+        kb_rt_ft:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          nullable: true
+          title: KB/RT (ft)
+          description: Élévation de la table de rotation ; NULL si inconnu.
+        profondeur_eau_m:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          nullable: true
+          title: Profondeur d'eau (m)
+          description: Unifiée en mètres (règle R6) ; NULL inconnu ≠ 0 réel (règle
+            R10).
+        td_ft:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,2})?$
+          nullable: true
+          title: TD (ft)
+          description: Profondeur totale en pieds — source de vérité (règle R6).
+        td_m:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,2})?$
+          nullable: true
+          title: TD (m)
+          description: 'Recalculée : td_ft × 0.3048 (règle R6), jamais saisie.'
+        date_fin_forage:
+          type: string
+          format: date
+          nullable: true
+          title: Date de fin de forage
+          description: 'Bornes : [1956-01-01, aujourd''hui] (règle R7) ; NULL si inconnue.'
+        observations:
+          type: string
+          description: Mentions sources non normalisables, conservées en clair (règle
+            R10).
+      required:
+      - nom
+    PuitsEcritureRequest:
+      type: object
+      description: Sérialiseur de création/modification de puits (Gestionnaire+).
+      properties:
+        nom:
+          type: string
+          minLength: 1
+          description: Nom normalisé par la règle R1 (majuscules, espaces et tirets
+            harmonisés).
+          maxLength: 100
+        bloc:
+          type: integer
+          nullable: true
+          description: Bloc canonique CI-NNN (règle R4) ; NULL si inconnu.
+        operateur:
+          type: integer
+          nullable: true
+          title: Opérateur
+          description: NULL si inconnu (manquant ~50 % dans la source — règle R10).
+        formation_td:
+          type: integer
+          nullable: true
+          title: Formation au TD
+          description: Formation géologique atteinte à la profondeur totale.
+        statut:
+          nullable: true
+          description: |-
+            Valeur canonique de la table R2 ; NULL si la source est vide.
+
+            * `SEC` - Sec
+            * `GAZ` - Gaz
+            * `HUILE` - Huile
+            * `GAZ_HUILE` - Gaz et huile
+            * `GAZ_CONDENSAT` - Gaz à condensat
+            * `POSITIF` - Positif (découverte non précisée)
+            * `EN_SERVICE` - En service
+            * `ABANDON` - Abandonné
+            * `INCONNU` - Inconnu
+          oneOf:
+          - $ref: '#/components/schemas/StatutEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        type_puits:
+          nullable: true
+          title: Type
+          description: |-
+            Valeur canonique de la table R3 ; NULL si la source est vide.
+
+            * `EXPLORATION` - Exploration
+            * `DEVELOPPEMENT` - Développement
+            * `EVALUATION` - Évaluation
+            * `PRODUCTION` - Production
+            * `INJECTION` - Injection
+          oneOf:
+          - $ref: '#/components/schemas/TypePuitsEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        environnement:
+          nullable: true
+          description: |-
+            Onshore / offshore ; alimenté notamment par la règle R6.
+
+            * `ONSHORE` - Onshore
+            * `OFFSHORE` - Offshore
+          oneOf:
+          - $ref: '#/components/schemas/ZoneEnvironnementEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        latitude_dd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+          title: Latitude tête (°)
+          description: Tête de puits, degrés décimaux ; bornes [1.0, 8.0].
+        longitude_dd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+          title: Longitude tête (°)
+          description: Tête de puits ; longitude Ouest négative ; bornes [-9.0, -2.0].
+        latitude_fond_dd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+          title: Latitude fond (°)
+          description: Fond de puits (feuille « Puits par blocs ») ; bornes [1.0,
+            8.0].
+        longitude_fond_dd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+          title: Longitude fond (°)
+          description: Fond de puits ; longitude Ouest négative ; bornes [-9.0, -2.0].
+        kb_rt_ft:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          nullable: true
+          title: KB/RT (ft)
+          description: Élévation de la table de rotation ; NULL si inconnu.
+        profondeur_eau_m:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          nullable: true
+          title: Profondeur d'eau (m)
+          description: Unifiée en mètres (règle R6) ; NULL inconnu ≠ 0 réel (règle
+            R10).
+        td_ft:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,2})?$
+          nullable: true
+          title: TD (ft)
+          description: Profondeur totale en pieds — source de vérité (règle R6).
+        td_m:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,2})?$
+          nullable: true
+          title: TD (m)
+          description: 'Recalculée : td_ft × 0.3048 (règle R6), jamais saisie.'
+        date_fin_forage:
+          type: string
+          format: date
+          nullable: true
+          title: Date de fin de forage
+          description: 'Bornes : [1956-01-01, aujourd''hui] (règle R7) ; NULL si inconnue.'
+        observations:
+          type: string
+          description: Mentions sources non normalisables, conservées en clair (règle
+            R10).
+      required:
+      - nom
+    PuitsList:
+      type: object
+      description: 'Vue liste : champs réduits pour les performances.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nom:
+          type: string
+          description: Nom normalisé par la règle R1 (majuscules, espaces et tirets
+            harmonisés).
+          maxLength: 100
+        bloc:
+          type: integer
+          nullable: true
+          description: Bloc canonique CI-NNN (règle R4) ; NULL si inconnu.
+        bloc_code:
+          type: string
+          readOnly: true
+        operateur:
+          type: integer
+          nullable: true
+          title: Opérateur
+          description: NULL si inconnu (manquant ~50 % dans la source — règle R10).
+        operateur_nom:
+          type: string
+          readOnly: true
+        statut:
+          nullable: true
+          description: |-
+            Valeur canonique de la table R2 ; NULL si la source est vide.
+
+            * `SEC` - Sec
+            * `GAZ` - Gaz
+            * `HUILE` - Huile
+            * `GAZ_HUILE` - Gaz et huile
+            * `GAZ_CONDENSAT` - Gaz à condensat
+            * `POSITIF` - Positif (découverte non précisée)
+            * `EN_SERVICE` - En service
+            * `ABANDON` - Abandonné
+            * `INCONNU` - Inconnu
+          oneOf:
+          - $ref: '#/components/schemas/StatutEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        type_puits:
+          nullable: true
+          title: Type
+          description: |-
+            Valeur canonique de la table R3 ; NULL si la source est vide.
+
+            * `EXPLORATION` - Exploration
+            * `DEVELOPPEMENT` - Développement
+            * `EVALUATION` - Évaluation
+            * `PRODUCTION` - Production
+            * `INJECTION` - Injection
+          oneOf:
+          - $ref: '#/components/schemas/TypePuitsEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        environnement:
+          nullable: true
+          description: |-
+            Onshore / offshore ; alimenté notamment par la règle R6.
+
+            * `ONSHORE` - Onshore
+            * `OFFSHORE` - Offshore
+          oneOf:
+          - $ref: '#/components/schemas/ZoneEnvironnementEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        latitude_dd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+          title: Latitude tête (°)
+          description: Tête de puits, degrés décimaux ; bornes [1.0, 8.0].
+        longitude_dd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+          title: Longitude tête (°)
+          description: Tête de puits ; longitude Ouest négative ; bornes [-9.0, -2.0].
+        td_ft:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,2})?$
+          nullable: true
+          title: TD (ft)
+          description: Profondeur totale en pieds — source de vérité (règle R6).
+        td_m:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,2})?$
+          nullable: true
+          title: TD (m)
+          description: 'Recalculée : td_ft × 0.3048 (règle R6), jamais saisie.'
+        date_fin_forage:
+          type: string
+          format: date
+          nullable: true
+          title: Date de fin de forage
+          description: 'Bornes : [1956-01-01, aujourd''hui] (règle R7) ; NULL si inconnue.'
+      required:
+      - bloc_code
+      - id
+      - nom
+      - operateur_nom
+    Rig:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nom:
+          type: string
+          description: Nom normalisé (graphies sources harmonisées par l'ETL).
+          maxLength: 120
+        type_rig:
+          type: string
+          nullable: true
+          title: Type de rig
+          description: Type tel que mentionné dans la colonne « TYPE ET NOM DU RIG
+            » ; NULL si inconnu.
+          maxLength: 60
+        actif:
+          type: boolean
+          description: Décocher pour retirer la valeur des listes sans la supprimer.
+      required:
+      - id
+      - nom
+    StatutEnum:
+      enum:
+      - SEC
+      - GAZ
+      - HUILE
+      - GAZ_HUILE
+      - GAZ_CONDENSAT
+      - POSITIF
+      - EN_SERVICE
+      - ABANDON
+      - INCONNU
+      type: string
+      description: |-
+        * `SEC` - Sec
+        * `GAZ` - Gaz
+        * `HUILE` - Huile
+        * `GAZ_HUILE` - Gaz et huile
+        * `GAZ_CONDENSAT` - Gaz à condensat
+        * `POSITIF` - Positif (découverte non précisée)
+        * `EN_SERVICE` - En service
+        * `ABANDON` - Abandonné
+        * `INCONNU` - Inconnu
+    TypePuitsEnum:
+      enum:
+      - EXPLORATION
+      - DEVELOPPEMENT
+      - EVALUATION
+      - PRODUCTION
+      - INJECTION
+      type: string
+      description: |-
+        * `EXPLORATION` - Exploration
+        * `DEVELOPPEMENT` - Développement
+        * `EVALUATION` - Évaluation
+        * `PRODUCTION` - Production
+        * `INJECTION` - Injection
+    ZoneEnvironnementEnum:
+      enum:
+      - ONSHORE
+      - OFFSHORE
+      type: string
+      description: |-
+        * `ONSHORE` - Onshore
+        * `OFFSHORE` - Offshore
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
+    tokenAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Token-based authentication with required prefix "Token"
