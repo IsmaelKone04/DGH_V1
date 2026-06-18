@@ -8,7 +8,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ("referentiels", "0002_donnees_initiales"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),

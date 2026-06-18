@@ -1,0 +1,44 @@
+# Environnement Python (recréé pendant le build)
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+
+# Caches
+.cache/
+.pytest_cache/
+htmlcov/
+.coverage
+
+# Données et secrets
+.env
+donnees/
+*.xlsx
+*.xls
+
+# Fichiers temporaires
+tmp/
+*.tmp
+*.log
+
+# Git
+.git/
+.gitignore
+
+# Documentation et divers
+docs/
+*.md
+!README.md
+
+# Fichiers statiques collectés (générés pendant le build)
+staticfiles/
+media/
+backups/
+
+# IDE
+.vscode/
+.idea/
+*.swp

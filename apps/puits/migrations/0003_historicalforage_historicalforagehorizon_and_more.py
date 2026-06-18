@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ("puits", "0002_geom_point_postgis"),
         ("referentiels", "0003_historicalbloc_historicalcontracteur_and_more"),
