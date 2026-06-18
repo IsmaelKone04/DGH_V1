@@ -4,9 +4,12 @@
 {% block contenu %}
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2>Puits ({{ page_obj.paginator.count }})</h2>
-    {% if peut_ajouter %}
-    <a href="{% url 'puits:creer' %}" class="btn btn-primary">+ Nouveau puits</a>
-    {% endif %}
+    <div class="d-flex gap-2">
+        <a href="{% url 'puits:rapport_statistiques' %}" class="btn btn-outline-secondary btn-sm">Statistiques</a>
+        {% if peut_ajouter %}
+        <a href="{% url 'puits:creer' %}" class="btn btn-primary">+ Nouveau puits</a>
+        {% endif %}
+    </div>
 </div>
 
 {# Filtres #}

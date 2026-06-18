@@ -9,13 +9,14 @@ Permissions (matrice §3.1.1.1) :
 
 import csv
 import io
+from collections import defaultdict
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
-from django.db.models import Value
+from django.db.models import Count, Value
 from django.db.models.functions import Replace
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -578,6 +579,60 @@ def forage_modifier(request, puits_pk, pk):
             "formulaire": formulaire,
             "formset_horizons": formset,
             "action": "Modifier",
+        },
+    )
+
+
+@login_required
+def rapport_statistiques(request):
+    """Rapport statistique : puits actifs par statut/type/bloc/opérateur/décennie (4.3.2.1)."""
+    if not request.user.has_perm("puits.view_puits"):
+        raise PermissionDenied
+
+    base = Puits.objects.filter(est_supprime=False)
+    total = base.count()
+
+    statuts_map = dict(StatutPuits.choices)
+    types_map = dict(TypePuits.choices)
+
+    par_statut = [
+        {"label": statuts_map.get(r["statut"], r["statut"] or "—"), "total": r["total"]}
+        for r in base.values("statut").annotate(total=Count("id")).order_by("-total")
+    ]
+
+    par_type = [
+        {"label": types_map.get(r["type_puits"], r["type_puits"] or "—"), "total": r["total"]}
+        for r in base.values("type_puits").annotate(total=Count("id")).order_by("-total")
+    ]
+
+    par_bloc = [
+        {"label": r["bloc__code"] or "Sans bloc", "total": r["total"]}
+        for r in base.values("bloc__code").annotate(total=Count("id")).order_by("-total")
+    ]
+
+    par_operateur = [
+        {"label": r["operateur__nom"] or "Non renseigné", "total": r["total"]}
+        for r in base.values("operateur__nom").annotate(total=Count("id")).order_by("-total")
+    ]
+
+    decennies: dict = defaultdict(int)
+    for d in base.exclude(date_fin_forage=None).values_list("date_fin_forage", flat=True):
+        decennies[(d.year // 10) * 10] += 1
+    par_decennie = [{"label": f"{dec}s", "total": n} for dec, n in sorted(decennies.items())]
+    sans_date = base.filter(date_fin_forage=None).count()
+    if sans_date:
+        par_decennie.append({"label": "Date inconnue", "total": sans_date})
+
+    return render(
+        request,
+        "puits/rapport_statistiques.html",
+        {
+            "total": total,
+            "par_statut": par_statut,
+            "par_type": par_type,
+            "par_bloc": par_bloc,
+            "par_operateur": par_operateur,
+            "par_decennie": par_decennie,
         },
     )
 
