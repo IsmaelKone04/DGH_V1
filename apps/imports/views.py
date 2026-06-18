@@ -1,11 +1,13 @@
 # -*- coding: utf-8 -*-
-"""Vues Import Excel récurrent — réservé Admin (5.1.1.1)."""
+"""Vues Import Excel récurrent — réservé Admin (5.1.1.1 / 5.1.2.2)."""
 
+import io
 import os
-import tempfile
 
+import openpyxl
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import FormulaireImport
@@ -144,6 +146,80 @@ def resultat(request, pk):
     _verifier_admin(request)
     entree = get_object_or_404(HistoriqueImport, pk=pk)
     return render(request, "imports/resultat.html", {"entree": entree})
+
+
+@login_required
+def telecharger_rapport(request, pk):
+    """Télécharge le rapport d'import complet au format Excel."""
+    _verifier_admin(request)
+    entree = get_object_or_404(HistoriqueImport, pk=pk)
+    if not entree.rapport_json:
+        raise Http404
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Résumé"
+    ws.append(["Fichier", entree.nom_fichier])
+    ws.append(["Date", str(entree.date_import)])
+    ws.append(["Utilisateur", str(entree.utilisateur or "—")])
+    ws.append(["Statut", entree.get_statut_display()])
+    ws.append([])
+    ws.append(["Puits lus", entree.nb_puits_lus])
+    ws.append(["Nouveaux", entree.nb_puits_nouveaux])
+    ws.append(["Mis à jour", entree.nb_puits_mis_a_jour])
+    ws.append(["Inchangés", entree.nb_puits_inchanges])
+    ws.append(["Quarantaine", entree.nb_quarantaine])
+
+    mises_a_jour = entree.rapport_json.get("mises_a_jour_details", [])
+    if mises_a_jour:
+        ws_maj = wb.create_sheet("Modifications")
+        ws_maj.append(["Puits", "Champ", "Avant", "Après"])
+        for diff in mises_a_jour:
+            for champ in diff.get("champs", []):
+                ws_maj.append([diff["nom"], champ["champ"], champ["avant"], champ["apres"]])
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    nom = f"rapport_import_{entree.pk}.xlsx"
+    response = HttpResponse(
+        buf.read(),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    response["Content-Disposition"] = f'attachment; filename="{nom}"'
+    return response
+
+
+@login_required
+def telecharger_quarantaine(request, pk):
+    """Télécharge la quarantaine de l'import au format Excel."""
+    _verifier_admin(request)
+    entree = get_object_or_404(HistoriqueImport, pk=pk)
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Quarantaine"
+    ws.append(["Feuille", "Ligne", "Règle", "Motif", "Valeur source"])
+    details = (entree.rapport_json or {}).get("quarantaine_details", [])
+    for q in details:
+        ws.append([
+            q.get("feuille", ""),
+            q.get("ligne", ""),
+            q.get("regle", ""),
+            q.get("motif", ""),
+            q.get("valeur", ""),
+        ])
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    nom = f"quarantaine_import_{entree.pk}.xlsx"
+    response = HttpResponse(
+        buf.read(),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    response["Content-Disposition"] = f'attachment; filename="{nom}"'
+    return response
 
 
 @login_required

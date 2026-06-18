@@ -68,7 +68,12 @@
                 <td class="text-end">{{ h.nb_puits_nouveaux }}</td>
                 <td class="text-end">{{ h.nb_puits_mis_a_jour }}</td>
                 <td class="text-end">{{ h.nb_quarantaine }}</td>
-                <td><a href="{% url 'imports:resultat' pk=h.pk %}" class="btn btn-sm btn-outline-secondary">Détail</a></td>
+                <td class="text-nowrap">
+                    <a href="{% url 'imports:resultat' pk=h.pk %}" class="btn btn-sm btn-outline-secondary">Détail</a>
+                    {% if h.rapport_json %}
+                    <a href="{% url 'imports:telecharger_rapport' pk=h.pk %}" class="btn btn-sm btn-outline-primary" title="Télécharger rapport Excel">↓</a>
+                    {% endif %}
+                </td>
             </tr>
             {% endfor %}
         </tbody>
