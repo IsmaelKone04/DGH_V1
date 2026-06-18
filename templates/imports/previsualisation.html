@@ -83,6 +83,52 @@
 </div>
 {% endif %}
 
+{# Diffs champ par champ pour les puits mis à jour #}
+{% if entree.rapport_json.mises_a_jour_details %}
+<div class="mb-4">
+    <h5>
+        Modifications détectées — {{ entree.nb_puits_mis_a_jour }} puits
+        {% if entree.nb_puits_mis_a_jour > 100 %}(100 premiers affichés){% endif %}
+    </h5>
+    <div class="accordion" id="accordionDiffs">
+        {% for diff in entree.rapport_json.mises_a_jour_details %}
+        <div class="accordion-item">
+            <h2 class="accordion-header">
+                <button class="accordion-button collapsed py-2" type="button"
+                        data-bs-toggle="collapse" data-bs-target="#diff{{ forloop.counter }}">
+                    <strong>{{ diff.nom }}</strong>
+                    <span class="ms-2 text-muted small">{{ diff.champs|length }} champ(s) modifié(s)</span>
+                </button>
+            </h2>
+            <div id="diff{{ forloop.counter }}" class="accordion-collapse collapse"
+                 data-bs-parent="#accordionDiffs">
+                <div class="accordion-body p-0">
+                    <table class="table table-sm table-bordered mb-0">
+                        <thead class="table-light">
+                            <tr><th>Champ</th><th>Avant</th><th>Après</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for c in diff.champs %}
+                            <tr>
+                                <td class="font-monospace small">{{ c.champ }}</td>
+                                <td class="text-danger small">{{ c.avant|default:"—" }}</td>
+                                <td class="text-success small">{{ c.apres|default:"—" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% elif entree.nb_puits_mis_a_jour > 0 %}
+<div class="alert alert-info mb-4">
+    <strong>{{ entree.nb_puits_mis_a_jour }}</strong> puits mis à jour — données chargées depuis le fichier source.
+</div>
+{% endif %}
+
 {# Boutons confirmation / annulation #}
 <div class="d-flex gap-3">
     <form method="post" action="{% url 'imports:confirmer' pk=entree.pk %}">

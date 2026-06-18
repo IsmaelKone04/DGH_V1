@@ -43,26 +43,69 @@ def executer_dry_run(chemin_xlsx):
     """Exécute le pipeline ETL en simulation (sans écriture en base).
 
     Retourne un dictionnaire de compteurs et de diffs pour la prévisualisation.
+    Les diffs champ par champ sont calculés à l'intérieur de la transaction
+    (FK résolues) puis la transaction est annulée — aucune donnée persistée.
     """
-    # Phase de transformation (pas de side-effect DB)
-    transformation = transformer(chemin_xlsx)
+    from etl.chargement import (
+        CHAMPS_UPSERT_PUITS,
+        ResultatChargement,
+        _charger_forages,
+        _charger_referentiels,
+        _champs_puits,
+        _upsert_puits,
+    )
+    from etl.regles.r1_noms import cle_rapprochement
+    from apps.puits.models import Puits
 
-    # Simuler le chargement sans commit (savepoint annulé)
-    from etl.chargement import ResultatChargement, _charger_referentiels, _upsert_puits, _charger_forages
+    transformation = transformer(chemin_xlsx)
     resultat = ResultatChargement()
     nb_quarantaine_avant = len(transformation.quarantaine)
+    diffs_mises_a_jour = []
+
     try:
         with transaction.atomic():
             referentiels = _charger_referentiels(transformation, resultat.referentiels)
+
+            # Capturer les diffs avant/après pour les puits existants
+            existants = {
+                cle_rapprochement(p.nom): p
+                for p in Puits.objects.select_related("bloc", "operateur", "formation_td")
+                if cle_rapprochement(p.nom) is not None
+            }
+            for entite in transformation.puits:
+                instance = existants.get(entite["cle"])
+                if instance is None:
+                    continue
+                champs = _champs_puits(entite, referentiels, transformation.quarantaine)
+                modifies = []
+                for champ in CHAMPS_UPSERT_PUITS:
+                    if champ == "valeur_source":
+                        continue  # trop verbeux pour l'affichage
+                    avant = getattr(instance, champ)
+                    apres = champs[champ]
+                    if avant != apres:
+                        modifies.append({
+                            "champ": champ,
+                            "avant": str(avant) if avant is not None else "",
+                            "apres": str(apres) if apres is not None else "",
+                        })
+                if modifies:
+                    diffs_mises_a_jour.append({
+                        "nom": instance.nom,
+                        "champs": modifies,
+                    })
+
             puits_par_cle = _upsert_puits(transformation, referentiels, resultat)
             _charger_forages(transformation, referentiels, puits_par_cle, resultat)
-            # Rollback : on veut les compteurs sans persister
             raise _DryRunInterrupt()
     except _DryRunInterrupt:
         pass
-    resultat.quarantaine_chargement = len(transformation.quarantaine) - nb_quarantaine_avant
 
-    return _rapport_depuis_resultat(resultat, transformation)
+    resultat.quarantaine_chargement = len(transformation.quarantaine) - nb_quarantaine_avant
+    rapport = _rapport_depuis_resultat(resultat, transformation)
+    # Limiter à 100 puits pour l'affichage (les autres sont comptés)
+    rapport["mises_a_jour_details"] = diffs_mises_a_jour[:100]
+    return rapport
 
 
 def executer_import_confirme(chemin_xlsx, utilisateur=None, historique_id=None):
