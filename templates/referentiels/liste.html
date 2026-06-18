@@ -3,16 +3,19 @@
 
 {% block contenu %}
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>{{ conf.label_pluriel }}</h2>
+    <div>
+        <h4 class="fw-bold mb-0" style="color:var(--sg-navy)">{{ conf.label_pluriel }}</h4>
+        <p class="text-muted small mb-0">Référentiel — {{ page_obj.paginator.count }} enregistrement{{ page_obj.paginator.count|pluralize }}</p>
+    </div>
     {% if peut_ajouter %}
-    <a href="{% url 'referentiels:creer' type_ref=type_ref %}" class="btn btn-primary btn-sm">
+    <a href="{% url 'referentiels:creer' type_ref=type_ref %}" class="btn btn-sm" style="background:var(--sg-navy);color:#fff">
         + Nouveau {{ conf.label }}
     </a>
     {% endif %}
 </div>
 
 {# Filtres #}
-<form method="get" class="row g-2 mb-3">
+<form method="get" class="form-filtres row g-2 mb-3">
     <div class="col-auto">
         <input type="text" name="q" value="{{ recherche }}" class="form-control form-control-sm"
                placeholder="Rechercher…">
@@ -31,10 +34,10 @@
 </form>
 
 {# Tableau #}
-<div class="card shadow-sm">
+<div class="card">
     <div class="card-body p-0">
-        <table class="table table-hover table-sm mb-0">
-            <thead class="table-dark">
+        <table class="table table-hover table-sm mb-0 table-sigfor">
+            <thead>
                 <tr>
                     <th>{{ conf.label }}</th>
                     {% if type_ref == "blocs" %}<th>Zone</th>{% endif %}
@@ -51,9 +54,9 @@
                     {% if type_ref == "rigs" %}<td>{{ obj.type_rig|default:"—" }}</td>{% endif %}
                     <td class="text-center">
                         {% if obj.actif %}
-                            <span class="badge bg-success">Actif</span>
+                            <span class="badge" style="background:#dcfce7;color:#166534;font-size:.7rem">Actif</span>
                         {% else %}
-                            <span class="badge bg-secondary">Inactif</span>
+                            <span class="badge" style="background:#f3f4f6;color:#6b7280;font-size:.7rem">Inactif</span>
                         {% endif %}
                     </td>
                     {% if peut_modifier or peut_desactiver %}

@@ -1,3 +1,4 @@
+{% load static %}
 <!doctype html>
 <html lang="fr">
 <head>
@@ -8,24 +9,79 @@
           rel="stylesheet"
           integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
           crossorigin="anonymous">
+    <link rel="stylesheet" href="{% static 'css/sigfor.css' %}">
 </head>
-<body class="bg-light">
+<body>
 
-<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+{% if user.is_authenticated %}
+<nav class="navbar navbar-expand-lg navbar-sigfor">
     <div class="container-fluid">
-        <a class="navbar-brand fw-bold" href="/">SIGFOR</a>
-        {% if user.is_authenticated %}
-        <span class="navbar-text text-white-50 ms-auto me-3">
-            {{ user.nom_complet|default:user.username }}
-            <span class="badge bg-secondary ms-1">{{ user.get_role_display }}</span>
-        </span>
-        <form method="post" action="{% url 'comptes:deconnexion' %}" class="d-inline">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-outline-light btn-sm">Deconnexion</button>
-        </form>
-        {% endif %}
+        <a class="navbar-brand" href="{% url 'puits:accueil' %}">
+            <span class="brand-accent">SIG</span>FOR
+        </a>
+        <button class="navbar-toggler border-light" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navMenu">
+            <ul class="navbar-nav me-auto gap-1">
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.app_name == 'puits' and 'forage' not in request.resolver_match.url_name %}active{% endif %}"
+                       href="{% url 'puits:liste' %}">Puits</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'forage' in request.resolver_match.url_name %}active{% endif %}"
+                       href="{% url 'puits:liste_forages' %}">Forages</a>
+                </li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle {% if request.resolver_match.app_name == 'referentiels' %}active{% endif %}"
+                       href="#" data-bs-toggle="dropdown">Référentiels</a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="{% url 'referentiels:liste' type_ref='blocs' %}">Blocs</a></li>
+                        <li><a class="dropdown-item" href="{% url 'referentiels:liste' type_ref='operateurs' %}">Opérateurs</a></li>
+                        <li><a class="dropdown-item" href="{% url 'referentiels:liste' type_ref='contracteurs' %}">Contracteurs</a></li>
+                        <li><a class="dropdown-item" href="{% url 'referentiels:liste' type_ref='rigs' %}">Rigs</a></li>
+                        <li><a class="dropdown-item" href="{% url 'referentiels:liste' type_ref='formations' %}">Formations</a></li>
+                    </ul>
+                </li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">Rapports</a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="{% url 'puits:rapport_statistiques' %}">Statistiques</a></li>
+                        {% if perms.puits.change_puits %}
+                        <li><a class="dropdown-item" href="{% url 'puits:rapport_financier' %}">Financier</a></li>
+                        {% endif %}
+                        <li><a class="dropdown-item" href="{% url 'puits:chronologique' %}">Vue chronologique</a></li>
+                        <li><a class="dropdown-item" href="{% url 'puits:par_bloc' %}">Vue par bloc</a></li>
+                    </ul>
+                </li>
+                {% if user.role == 'ADMIN' %}
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'imports:index' %}">Import Excel</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'audit:journal' %}">Audit</a>
+                </li>
+                {% endif %}
+            </ul>
+
+            <div class="d-flex align-items-center gap-3 ms-3">
+                <div class="d-flex flex-column align-items-end">
+                    <span class="text-white fw-semibold" style="font-size:.82rem;line-height:1.2">
+                        {{ user.nom_complet|default:user.username }}
+                    </span>
+                    <span class="badge badge-role-{{ user.role }}" style="font-size:.65rem">
+                        {{ user.get_role_display }}
+                    </span>
+                </div>
+                <form method="post" action="{% url 'comptes:deconnexion' %}" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-light btn-sm" style="font-size:.78rem">Déconnexion</button>
+                </form>
+            </div>
+        </div>
     </div>
 </nav>
+{% endif %}
 
 <main class="container mt-4">
     {% if messages %}
@@ -39,6 +95,15 @@
 
     {% block contenu %}{% endblock %}
 </main>
+
+{% if user.is_authenticated %}
+<footer class="site-footer">
+    <div class="container-fluid d-flex justify-content-between align-items-center px-4">
+        <span>SIGFOR — Système d'Information de Gestion des Forages Pétroliers</span>
+        <span>Côte d'Ivoire</span>
+    </div>
+</footer>
+{% endif %}
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-YvpcrYf0tY3lHB60NNkmXc4s9bIOgUxi8T/jzmFCXNKv9lBNtVxf5yvdTZNEtE5"

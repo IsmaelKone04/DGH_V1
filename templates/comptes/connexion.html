@@ -1,50 +1,74 @@
-{% extends "base.html" %}
-{% block titre %}Connexion{% endblock %}
+{% load static %}
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Connexion — SIGFOR</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+          crossorigin="anonymous">
+    <link rel="stylesheet" href="{% static 'css/sigfor.css' %}">
+    <style>
+        body { margin:0; background: linear-gradient(135deg, #0d2137 0%, #1e4a7a 100%); min-height: 100vh; display:flex; align-items:center; justify-content:center; }
+    </style>
+</head>
+<body>
 
-{% block contenu %}
-<div class="row justify-content-center">
-    <div class="col-md-5 col-lg-4">
-        <div class="card shadow-sm mt-4">
-            <div class="card-header bg-primary text-white text-center py-3">
-                <h5 class="mb-0">SIGFOR</h5>
-                <small class="text-white-50">Gestion des Forages Petroliers</small>
+<div style="width:100%;max-width:400px;padding:1rem">
+    <div class="login-card">
+        <div class="login-header">
+            <div class="logo-text"><span>SIG</span>FOR</div>
+            <p class="mt-2">Système d'Information de Gestion des Forages Pétroliers</p>
+            <p style="color:rgba(255,255,255,.45);font-size:.72rem;margin-bottom:0">Côte d'Ivoire</p>
+        </div>
+        <div class="login-body">
+
+            {% if form.errors %}
+            <div class="alert alert-danger py-2 small mb-3" role="alert">
+                Identifiant ou mot de passe incorrect.
             </div>
-            <div class="card-body p-4">
+            {% endif %}
 
-                {% if form.errors %}
-                <div class="alert alert-danger py-2 small" role="alert">
-                    Identifiant ou mot de passe incorrect.
+            <form method="post" novalidate>
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label for="id_username" class="form-label fw-semibold small">Identifiant</label>
+                    <input type="text" id="id_username" name="username"
+                           class="form-control{% if form.username.errors %} is-invalid{% endif %}"
+                           autocomplete="username" autofocus required>
                 </div>
+
+                <div class="mb-4">
+                    <label for="id_password" class="form-label fw-semibold small">Mot de passe</label>
+                    <input type="password" id="id_password" name="password"
+                           class="form-control{% if form.password.errors %} is-invalid{% endif %}"
+                           autocomplete="current-password" required>
+                </div>
+
+                {% if next %}
+                <input type="hidden" name="next" value="{{ next }}">
                 {% endif %}
 
-                <form method="post" novalidate>
-                    {% csrf_token %}
+                <div class="d-grid">
+                    <button type="submit" class="btn fw-semibold"
+                            style="background:var(--sg-navy);color:#fff;padding:.65rem">
+                        Se connecter
+                    </button>
+                </div>
+            </form>
 
-                    <div class="mb-3">
-                        <label for="id_username" class="form-label fw-semibold">Identifiant</label>
-                        <input type="text" id="id_username" name="username"
-                               class="form-control{% if form.username.errors %} is-invalid{% endif %}"
-                               autocomplete="username" autofocus required>
-                    </div>
-
-                    <div class="mb-4">
-                        <label for="id_password" class="form-label fw-semibold">Mot de passe</label>
-                        <input type="password" id="id_password" name="password"
-                               class="form-control{% if form.password.errors %} is-invalid{% endif %}"
-                               autocomplete="current-password" required>
-                    </div>
-
-                    {% if next %}
-                    <input type="hidden" name="next" value="{{ next }}">
-                    {% endif %}
-
-                    <div class="d-grid">
-                        <button type="submit" class="btn btn-primary">Se connecter</button>
-                    </div>
-                </form>
-
-            </div>
         </div>
     </div>
+    <p class="text-center mt-3" style="color:rgba(255,255,255,.35);font-size:.72rem">
+        Accès réservé au personnel autorisé
+    </p>
 </div>
-{% endblock %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-YvpcrYf0tY3lHB60NNkmXc4s9bIOgUxi8T/jzmFCXNKv9lBNtVxf5yvdTZNEtE5"
+        crossorigin="anonymous"></script>
+</body>
+</html>

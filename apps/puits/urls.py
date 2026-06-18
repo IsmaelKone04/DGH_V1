@@ -8,8 +8,11 @@ from . import views
 app_name = "puits"
 
 urlpatterns = [
+    # Tableau de bord
+    path("accueil/", views.accueil, name="accueil"),
     # Puits
     path("", views.liste, name="liste"),
+    path("forages/", views.liste_forages, name="liste_forages"),
     path("chronologique/", views.liste_chronologique, name="chronologique"),
     path("par-bloc/", views.liste_par_bloc, name="par_bloc"),
     path("rapports/statistiques/", views.rapport_statistiques, name="rapport_statistiques"),

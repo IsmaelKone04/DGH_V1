@@ -26,12 +26,68 @@ from django.utils import timezone
 import openpyxl
 from openpyxl.styles import Font, PatternFill
 
-from apps.referentiels.models import Bloc, Operateur
+from apps.referentiels.models import Bloc, Contracteur, Operateur, Rig
 
 from .forms import ForageForm, HorizonFormSet, PuitsForm
 from .models import Environnement, Forage, Puits, StatutPuits, TypePuits
 
 PAR_PAGE = 25
+
+
+@login_required
+def accueil(request):
+    """Tableau de bord d'accueil SIGFOR."""
+    from apps.referentiels.models import Operateur
+
+    nb_puits = Puits.objects.filter(est_supprime=False).count()
+    nb_forages = Forage.objects.count()
+    nb_blocs = Bloc.objects.filter(actif=True).count()
+    nb_operateurs = Operateur.objects.filter(actif=True).count()
+
+    par_statut = list(
+        Puits.objects.filter(est_supprime=False)
+        .exclude(statut__isnull=True)
+        .values("statut")
+        .annotate(n=Count("id"))
+        .order_by("-n")
+    )
+    par_type = list(
+        Puits.objects.filter(est_supprime=False)
+        .exclude(type_puits__isnull=True)
+        .values("type_puits")
+        .annotate(n=Count("id"))
+        .order_by("-n")
+    )
+    forages_recents = (
+        Forage.objects.select_related("puits", "puits__bloc", "operateur")
+        .order_by("-annee", "-date_debut")[:8]
+    )
+    forages_par_annee = list(
+        Forage.objects.exclude(annee__isnull=True)
+        .values("annee")
+        .annotate(n=Count("id"))
+        .order_by("-annee")[:14]
+    )
+    max_forages_annee = max((r["n"] for r in forages_par_annee), default=1)
+
+    statut_choices = {v: l for v, l in StatutPuits.choices}
+    type_choices = {v: l for v, l in TypePuits.choices}
+
+    return render(request, "accueil.html", {
+        "nb_puits": nb_puits,
+        "nb_forages": nb_forages,
+        "nb_blocs": nb_blocs,
+        "nb_operateurs": nb_operateurs,
+        "par_statut": par_statut,
+        "par_type": par_type,
+        "forages_recents": forages_recents,
+        "forages_par_annee": forages_par_annee,
+        "max_forages_annee": max_forages_annee,
+        "statut_choices": statut_choices,
+        "type_choices": type_choices,
+        "total_statut": sum(r["n"] for r in par_statut) or 1,
+        "total_type": sum(r["n"] for r in par_type) or 1,
+    })
 
 _CHAMPS_TRI = {
     "nom": "nom",
@@ -496,6 +552,69 @@ def restaurer(request, pk):
 
 
 @login_required
+def liste_forages(request):
+    """Liste globale de tous les forages avec filtres multicritères."""
+    if not request.user.has_perm("puits.view_forage"):
+        raise PermissionDenied
+
+    qs = (
+        Forage.objects.select_related(
+            "puits", "puits__bloc", "puits__operateur",
+            "operateur", "rig", "contracteur",
+        )
+        .order_by("-annee", "puits__nom")
+    )
+
+    # Filtres
+    q_puits = request.GET.get("puits", "").strip()
+    q_bloc = request.GET.get("bloc", "")
+    q_operateur = request.GET.get("operateur", "")
+    q_rig = request.GET.get("rig", "")
+    q_annee = request.GET.get("annee", "").strip()
+    q_resultat = request.GET.get("resultat", "").strip()
+
+    if q_puits:
+        qs = qs.filter(puits__nom__icontains=q_puits)
+    if q_bloc:
+        qs = qs.filter(puits__bloc_id=q_bloc)
+    if q_operateur:
+        qs = qs.filter(operateur_id=q_operateur)
+    if q_rig:
+        qs = qs.filter(rig_id=q_rig)
+    if q_annee:
+        qs = qs.filter(annee=q_annee)
+    if q_resultat:
+        qs = qs.filter(resultat__icontains=q_resultat)
+
+    paginator = Paginator(qs, PAR_PAGE)
+    page = paginator.get_page(request.GET.get("page"))
+
+    annees = (
+        Forage.objects.exclude(annee=None)
+        .values_list("annee", flat=True)
+        .distinct()
+        .order_by("-annee")
+    )
+
+    return render(request, "puits/forage_liste.html", {
+        "page_obj": page,
+        "blocs": Bloc.objects.filter(actif=True).order_by("code"),
+        "operateurs": Operateur.objects.filter(actif=True).order_by("nom"),
+        "rigs": Rig.objects.filter(actif=True).order_by("nom"),
+        "annees": annees,
+        "filtres": {
+            "puits": q_puits,
+            "bloc": q_bloc,
+            "operateur": q_operateur,
+            "rig": q_rig,
+            "annee": q_annee,
+            "resultat": q_resultat,
+        },
+        "total": qs.count(),
+    })
+
+
+@login_required
 def forage_detail(request, puits_pk, pk):
     """Fiche de consultation d'un forage avec ses horizons."""
     if not request.user.has_perm("puits.view_forage"):
@@ -596,12 +715,12 @@ def rapport_statistiques(request):
     types_map = dict(TypePuits.choices)
 
     par_statut = [
-        {"label": statuts_map.get(r["statut"], r["statut"] or "—"), "total": r["total"]}
+        {"key": r["statut"] or "", "label": statuts_map.get(r["statut"], r["statut"] or "—"), "total": r["total"]}
         for r in base.values("statut").annotate(total=Count("id")).order_by("-total")
     ]
 
     par_type = [
-        {"label": types_map.get(r["type_puits"], r["type_puits"] or "—"), "total": r["total"]}
+        {"key": r["type_puits"] or "", "label": types_map.get(r["type_puits"], r["type_puits"] or "—"), "total": r["total"]}
         for r in base.values("type_puits").annotate(total=Count("id")).order_by("-total")
     ]
 

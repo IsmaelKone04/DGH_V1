@@ -1,0 +1,227 @@
+/* ============================================================
+   SIGFOR — Feuille de style personnalisée
+   Secteur pétrolier, Côte d'Ivoire
+   ============================================================ */
+
+/* --- Variables globales ----------------------------------- */
+:root {
+  --sg-navy:       #0d2137;
+  --sg-navy-light: #163352;
+  --sg-amber:      #c87800;
+  --sg-amber-bg:   #fff8ec;
+  --sg-border:     #dee2e6;
+  --sg-radius:     .5rem;
+  --sg-shadow:     0 1px 4px rgba(0,0,0,.08);
+  --sg-shadow-md:  0 2px 12px rgba(0,0,0,.12);
+}
+
+/* --- Barre de navigation ---------------------------------- */
+.navbar-sigfor {
+  background: var(--sg-navy) !important;
+  border-bottom: 3px solid var(--sg-amber);
+  box-shadow: var(--sg-shadow-md);
+}
+.navbar-sigfor .navbar-brand {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  color: #fff !important;
+}
+.navbar-sigfor .navbar-brand .brand-accent {
+  color: #f5a623;
+}
+.navbar-sigfor .nav-link {
+  color: rgba(255,255,255,.82) !important;
+  font-size: .875rem;
+  padding: .4rem .75rem !important;
+  border-radius: .35rem;
+  transition: background .15s, color .15s;
+}
+.navbar-sigfor .nav-link:hover,
+.navbar-sigfor .nav-link:focus {
+  background: rgba(255,255,255,.12);
+  color: #fff !important;
+}
+.navbar-sigfor .dropdown-menu {
+  border: none;
+  box-shadow: var(--sg-shadow-md);
+  border-radius: var(--sg-radius);
+  font-size: .875rem;
+}
+.navbar-sigfor .dropdown-item:hover {
+  background: #f0f4f8;
+}
+
+/* --- Fond global ------------------------------------------ */
+body {
+  background: #f4f6f9;
+  font-size: .9rem;
+}
+main.container { padding-bottom: 3rem; }
+
+/* --- Cartes ----------------------------------------------- */
+.card {
+  border: 1px solid var(--sg-border);
+  border-radius: var(--sg-radius);
+  box-shadow: var(--sg-shadow);
+}
+.card-header {
+  background: #fff;
+  border-bottom: 1px solid var(--sg-border);
+  font-size: .82rem;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: #495057;
+  padding: .6rem 1rem;
+}
+.card-header.accent {
+  background: var(--sg-navy);
+  color: #fff;
+  border: none;
+}
+
+/* --- Tableaux --------------------------------------------- */
+.table thead th {
+  font-size: .78rem;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: #6c757d;
+  border-bottom-width: 2px;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.table tbody td { vertical-align: middle; }
+.table-hover tbody tr:hover { background: #f0f4f8; }
+.table-sigfor thead { background: var(--sg-navy); }
+.table-sigfor thead th { color: rgba(255,255,255,.85); border-color: rgba(255,255,255,.15); }
+
+/* --- Badges statut (couleurs métier) ---------------------- */
+.badge-statut { font-size: .72rem; font-weight: 600; padding: .3em .65em; border-radius: 20px; letter-spacing: .02em; }
+
+.badge-statut-GAZ         { background:#d1fae5; color:#065f46; }
+.badge-statut-HUILE       { background:#fef3c7; color:#92400e; }
+.badge-statut-GAZ_HUILE   { background:#dbeafe; color:#1e40af; }
+.badge-statut-GAZ_CONDENSAT { background:#ccfbf1; color:#0f766e; }
+.badge-statut-SEC         { background:#f3f4f6; color:#4b5563; border:1px solid #d1d5db; }
+.badge-statut-EN_SERVICE  { background:#e0e7ff; color:#3730a3; }
+.badge-statut-INCONNU     { background:#f9fafb; color:#9ca3af; border:1px solid #e5e7eb; }
+
+/* --- Badges type de puits --------------------------------- */
+.badge-type { font-size: .72rem; font-weight: 600; padding: .3em .65em; border-radius: 20px; }
+
+.badge-type-EXPLORATION   { background:#ede9fe; color:#5b21b6; }
+.badge-type-DEVELOPPEMENT { background:#dbeafe; color:#1d4ed8; }
+.badge-type-EVALUATION    { background:#ecfeff; color:#0e7490; }
+.badge-type-PRODUCTION    { background:#dcfce7; color:#15803d; }
+.badge-type-INJECTION     { background:#ffedd5; color:#c2410c; }
+
+/* --- Badges environnement --------------------------------- */
+.badge-env { font-size: .72rem; font-weight: 600; padding: .3em .65em; border-radius: 20px; }
+.badge-env-ONSHORE  { background:#fef9c3; color:#854d0e; }
+.badge-env-OFFSHORE { background:#e0f2fe; color:#075985; }
+
+/* --- Badges rôle utilisateur ------------------------------ */
+.badge-role-ADMIN        { background:#fce7f3; color:#9d174d; }
+.badge-role-GESTIONNAIRE { background:#ede9fe; color:#5b21b6; }
+.badge-role-LECTEUR      { background:#f3f4f6; color:#374151; }
+
+/* --- Formulaires filtre ----------------------------------- */
+.form-filtres {
+  background: #fff;
+  border: 1px solid var(--sg-border);
+  border-radius: var(--sg-radius);
+  padding: 1rem 1.25rem;
+  box-shadow: var(--sg-shadow);
+}
+.form-filtres .form-label { color: #6c757d; font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; margin-bottom: .25rem; }
+.form-filtres .form-control,
+.form-filtres .form-select { font-size: .85rem; }
+
+/* --- KPI cards (tableau de bord) ------------------------- */
+.kpi-card {
+  background: #fff;
+  border-radius: var(--sg-radius);
+  border: 1px solid var(--sg-border);
+  box-shadow: var(--sg-shadow);
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+}
+.kpi-card .kpi-icon {
+  width: 48px; height: 48px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.4rem;
+  flex-shrink: 0;
+}
+.kpi-card .kpi-value { font-size: 1.75rem; font-weight: 700; line-height: 1; color: var(--sg-navy); }
+.kpi-card .kpi-label { font-size: .78rem; color: #6c757d; text-transform: uppercase; letter-spacing: .05em; margin-top: .15rem; }
+
+.kpi-icon-puits     { background: #dbeafe; color: #1d4ed8; }
+.kpi-icon-forages   { background: #dcfce7; color: #15803d; }
+.kpi-icon-blocs     { background: #fef3c7; color: #92400e; }
+.kpi-icon-operateurs{ background: #ede9fe; color: #5b21b6; }
+
+/* --- Stat bar (distribution visuelle) -------------------- */
+.stat-bar-wrap { background: #f3f4f6; border-radius: 20px; height: 8px; overflow: hidden; display:flex; }
+.stat-bar-seg  { height: 100%; transition: width .3s; }
+
+/* --- Bandeau puits (forage-detail) ----------------------- */
+.bandeau-puits {
+  background: linear-gradient(135deg, var(--sg-navy) 0%, var(--sg-navy-light) 100%);
+  border-radius: var(--sg-radius);
+  padding: 1rem 1.5rem;
+  color: #fff;
+  margin-bottom: 1.5rem;
+}
+.bandeau-puits .bp-label { font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: rgba(255,255,255,.6); margin-bottom: .1rem; }
+.bandeau-puits .bp-value { font-size: .9rem; font-weight: 600; color: #fff; }
+.bandeau-puits .bp-link  { font-size: 1.1rem; font-weight: 700; color: #f5a623; text-decoration: none; }
+.bandeau-puits .bp-link:hover { color: #fcd34d; text-decoration: underline; }
+.bandeau-puits .sep { border-left: 1px solid rgba(255,255,255,.2); }
+
+/* --- Page de connexion ------------------------------------ */
+.login-page { min-height: 100vh; background: linear-gradient(135deg, var(--sg-navy) 0%, #1e4a7a 100%); display:flex; align-items:center; justify-content:center; }
+.login-card { background: #fff; border-radius: 1rem; box-shadow: 0 20px 60px rgba(0,0,0,.25); overflow:hidden; width: 100%; max-width: 400px; }
+.login-header { background: var(--sg-navy); padding: 2rem; text-align:center; }
+.login-header .logo-text { font-size: 2rem; font-weight: 800; color: #fff; letter-spacing: .06em; }
+.login-header .logo-text span { color: #f5a623; }
+.login-header p { color: rgba(255,255,255,.65); font-size: .82rem; margin-bottom:0; }
+.login-body { padding: 2rem; }
+
+/* --- Pagination ------------------------------------------ */
+.pagination .page-link { font-size: .8rem; border-radius: .4rem !important; margin: 0 2px; color: var(--sg-navy); }
+.pagination .page-item.active .page-link { background: var(--sg-navy); border-color: var(--sg-navy); }
+
+/* --- Fil d'Ariane ---------------------------------------- */
+.breadcrumb { font-size: .82rem; }
+.breadcrumb-item a { color: var(--sg-navy); }
+.breadcrumb-item.active { color: #6c757d; }
+
+/* --- Boutons petits dans tableau -------------------------- */
+.btn-table { font-size: .75rem; padding: .2rem .55rem; border-radius: .35rem; }
+
+/* --- Barre de progression mini (dashboard) ---------------- */
+.mini-progress { height: 6px; border-radius: 3px; overflow:hidden; background: #e9ecef; }
+.mini-progress-bar { height: 100%; border-radius: 3px; }
+
+/* --- Section année (forage list) ------------------------- */
+.year-badge { background: var(--sg-navy); color:#fff; font-size:.7rem; font-weight:700; padding:.15rem .5rem; border-radius:20px; letter-spacing:.03em; }
+
+/* --- Footer ----------------------------------------------- */
+.site-footer { background: var(--sg-navy); color: rgba(255,255,255,.5); font-size: .75rem; padding: 1rem 0; margin-top: 3rem; }
+
+/* --- Alertes personnalisées -------------------------------- */
+.alert { border-radius: var(--sg-radius); font-size: .875rem; }
+
+/* --- DL descriptif ---------------------------------------- */
+.dl-sigfor dt { font-size: .78rem; text-transform: uppercase; color: #9ca3af; letter-spacing: .04em; font-weight: 600; margin-bottom: 0; }
+.dl-sigfor dd { font-weight: 500; color: #1f2937; margin-bottom: .75rem; }
+
+/* --- Responsive tweaks ------------------------------------ */
+@media (max-width: 768px) {
+  .kpi-card { padding: .9rem 1rem; }
+  .kpi-card .kpi-value { font-size: 1.4rem; }
+  .bandeau-puits { flex-direction: column; }
+}

@@ -3,6 +3,7 @@
 
 from django.contrib import admin
 from django.urls import include, path
+from django.views.generic import RedirectView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.authentication import SessionAuthentication, TokenAuthentication
 
@@ -14,6 +15,7 @@ _schema_kwargs = {
 }
 
 urlpatterns = [
+    path("", RedirectView.as_view(url="/puits/accueil/", permanent=False)),
     path("admin/", admin.site.urls),
     path("comptes/", include("apps.comptes.urls")),
     path("audit/", include("apps.audit.urls")),

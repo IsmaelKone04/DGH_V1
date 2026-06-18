@@ -3,20 +3,22 @@
 
 {% block contenu %}
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Puits ({{ page_obj.paginator.count }})</h2>
+    <div>
+        <h4 class="fw-bold mb-0" style="color:var(--sg-navy)">
+            Puits
+            <span class="badge bg-secondary ms-1" style="font-size:.7rem;vertical-align:middle">{{ page_obj.paginator.count }}</span>
+        </h4>
+        <p class="text-muted small mb-0">Catalogue de tous les puits forés</p>
+    </div>
     <div class="d-flex gap-2">
-        <a href="{% url 'puits:rapport_statistiques' %}" class="btn btn-outline-secondary btn-sm">Statistiques</a>
-        {% if perms.puits.change_puits %}
-        <a href="{% url 'puits:rapport_financier' %}" class="btn btn-outline-info btn-sm">Rapport financier</a>
-        {% endif %}
         {% if peut_ajouter %}
-        <a href="{% url 'puits:creer' %}" class="btn btn-primary">+ Nouveau puits</a>
+        <a href="{% url 'puits:creer' %}" class="btn btn-sm" style="background:var(--sg-navy);color:#fff">+ Nouveau puits</a>
         {% endif %}
     </div>
 </div>
 
 {# Filtres #}
-<form method="get" class="mb-3">
+<form method="get" class="form-filtres mb-3">
     <div class="row g-2">
         <div class="col-md-3">
             <input type="text" name="q" value="{{ recherche }}" class="form-control"
@@ -131,8 +133,8 @@
 {# Tableau #}
 {% if page_obj.object_list %}
 <div class="table-responsive">
-    <table class="table table-hover table-sm align-middle">
-        <thead class="table-light">
+    <table class="table table-hover table-sm align-middle table-sigfor">
+        <thead>
             <tr>
                 <th>
                     {% if tri == "nom" %}
@@ -189,38 +191,51 @@
             {% for p in page_obj %}
             <tr {% if p.est_supprime %}class="text-muted"{% endif %}>
                 <td><a href="{% url 'puits:detail' pk=p.pk %}">{{ p.nom }}</a></td>
-                <td>{{ p.bloc.code|default:"—" }}</td>
                 <td>
-                    {% if p.statut %}
-                    <span class="badge bg-secondary">{{ p.get_statut_display }}</span>
+                    {% if p.bloc %}
+                    <span class="badge bg-light text-dark border" style="font-size:.72rem">{{ p.bloc.code }}</span>
                     {% else %}—{% endif %}
                 </td>
-                <td>{{ p.get_type_puits_display|default:"—" }}</td>
-                <td>{{ p.get_environnement_display|default:"—" }}</td>
+                <td>
+                    {% if p.statut %}
+                    <span class="badge-statut badge-statut-{{ p.statut }}">{{ p.get_statut_display }}</span>
+                    {% else %}<span class="text-muted">—</span>{% endif %}
+                </td>
+                <td>
+                    {% if p.type_puits %}
+                    <span class="badge-type badge-type-{{ p.type_puits }}">{{ p.get_type_puits_display }}</span>
+                    {% else %}<span class="text-muted">—</span>{% endif %}
+                </td>
+                <td>
+                    {% if p.environnement %}
+                    <span class="badge-env badge-env-{{ p.environnement }}">{{ p.get_environnement_display }}</span>
+                    {% else %}<span class="text-muted">—</span>{% endif %}
+                </td>
                 <td>{{ p.td_m|default:"—" }}</td>
                 <td>{{ p.date_fin_forage|default:"—" }}</td>
                 <td>
                     {% if p.est_supprime %}
-                    <span class="badge bg-danger">Supprimé</span>
+                    <span class="badge" style="background:#fee2e2;color:#991b1b;font-size:.7rem">Supprimé</span>
                     {% else %}
-                    <span class="badge bg-success">Actif</span>
+                    <span class="badge" style="background:#dcfce7;color:#166534;font-size:.7rem">Actif</span>
                     {% endif %}
                 </td>
                 <td class="text-nowrap">
+                    <a href="{% url 'puits:detail' pk=p.pk %}" class="btn btn-table btn-outline-secondary me-1">Voir</a>
                     {% if peut_modifier and not p.est_supprime %}
-                    <a href="{% url 'puits:modifier' pk=p.pk %}" class="btn btn-sm btn-outline-primary">Modifier</a>
+                    <a href="{% url 'puits:modifier' pk=p.pk %}" class="btn btn-table btn-outline-primary">Modifier</a>
                     {% endif %}
                     {% if peut_supprimer %}
                         {% if p.est_supprime %}
                         <form method="post" action="{% url 'puits:restaurer' pk=p.pk %}" class="d-inline">
                             {% csrf_token %}
-                            <button type="submit" class="btn btn-sm btn-outline-success">Restaurer</button>
+                            <button type="submit" class="btn btn-table btn-outline-success">Restaurer</button>
                         </form>
                         {% else %}
                         <form method="post" action="{% url 'puits:supprimer' pk=p.pk %}" class="d-inline"
                               onsubmit="return confirm('Confirmer la suppression de « {{ p.nom }} » ?')">
                             {% csrf_token %}
-                            <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+                            <button type="submit" class="btn btn-table btn-outline-danger">Suppr.</button>
                         </form>
                         {% endif %}
                     {% endif %}

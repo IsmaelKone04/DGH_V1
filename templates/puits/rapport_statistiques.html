@@ -28,8 +28,12 @@
                     <tbody>
                         {% for r in par_statut %}
                         <tr>
-                            <td>{{ r.label }}</td>
-                            <td class="text-end">{{ r.total }}</td>
+                            <td>
+                                {% if r.key %}
+                                <span class="badge-statut badge-statut-{{ r.key }}">{{ r.label }}</span>
+                                {% else %}{{ r.label }}{% endif %}
+                            </td>
+                            <td class="text-end fw-semibold">{{ r.total }}</td>
                             <td class="text-end text-muted">{% widthratio r.total total 100 %}&nbsp;%</td>
                         </tr>
                         {% endfor %}
@@ -51,8 +55,12 @@
                     <tbody>
                         {% for r in par_type %}
                         <tr>
-                            <td>{{ r.label }}</td>
-                            <td class="text-end">{{ r.total }}</td>
+                            <td>
+                                {% if r.key %}
+                                <span class="badge-type badge-type-{{ r.key }}">{{ r.label }}</span>
+                                {% else %}{{ r.label }}{% endif %}
+                            </td>
+                            <td class="text-end fw-semibold">{{ r.total }}</td>
                             <td class="text-end text-muted">{% widthratio r.total total 100 %}&nbsp;%</td>
                         </tr>
                         {% endfor %}

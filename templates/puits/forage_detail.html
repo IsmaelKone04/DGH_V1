@@ -2,14 +2,67 @@
 {% block titre %}Forage — {{ puits.nom }}{% endblock %}
 
 {% block contenu %}
+
+{# ── Breadcrumb ──────────────────────────────────────────────────────────── #}
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'puits:liste_forages' %}">Forages</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'puits:detail' pk=puits.pk %}">{{ puits.nom }}</a></li>
+        <li class="breadcrumb-item active">Forage {{ forage.annee|default:"" }}</li>
+    </ol>
+</nav>
+
+{# ── Bandeau puits (contexte) ────────────────────────────────────────────── #}
+<div class="bandeau-puits d-flex flex-wrap align-items-center gap-4">
+    <div>
+        <div class="bp-label">Puits</div>
+        <a href="{% url 'puits:detail' pk=puits.pk %}" class="bp-link">{{ puits.nom }}</a>
+    </div>
+    {% if puits.bloc %}
+    <div class="sep ps-4">
+        <div class="bp-label">Bloc</div>
+        <div class="bp-value">{{ puits.bloc.code }}</div>
+    </div>
+    {% endif %}
+    <div class="sep ps-4">
+        <div class="bp-label">Statut</div>
+        <div><span class="badge-statut badge-statut-{{ puits.statut }}">{{ puits.get_statut_display }}</span></div>
+    </div>
+    <div class="sep ps-4">
+        <div class="bp-label">Type</div>
+        <div><span class="badge-type badge-type-{{ puits.type_puits }}">{{ puits.get_type_puits_display }}</span></div>
+    </div>
+    {% if puits.environnement %}
+    <div class="sep ps-4">
+        <div class="bp-label">Environnement</div>
+        <div><span class="badge-env badge-env-{{ puits.environnement }}">{{ puits.get_environnement_display }}</span></div>
+    </div>
+    {% endif %}
+    {% if puits.operateur %}
+    <div class="sep ps-4">
+        <div class="bp-label">Opérateur</div>
+        <div class="bp-value">{{ puits.operateur.nom }}</div>
+    </div>
+    {% endif %}
+    <div class="ms-auto">
+        <a href="{% url 'puits:detail' pk=puits.pk %}" class="btn btn-sm btn-outline-light">
+            Fiche complète →
+        </a>
+    </div>
+</div>
+
+{# ── En-tête forage ──────────────────────────────────────────────────────── #}
 <div class="d-flex justify-content-between align-items-start mb-3">
     <div>
-        <h2>{{ forage }}</h2>
-        <a href="{% url 'puits:detail' pk=puits.pk %}" class="text-muted small">← Retour au puits {{ puits.nom }}</a>
+        <h2 class="mb-0">{{ forage }}</h2>
+        {% if forage.annee %}
+        <span class="text-muted small">Forage {{ forage.annee }}</span>
+        {% endif %}
     </div>
     <div class="d-flex gap-2">
         {% if peut_modifier %}
-        <a href="{% url 'puits:forage_modifier' puits_pk=puits.pk pk=forage.pk %}" class="btn btn-outline-primary">Modifier</a>
+        <a href="{% url 'puits:forage_modifier' puits_pk=puits.pk pk=forage.pk %}"
+           class="btn btn-outline-primary">Modifier</a>
         {% endif %}
         {% if peut_supprimer %}
         <form method="post" action="{% url 'puits:forage_supprimer' puits_pk=puits.pk pk=forage.pk %}"
@@ -21,105 +74,160 @@
     </div>
 </div>
 
+{# ── Cartes de détail ────────────────────────────────────────────────────── #}
 <div class="row g-3">
 
-    {# Intervenants #}
-    <div class="col-md-6">
-        <div class="card h-100">
-            <div class="card-header fw-semibold">Intervenants</div>
-            <div class="card-body">
-                <dl class="row mb-0">
-                    <dt class="col-sm-5">Opérateur</dt>
-                    <dd class="col-sm-7">{{ forage.operateur.nom|default:"—" }}</dd>
-                    <dt class="col-sm-5">Rig</dt>
-                    <dd class="col-sm-7">{{ forage.rig.nom|default:"—" }}</dd>
-                    <dt class="col-sm-5">Contracteur</dt>
-                    <dd class="col-sm-7">{{ forage.contracteur.nom|default:"—" }}</dd>
-                </dl>
-            </div>
-        </div>
-    </div>
-
     {# Chronologie #}
-    <div class="col-md-6">
+    <div class="col-md-6 col-lg-4">
         <div class="card h-100">
-            <div class="card-header fw-semibold">Chronologie</div>
+            <div class="card-header fw-semibold bg-white border-bottom">
+                <span class="me-1">📅</span> Chronologie
+            </div>
             <div class="card-body">
-                <dl class="row mb-0">
-                    <dt class="col-sm-5">Année</dt>
-                    <dd class="col-sm-7">{{ forage.annee|default:"—" }}</dd>
-                    <dt class="col-sm-5">Date début</dt>
-                    <dd class="col-sm-7">{{ forage.date_debut|default:"—" }}</dd>
-                    <dt class="col-sm-5">Date fin</dt>
-                    <dd class="col-sm-7">{{ forage.date_fin|default:"—" }}</dd>
-                    <dt class="col-sm-5">Durée (jours)</dt>
-                    <dd class="col-sm-7">{{ forage.duree_jours|default:"—" }}</dd>
+                <dl class="row mb-0 small">
+                    <dt class="col-6 text-muted">Année</dt>
+                    <dd class="col-6 fw-semibold">{{ forage.annee|default:"—" }}</dd>
+                    <dt class="col-6 text-muted">Début</dt>
+                    <dd class="col-6">{{ forage.date_debut|date:"d/m/Y"|default:"—" }}</dd>
+                    <dt class="col-6 text-muted">Fin</dt>
+                    <dd class="col-6">{{ forage.date_fin|date:"d/m/Y"|default:"—" }}</dd>
+                    <dt class="col-6 text-muted">Durée</dt>
+                    <dd class="col-6">
+                        {% if forage.duree_jours %}{{ forage.duree_jours }} j{% else %}—{% endif %}
+                    </dd>
                 </dl>
             </div>
         </div>
     </div>
 
-    {# Profondeurs & Finances #}
-    <div class="col-md-6">
+    {# Intervenants #}
+    <div class="col-md-6 col-lg-4">
         <div class="card h-100">
-            <div class="card-header fw-semibold">Profondeurs</div>
+            <div class="card-header fw-semibold bg-white border-bottom">
+                <span class="me-1">🏢</span> Intervenants
+            </div>
             <div class="card-body">
-                <dl class="row mb-0">
-                    <dt class="col-sm-5">TD (ft)</dt>
-                    <dd class="col-sm-7">{{ forage.td_ft|default:"—" }}</dd>
-                    <dt class="col-sm-5">TD (m)</dt>
-                    <dd class="col-sm-7">{{ forage.td_m|default:"—" }}</dd>
+                <dl class="row mb-0 small">
+                    <dt class="col-5 text-muted">Opérateur</dt>
+                    <dd class="col-7">{{ forage.operateur.nom|default:"—" }}</dd>
+                    <dt class="col-5 text-muted">Rig</dt>
+                    <dd class="col-7">{{ forage.rig.nom|default:"—" }}</dd>
+                    <dt class="col-5 text-muted">Contracteur</dt>
+                    <dd class="col-7">{{ forage.contracteur.nom|default:"—" }}</dd>
                 </dl>
             </div>
         </div>
     </div>
 
-    <div class="col-md-6">
+    {# Profondeurs #}
+    <div class="col-md-6 col-lg-4">
         <div class="card h-100">
-            <div class="card-header fw-semibold">Finances</div>
+            <div class="card-header fw-semibold bg-white border-bottom">
+                <span class="me-1">📏</span> Profondeurs
+            </div>
             <div class="card-body">
-                <dl class="row mb-0">
-                    <dt class="col-sm-6">Budget AFE (USD)</dt>
-                    <dd class="col-sm-6">{{ forage.budget_afe_usd|default:"—" }}</dd>
-                    <dt class="col-sm-6">Coût réel (USD)</dt>
-                    <dd class="col-sm-6">{{ forage.cout_reel_usd|default:"—" }}</dd>
-                    <dt class="col-sm-6">Fuel consommé (t)</dt>
-                    <dd class="col-sm-6">{{ forage.fuel_conso_t|default:"—" }}</dd>
+                <dl class="row mb-0 small">
+                    <dt class="col-6 text-muted">TD (pieds)</dt>
+                    <dd class="col-6">{% if forage.td_ft %}{{ forage.td_ft|floatformat:0 }} ft{% else %}—{% endif %}</dd>
+                    <dt class="col-6 text-muted">TD (mètres)</dt>
+                    <dd class="col-6 fw-semibold">{% if forage.td_m %}{{ forage.td_m|floatformat:0 }} m{% else %}—{% endif %}</dd>
                 </dl>
             </div>
         </div>
     </div>
 
-    {# Contenu métier #}
-    {% if forage.objectif or forage.resultat %}
-    <div class="col-12">
-        <div class="card">
-            <div class="card-header fw-semibold">Contenu</div>
+    {# Finances — masquées si option active et rôle Lecteur #}
+    {% if peut_modifier or request.user.role != 'LECTEUR' %}
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header fw-semibold bg-white border-bottom">
+                <span class="me-1">💰</span> Finances
+            </div>
             <div class="card-body">
-                {% if forage.objectif %}<p><strong>Objectif :</strong> {{ forage.objectif }}</p>{% endif %}
-                {% if forage.resultat %}<p class="mb-0"><strong>Résultat :</strong> {{ forage.resultat }}</p>{% endif %}
+                <dl class="row mb-0 small">
+                    <dt class="col-6 text-muted">Budget AFE</dt>
+                    <dd class="col-6">
+                        {% if forage.budget_afe_usd %}
+                            {{ forage.budget_afe_usd|floatformat:0 }} USD
+                        {% else %}—{% endif %}
+                    </dd>
+                    <dt class="col-6 text-muted">Coût réel</dt>
+                    <dd class="col-6 fw-semibold">
+                        {% if forage.cout_reel_usd %}
+                            {{ forage.cout_reel_usd|floatformat:0 }} USD
+                            {% if forage.budget_afe_usd %}
+                                {% with ecart=forage.cout_reel_usd|add:"-0" %}
+                                {# indicateur dépassement #}
+                                {% endwith %}
+                            {% endif %}
+                        {% else %}—{% endif %}
+                    </dd>
+                    <dt class="col-6 text-muted">Fuel consommé</dt>
+                    <dd class="col-6">
+                        {% if forage.fuel_conso_t %}{{ forage.fuel_conso_t }} t{% else %}—{% endif %}
+                    </dd>
+                </dl>
             </div>
         </div>
     </div>
     {% endif %}
 
-    {# Horizons #}
+    {# Objectif & Résultat #}
+    {% if forage.objectif or forage.resultat %}
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header fw-semibold bg-white border-bottom">
+                <span class="me-1">🎯</span> Objectif & Résultat
+            </div>
+            <div class="card-body small">
+                {% if forage.objectif %}
+                <div class="mb-2">
+                    <span class="text-muted">Objectif :</span><br>
+                    {{ forage.objectif }}
+                </div>
+                {% endif %}
+                {% if forage.resultat %}
+                <div>
+                    <span class="text-muted">Résultat :</span>
+                    <span class="fw-semibold">{{ forage.resultat }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {# Horizons forés #}
     {% if horizons %}
     <div class="col-12">
         <div class="card">
-            <div class="card-header fw-semibold">Horizons forés ({{ horizons.count }})</div>
+            <div class="card-header fw-semibold bg-white border-bottom">
+                <span class="me-1">🪨</span> Horizons forés
+                <span class="badge bg-secondary ms-1">{{ horizons.count }}</span>
+            </div>
             <div class="card-body p-0">
-                <table class="table table-sm mb-0">
+                <table class="table table-sm table-hover mb-0">
                     <thead class="table-light">
-                        <tr><th>Rang</th><th>Formation</th><th>Sommet (m)</th><th>Base (m)</th></tr>
+                        <tr>
+                            <th style="width:60px">#</th>
+                            <th>Formation</th>
+                            <th class="text-end">Sommet (m)</th>
+                            <th class="text-end">Base (m)</th>
+                            <th class="text-end">Épaisseur (m)</th>
+                        </tr>
                     </thead>
                     <tbody>
                         {% for h in horizons %}
                         <tr>
-                            <td>{{ h.rang }}</td>
-                            <td>{{ h.formation.nom }}</td>
-                            <td>{{ h.prof_sommet_m|default:"—" }}</td>
-                            <td>{{ h.prof_base_m|default:"—" }}</td>
+                            <td class="text-muted">{{ h.rang }}</td>
+                            <td class="fw-semibold">{{ h.formation.nom }}</td>
+                            <td class="text-end">{{ h.prof_sommet_m|default:"—" }}</td>
+                            <td class="text-end">{{ h.prof_base_m|default:"—" }}</td>
+                            <td class="text-end text-muted">
+                                {% if h.prof_sommet_m and h.prof_base_m %}
+                                    {{ h.prof_base_m|add:"-0"|floatformat:0 }}
+                                {% else %}—{% endif %}
+                            </td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -129,18 +237,24 @@
     </div>
     {% endif %}
 
+    {# Observations #}
     {% if forage.observations %}
     <div class="col-12">
-        <div class="card">
-            <div class="card-header fw-semibold">Observations</div>
-            <div class="card-body">{{ forage.observations }}</div>
+        <div class="card border-warning-subtle">
+            <div class="card-header fw-semibold bg-white border-bottom">
+                <span class="me-1">📝</span> Observations
+            </div>
+            <div class="card-body small text-muted">{{ forage.observations }}</div>
         </div>
     </div>
     {% endif %}
 
 </div>
 
-<div class="text-muted small mt-3">
-    Créé le {{ forage.cree_le|date:"d/m/Y H:i" }} — Modifié le {{ forage.modifie_le|date:"d/m/Y H:i" }}
+{# Métadonnées #}
+<div class="text-muted small mt-4 border-top pt-3">
+    Enregistrement créé le {{ forage.cree_le|date:"d/m/Y à H:i" }}
+    — Dernière modification le {{ forage.modifie_le|date:"d/m/Y à H:i" }}
 </div>
+
 {% endblock %}
