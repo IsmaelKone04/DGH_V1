@@ -67,7 +67,7 @@ def jeu_de_donnees(db):
 
         f, _ = Forage.objects.get_or_create(
             puits=p,
-            nom_forage=f"PERF-{i:03d}-F1",
+            annee=2010,
             defaults={
                 "date_debut": "2010-01-01",
                 "date_fin": "2010-06-30",
