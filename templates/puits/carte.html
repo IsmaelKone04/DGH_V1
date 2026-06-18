@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block titre %}Carte des puits{% endblock %}
+
+{% block contenu %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h4 class="fw-bold mb-0" style="color:var(--sg-navy)">
+            Carte des puits
+            <span class="badge bg-secondary ms-1" style="font-size:.7rem;vertical-align:middle">{{ nb_points }}</span>
+        </h4>
+        <p class="text-muted small mb-0">
+            {{ nb_points }} puits géolocalisés
+            {% if nb_sans_coords %}<span class="text-warning ms-2">— {{ nb_sans_coords }} sans coordonnées GPS</span>{% endif %}
+        </p>
+    </div>
+    <a href="{% url 'puits:liste' %}" class="btn btn-sm btn-outline-secondary">← Liste puits</a>
+</div>
+
+<div class="row g-3">
+    {# Carte #}
+    <div class="col-lg-9">
+        <div class="card shadow-sm">
+            <div class="card-body p-1">
+                <div id="carte-leaflet" style="height:600px;border-radius:.375rem;"></div>
+            </div>
+        </div>
+    </div>
+
+    {# Panneau latéral : légende + filtres rapides #}
+    <div class="col-lg-3">
+        <div class="card mb-3">
+            <div class="card-header fw-semibold small">Légende — Statut</div>
+            <div class="card-body p-2">
+                {% for item in legende %}
+                <div class="d-flex align-items-center gap-2 mb-1 filtre-statut" data-statut="{{ item.statut }}"
+                     style="cursor:pointer" title="Cliquer pour filtrer">
+                    <span style="display:inline-block;width:14px;height:14px;border-radius:50%;
+                                 background:{{ item.couleur }};border:1px solid rgba(0,0,0,.2);flex-shrink:0"></span>
+                    <span class="small">{{ item.label }}</span>
+                </div>
+                {% endfor %}
+                <div class="d-flex align-items-center gap-2 mb-1 filtre-statut mt-2" data-statut=""
+                     style="cursor:pointer" title="Tous les statuts">
+                    <span style="display:inline-block;width:14px;height:14px;border-radius:50%;
+                                 background:#dee2e6;border:1px solid rgba(0,0,0,.2);flex-shrink:0"></span>
+                    <span class="small fw-semibold">Tous</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header fw-semibold small">Puits sélectionné</div>
+            <div class="card-body p-2" id="panneau-detail">
+                <p class="text-muted small mb-0">Cliquez sur un marqueur pour voir le détail.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" crossorigin="anonymous">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" crossorigin="anonymous">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV/XN/WLcE=" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin="anonymous"></script>
+
+<script>
+(function () {
+    const points = {{ json_points|safe }};
+
+    // Carte centrée sur la Côte d'Ivoire
+    const carte = L.map("carte-leaflet", { zoomControl: true }).setView([5.5, -4.5], 7);
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+        maxZoom: 18
+    }).addTo(carte);
+
+    // Crée une icône circulaire colorée SVG
+    function icone(couleur, rayon) {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${rayon*2}" height="${rayon*2}">
+            <circle cx="${rayon}" cy="${rayon}" r="${rayon-2}" fill="${couleur}"
+                    stroke="#fff" stroke-width="2"/>
+        </svg>`;
+        return L.divIcon({
+            html: svg,
+            className: "",
+            iconSize: [rayon*2, rayon*2],
+            iconAnchor: [rayon, rayon],
+            popupAnchor: [0, -rayon]
+        });
+    }
+
+    const groupeCluster = L.markerClusterGroup({
+        maxClusterRadius: 40,
+        iconCreateFunction: function(cluster) {
+            const n = cluster.getChildCount();
+            return L.divIcon({
+                html: `<div style="background:#0d2137;color:#fff;border-radius:50%;
+                                  width:36px;height:36px;display:flex;align-items:center;
+                                  justify-content:center;font-size:12px;font-weight:600;
+                                  border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)">
+                           ${n}
+                       </div>`,
+                className: "",
+                iconSize: [36, 36],
+                iconAnchor: [18, 18]
+            });
+        }
+    });
+
+    const panneau = document.getElementById("panneau-detail");
+    let dernierMarqueur = null;
+    let filtreActif = "";
+
+    // Stocke tous les marqueurs pour filtrage
+    const tous = points.map(function(p) {
+        const m = L.marker([p.lat, p.lon], { icon: icone(p.couleur, 8) });
+        m._sigfor = p;
+
+        const tdTxt = p.td_m !== null ? `<br><span class="text-muted">TD : ${p.td_m.toLocaleString("fr-FR")} m</span>` : "";
+        m.bindPopup(`
+            <strong>${p.nom}</strong><br>
+            <span style="display:inline-block;width:10px;height:10px;border-radius:50%;
+                         background:${p.couleur};margin-right:4px;vertical-align:middle"></span>
+            ${p.statut_label}<br>
+            <span class="text-muted">Bloc : ${p.bloc}</span><br>
+            <span class="text-muted">Opérateur : ${p.operateur}</span>
+            ${tdTxt}<br>
+            <a href="${p.url}" class="btn btn-sm btn-outline-primary mt-1" style="font-size:.75rem">Voir la fiche</a>
+        `);
+
+        m.on("click", function() {
+            if (dernierMarqueur) dernierMarqueur.setIcon(icone(dernierMarqueur._sigfor.couleur, 8));
+            m.setIcon(icone(p.couleur, 12));
+            dernierMarqueur = m;
+            panneau.innerHTML = `
+                <p class="fw-semibold mb-1" style="font-size:.9rem">${p.nom}</p>
+                <p class="mb-1 small">
+                    <span style="display:inline-block;width:10px;height:10px;border-radius:50%;
+                                 background:${p.couleur};margin-right:4px;vertical-align:middle"></span>
+                    ${p.statut_label}
+                </p>
+                <p class="mb-1 small text-muted">Bloc : ${p.bloc}</p>
+                <p class="mb-1 small text-muted">Opérateur : ${p.operateur}</p>
+                ${p.td_m !== null ? `<p class="mb-1 small text-muted">TD : ${p.td_m.toLocaleString("fr-FR")} m</p>` : ""}
+                <p class="mb-1 small text-muted">
+                    Lat. ${p.lat.toFixed(4)}° &nbsp; Lon. ${p.lon.toFixed(4)}°
+                </p>
+                <a href="${p.url}" class="btn btn-sm mt-1" style="background:var(--sg-navy);color:#fff;font-size:.75rem">
+                    Voir la fiche
+                </a>`;
+        });
+
+        return m;
+    });
+
+    // Applique un filtre par statut
+    function appliquerFiltre(statut) {
+        filtreActif = statut;
+        groupeCluster.clearLayers();
+        const filtres = statut ? tous.filter(m => m._sigfor.statut === statut) : tous;
+        filtres.forEach(m => groupeCluster.addLayer(m));
+        // Met à jour l'opacité des éléments de légende
+        document.querySelectorAll(".filtre-statut").forEach(el => {
+            el.style.opacity = (!statut || el.dataset.statut === statut) ? "1" : ".4";
+        });
+    }
+
+    groupeCluster.addTo(carte);
+    appliquerFiltre("");
+
+    // Filtres légende
+    document.querySelectorAll(".filtre-statut").forEach(el => {
+        el.addEventListener("click", function() {
+            const s = this.dataset.statut;
+            appliquerFiltre(s === filtreActif ? "" : s);
+        });
+    });
+
+    // Ajuste la vue sur tous les points au chargement
+    if (tous.length) {
+        const grp = L.featureGroup(tous);
+        carte.fitBounds(grp.getBounds().pad(0.1));
+    }
+})();
+</script>
+{% endblock %}

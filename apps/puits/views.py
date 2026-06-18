@@ -9,6 +9,7 @@ Permissions (matrice §3.1.1.1) :
 
 import csv
 import io
+import json
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation
 
@@ -550,25 +551,70 @@ def restaurer(request, pk):
 # Vues Forage (4.1.2.2)
 # ---------------------------------------------------------------------------
 
+_EN_TETES_EXPORT_FORAGES = [
+    "Nom du puits",
+    "Bloc",
+    "Opérateur",
+    "Contracteur",
+    "Rig",
+    "Année",
+    "Date début",
+    "Date fin",
+    "Durée (j)",
+    "TD (ft)",
+    "TD (m)",
+    "Objectif",
+    "Résultat",
+    "Budget AFE (USD)",
+    "Coût réel (USD)",
+]
 
-@login_required
-def liste_forages(request):
-    """Liste globale de tous les forages avec filtres multicritères."""
-    if not request.user.has_perm("puits.view_forage"):
-        raise PermissionDenied
+_COLONNES_TRI_FORAGES = {
+    "puits": "puits__nom",
+    "bloc": "puits__bloc__code",
+    "operateur": "operateur__nom",
+    "contracteur": "contracteur__nom",
+    "rig": "rig__nom",
+    "annee": "annee",
+    "debut": "date_debut",
+    "fin": "date_fin",
+    "duree": "duree_jours",
+    "td": "td_m",
+}
 
-    qs = (
-        Forage.objects.select_related(
-            "puits", "puits__bloc", "puits__operateur",
-            "operateur", "rig", "contracteur",
-        )
-        .order_by("-annee", "puits__nom")
+
+def _ligne_forage(f):
+    """Convertit un objet Forage en liste de valeurs pour l'export."""
+    return [
+        f.puits.nom,
+        f.puits.bloc.code if f.puits.bloc else "",
+        f.operateur.nom if f.operateur else "",
+        f.contracteur.nom if f.contracteur else "",
+        f.rig.nom if f.rig else "",
+        f.annee or "",
+        str(f.date_debut) if f.date_debut else "",
+        str(f.date_fin) if f.date_fin else "",
+        f.duree_jours or "",
+        float(f.td_ft) if f.td_ft is not None else "",
+        float(f.td_m) if f.td_m is not None else "",
+        f.objectif or "",
+        f.resultat or "",
+        float(f.budget_afe_usd) if f.budget_afe_usd is not None else "",
+        float(f.cout_reel_usd) if f.cout_reel_usd is not None else "",
+    ]
+
+
+def _construire_qs_forages(request):
+    """Construit le queryset filtré des forages (partagé liste + exports)."""
+    qs = Forage.objects.select_related(
+        "puits", "puits__bloc", "puits__operateur",
+        "operateur", "rig", "contracteur",
     )
 
-    # Filtres
     q_puits = request.GET.get("puits", "").strip()
     q_bloc = request.GET.get("bloc", "")
     q_operateur = request.GET.get("operateur", "")
+    q_contracteur = request.GET.get("contracteur", "")
     q_rig = request.GET.get("rig", "")
     q_annee = request.GET.get("annee", "").strip()
     q_resultat = request.GET.get("resultat", "").strip()
@@ -579,12 +625,44 @@ def liste_forages(request):
         qs = qs.filter(puits__bloc_id=q_bloc)
     if q_operateur:
         qs = qs.filter(operateur_id=q_operateur)
+    if q_contracteur:
+        qs = qs.filter(contracteur_id=q_contracteur)
     if q_rig:
         qs = qs.filter(rig_id=q_rig)
     if q_annee:
         qs = qs.filter(annee=q_annee)
     if q_resultat:
         qs = qs.filter(resultat__icontains=q_resultat)
+
+    tri = request.GET.get("tri", "annee")
+    ordre = request.GET.get("ordre", "desc")
+    champ_tri = _COLONNES_TRI_FORAGES.get(tri, "annee")
+    if ordre == "asc":
+        qs = qs.order_by(champ_tri, "puits__nom")
+    else:
+        qs = qs.order_by(f"-{champ_tri}", "puits__nom")
+
+    filtres = {
+        "puits": q_puits,
+        "bloc": q_bloc,
+        "operateur": q_operateur,
+        "contracteur": q_contracteur,
+        "rig": q_rig,
+        "annee": q_annee,
+        "resultat": q_resultat,
+        "tri": tri,
+        "ordre": ordre,
+    }
+    return qs, filtres
+
+
+@login_required
+def liste_forages(request):
+    """Liste globale de tous les forages avec filtres multicritères."""
+    if not request.user.has_perm("puits.view_forage"):
+        raise PermissionDenied
+
+    qs, filtres = _construire_qs_forages(request)
 
     paginator = Paginator(qs, PAR_PAGE)
     page = paginator.get_page(request.GET.get("page"))
@@ -596,22 +674,97 @@ def liste_forages(request):
         .order_by("-annee")
     )
 
+    colonnes_tri = [
+        ("puits", "Nom du puits"),
+        ("bloc", "Bloc"),
+        ("operateur", "Opérateur"),
+        ("contracteur", "Contracteur"),
+        ("rig", "Rig"),
+        ("annee", "Année"),
+        ("debut", "Début"),
+        ("fin", "Fin"),
+        ("duree", "Durée (j)"),
+        ("td", "TD (m)"),
+        ("", "Résultat"),
+        ("", ""),
+    ]
+
     return render(request, "puits/forage_liste.html", {
         "page_obj": page,
         "blocs": Bloc.objects.filter(actif=True).order_by("code"),
         "operateurs": Operateur.objects.filter(actif=True).order_by("nom"),
+        "contracteurs": Contracteur.objects.filter(actif=True).order_by("nom"),
         "rigs": Rig.objects.filter(actif=True).order_by("nom"),
         "annees": annees,
-        "filtres": {
-            "puits": q_puits,
-            "bloc": q_bloc,
-            "operateur": q_operateur,
-            "rig": q_rig,
-            "annee": q_annee,
-            "resultat": q_resultat,
-        },
+        "filtres": filtres,
         "total": qs.count(),
+        "colonnes_tri": colonnes_tri,
     })
+
+
+@login_required
+def exporter_excel_forages(request):
+    """Export Excel de la liste filtrée des forages."""
+    if not request.user.has_perm("puits.view_forage"):
+        raise PermissionDenied
+
+    qs, _ = _construire_qs_forages(request)
+
+    classeur = openpyxl.Workbook()
+    feuille = classeur.active
+    feuille.title = "Forages"
+
+    en_tete_style = Font(bold=True)
+    fond_gris = PatternFill(fill_type="solid", fgColor="D9D9D9")
+    for col_idx, titre in enumerate(_EN_TETES_EXPORT_FORAGES, start=1):
+        cellule = feuille.cell(row=1, column=col_idx, value=titre)
+        cellule.font = en_tete_style
+        cellule.fill = fond_gris
+
+    for row_idx, f in enumerate(qs, start=2):
+        for col_idx, valeur in enumerate(_ligne_forage(f), start=1):
+            feuille.cell(row=row_idx, column=col_idx, value=valeur)
+
+    largeurs = [max(len(str(h)), 12) for h in _EN_TETES_EXPORT_FORAGES]
+    for col_idx, largeur in enumerate(largeurs, start=1):
+        feuille.column_dimensions[openpyxl.utils.get_column_letter(col_idx)].width = largeur
+
+    date_export = timezone.now().strftime("%Y%m%d_%H%M")
+    nom_fichier = f"sigfor_forages_{date_export}.xlsx"
+
+    buffer = io.BytesIO()
+    classeur.save(buffer)
+    buffer.seek(0)
+
+    reponse = HttpResponse(
+        buffer.getvalue(),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    reponse["Content-Disposition"] = f'attachment; filename="{nom_fichier}"'
+    return reponse
+
+
+@login_required
+def exporter_csv_forages(request):
+    """Export CSV de la liste filtrée des forages."""
+    if not request.user.has_perm("puits.view_forage"):
+        raise PermissionDenied
+
+    qs, _ = _construire_qs_forages(request)
+
+    date_export = timezone.now().strftime("%Y%m%d_%H%M")
+    nom_fichier = f"sigfor_forages_{date_export}.csv"
+
+    reponse = HttpResponse(content_type="text/csv; charset=utf-8")
+    reponse["Content-Disposition"] = f'attachment; filename="{nom_fichier}"'
+    reponse.write("﻿")  # BOM UTF-8
+
+    writer = csv.writer(reponse, delimiter=";")
+    writer.writerow(_EN_TETES_EXPORT_FORAGES)
+    for f in qs:
+        writer.writerow(_ligne_forage(f))
+
+    return reponse
 
 
 @login_required
@@ -742,6 +895,36 @@ def rapport_statistiques(request):
     if sans_date:
         par_decennie.append({"label": "Date inconnue", "total": sans_date})
 
+    couleurs_statut = {
+        "SEC": "#6c757d", "GAZ": "#0d6efd", "HUILE": "#198754",
+        "GAZ_HUILE": "#0dcaf0", "GAZ_CONDENSAT": "#fd7e14",
+        "EN_SERVICE": "#20c997", "INCONNU": "#adb5bd",
+    }
+    couleurs_type = {
+        "EXPLORATION": "#0d2137", "DEVELOPPEMENT": "#163352",
+        "EVALUATION": "#c87800", "PRODUCTION": "#198754", "INJECTION": "#6f42c1",
+    }
+
+    json_statut = json.dumps({
+        "labels": [r["label"] for r in par_statut],
+        "data": [r["total"] for r in par_statut],
+        "couleurs": [couleurs_statut.get(r["key"], "#adb5bd") for r in par_statut],
+    })
+    json_type = json.dumps({
+        "labels": [r["label"] for r in par_type],
+        "data": [r["total"] for r in par_type],
+        "couleurs": [couleurs_type.get(r["key"], "#adb5bd") for r in par_type],
+    })
+    json_decennie = json.dumps({
+        "labels": [r["label"] for r in par_decennie],
+        "data": [r["total"] for r in par_decennie],
+    })
+    top_operateurs = par_operateur[:10]
+    json_operateur = json.dumps({
+        "labels": [r["label"] for r in top_operateurs],
+        "data": [r["total"] for r in top_operateurs],
+    })
+
     return render(
         request,
         "puits/rapport_statistiques.html",
@@ -752,8 +935,65 @@ def rapport_statistiques(request):
             "par_bloc": par_bloc,
             "par_operateur": par_operateur,
             "par_decennie": par_decennie,
+            "json_statut": json_statut,
+            "json_type": json_type,
+            "json_decennie": json_decennie,
+            "json_operateur": json_operateur,
         },
     )
+
+
+@login_required
+def carte_puits(request):
+    """Carte interactive Leaflet.js des puits avec coordonnées GPS (#7)."""
+    if not request.user.has_perm("puits.view_puits"):
+        raise PermissionDenied
+
+    statuts_map = dict(StatutPuits.choices)
+    couleurs_statut = {
+        "SEC": "#6c757d",
+        "GAZ": "#0d6efd",
+        "HUILE": "#198754",
+        "GAZ_HUILE": "#0dcaf0",
+        "GAZ_CONDENSAT": "#fd7e14",
+        "EN_SERVICE": "#20c997",
+        "INCONNU": "#adb5bd",
+    }
+
+    puits_qs = (
+        Puits.objects
+        .filter(est_supprime=False)
+        .exclude(latitude_dd__isnull=True)
+        .exclude(longitude_dd__isnull=True)
+        .select_related("bloc", "operateur")
+    )
+
+    points = []
+    for p in puits_qs:
+        points.append({
+            "nom": p.nom,
+            "lat": float(p.latitude_dd),
+            "lon": float(p.longitude_dd),
+            "statut": p.statut or "",
+            "statut_label": statuts_map.get(p.statut, p.statut or "—"),
+            "couleur": couleurs_statut.get(p.statut, "#adb5bd"),
+            "bloc": p.bloc.code if p.bloc else "—",
+            "operateur": p.operateur.nom if p.operateur else "—",
+            "td_m": float(p.td_m) if p.td_m is not None else None,
+            "url": f"/puits/{p.pk}/",
+        })
+
+    legende = [
+        {"statut": k, "label": v, "couleur": couleurs_statut.get(k, "#adb5bd")}
+        for k, v in statuts_map.items()
+    ]
+
+    return render(request, "puits/carte.html", {
+        "json_points": json.dumps(points),
+        "nb_points": len(points),
+        "nb_sans_coords": Puits.objects.filter(est_supprime=False).count() - len(points),
+        "legende": legende,
+    })
 
 
 @login_required

@@ -13,8 +13,11 @@ urlpatterns = [
     # Puits
     path("", views.liste, name="liste"),
     path("forages/", views.liste_forages, name="liste_forages"),
+    path("forages/export/excel/", views.exporter_excel_forages, name="export_excel_forages"),
+    path("forages/export/csv/", views.exporter_csv_forages, name="export_csv_forages"),
     path("chronologique/", views.liste_chronologique, name="chronologique"),
     path("par-bloc/", views.liste_par_bloc, name="par_bloc"),
+    path("carte/", views.carte_puits, name="carte"),
     path("rapports/statistiques/", views.rapport_statistiques, name="rapport_statistiques"),
     path("rapports/financier/", views.rapport_financier, name="rapport_financier"),
     path("export/excel/", views.exporter_excel, name="export_excel"),
