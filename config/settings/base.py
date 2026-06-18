@@ -42,6 +42,11 @@ INSTALLED_APPS = [
     "apps.audit",
     # Import Excel récurrent réservé Admin (5.1.1.1)
     "apps.imports",
+    # API REST (Phase 6)
+    "rest_framework",
+    "rest_framework.authtoken",
+    "drf_spectacular",
+    "apps.api",
 ]
 
 MIDDLEWARE = [
@@ -147,3 +152,34 @@ STATIC_URL = "static/"
 STATIC_ROOT = env("STATIC_ROOT", default=str(BASE_DIR / "staticfiles"))
 MEDIA_URL = "media/"
 MEDIA_ROOT = env("MEDIA_ROOT", default=str(BASE_DIR / "media"))
+
+# ─────────────────────────── API REST (Phase 6) ──────────────────────────────
+REST_FRAMEWORK = {
+    # Authentification : session web + token API (Authorization: Token <tok>)
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework.authentication.SessionAuthentication",
+        "rest_framework.authentication.TokenAuthentication",
+    ],
+    # Tous les endpoints sont protégés par défaut
+    "DEFAULT_PERMISSION_CLASSES": [
+        "apps.api.permissions.EstAuthentifie",
+    ],
+    # Pagination : 20 éléments par page
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "PAGE_SIZE": 20,
+    # Schéma OpenAPI auto-généré par drf-spectacular (Phase 6.1.2)
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "API SIGFOR",
+    "DESCRIPTION": (
+        "Système d'Information de Gestion des Forages Pétroliers (Côte d'Ivoire). "
+        "Tous les endpoints sont documentés en français. "
+        "Authentification : session Django ou token HTTP (`Authorization: Token <token>`)."
+    ),
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "COMPONENT_SPLIT_REQUEST": True,
+    "ENUM_GENERATE_CHOICE_DESCRIPTION": True,
+}
