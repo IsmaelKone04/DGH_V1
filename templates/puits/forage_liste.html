@@ -8,17 +8,29 @@
             Forages
             <span class="badge bg-secondary ms-1" style="font-size:.7rem;vertical-align:middle">{{ total }}</span>
         </h4>
-        <p class="text-muted small mb-0">Tous les forages enregistrés (2011–2025), tous puits confondus</p>
+        <p class="text-muted small mb-0">Tous les forages enregistrés (1956–2025), tous puits confondus</p>
     </div>
-    {% if perms.puits.add_forage %}
-    <a href="{% url 'puits:liste' %}" class="btn btn-sm" style="background:var(--sg-navy);color:#fff">
-        Choisir un puits pour ajouter un forage
-    </a>
-    {% endif %}
+    <div class="d-flex gap-2 align-items-center">
+        <a href="{% url 'puits:export_excel_forages' %}?{% for k,v in filtres.items %}{% if v %}{{ k }}={{ v }}&{% endif %}{% endfor %}"
+           class="btn btn-sm btn-outline-success" title="Exporter en Excel">
+            📥 Excel
+        </a>
+        <a href="{% url 'puits:export_csv_forages' %}?{% for k,v in filtres.items %}{% if v %}{{ k }}={{ v }}&{% endif %}{% endfor %}"
+           class="btn btn-sm btn-outline-secondary" title="Exporter en CSV">
+            📄 CSV
+        </a>
+        {% if perms.puits.add_forage %}
+        <a href="{% url 'puits:liste' %}" class="btn btn-sm" style="background:var(--sg-navy);color:#fff">
+            + Nouveau forage
+        </a>
+        {% endif %}
+    </div>
 </div>
 
 {# Filtres #}
 <form method="get" class="form-filtres mb-4">
+    <input type="hidden" name="tri" value="{{ filtres.tri }}">
+    <input type="hidden" name="ordre" value="{{ filtres.ordre }}">
     <div class="row g-2 align-items-end">
         <div class="col-md-2">
             <label class="form-label small text-muted mb-1">Puits</label>
@@ -44,6 +56,15 @@
             </select>
         </div>
         <div class="col-md-2">
+            <label class="form-label small text-muted mb-1">Contracteur</label>
+            <select name="contracteur" class="form-select form-select-sm">
+                <option value="">— Tous —</option>
+                {% for c in contracteurs %}
+                <option value="{{ c.pk }}" {% if filtres.contracteur == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.nom }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-1">
             <label class="form-label small text-muted mb-1">Rig</label>
             <select name="rig" class="form-select form-select-sm">
                 <option value="">— Tous —</option>
@@ -61,7 +82,7 @@
                 {% endfor %}
             </select>
         </div>
-        <div class="col-md-2">
+        <div class="col-md-1">
             <label class="form-label small text-muted mb-1">Résultat</label>
             <input type="text" name="resultat" value="{{ filtres.resultat }}" class="form-control form-control-sm"
                    placeholder="ex. gaz, sec…">
@@ -70,7 +91,20 @@
             <button type="submit" class="btn btn-primary btn-sm w-100">Filtrer</button>
         </div>
     </div>
-    {% if filtres.puits or filtres.bloc or filtres.operateur or filtres.rig or filtres.annee or filtres.resultat %}
+    {# Filtres date début (#11) — deuxième ligne pour ne pas surcharger la première #}
+    <div class="row g-2 align-items-end mt-1">
+        <div class="col-md-2">
+            <label class="form-label small text-muted mb-1">Début de forage ≥</label>
+            <input type="date" name="date_debut_min" value="{{ filtres.date_debut_min }}"
+                   class="form-control form-control-sm">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small text-muted mb-1">Début de forage ≤</label>
+            <input type="date" name="date_debut_max" value="{{ filtres.date_debut_max }}"
+                   class="form-control form-control-sm">
+        </div>
+    </div>
+    {% if filtres.puits or filtres.bloc or filtres.operateur or filtres.contracteur or filtres.rig or filtres.annee or filtres.resultat or filtres.date_debut_min or filtres.date_debut_max %}
     <div class="mt-2">
         <a href="{% url 'puits:liste_forages' %}" class="text-muted small">✕ Réinitialiser les filtres</a>
     </div>
@@ -78,21 +112,30 @@
 </form>
 
 {% if page_obj.object_list %}
+{# Macros pour les en-têtes de colonnes triables #}
+{% with tri=filtres.tri ordre=filtres.ordre %}
 <div class="table-responsive">
     <table class="table table-hover table-sm align-middle table-sigfor">
         <thead>
             <tr>
-                <th>Puits</th>
-                <th>Bloc</th>
-                <th>Opérateur</th>
-                <th>Rig</th>
-                <th class="text-center">Année</th>
-                <th>Début</th>
-                <th>Fin</th>
-                <th class="text-end">Durée (j)</th>
-                <th class="text-end">TD (m)</th>
-                <th>Résultat</th>
-                <th></th>
+                {% for col_id, col_label in colonnes_tri %}
+                <th>
+                    {% if col_id %}
+                    <a href="?{% for k,v in filtres.items %}{% if v and k != 'tri' and k != 'ordre' %}{{ k }}={{ v }}&{% endif %}{% endfor %}tri={{ col_id }}&ordre={% if tri == col_id and ordre == 'asc' %}desc{% else %}asc{% endif %}"
+                       class="text-decoration-none {% if tri == col_id %}fw-bold{% endif %}"
+                       style="color:rgba(255,255,255,.85)">
+                        {{ col_label }}
+                        {% if tri == col_id %}
+                            {% if ordre == 'asc' %}▲{% else %}▼{% endif %}
+                        {% else %}
+                            <span style="opacity:.4">⇅</span>
+                        {% endif %}
+                    </a>
+                    {% else %}
+                    {{ col_label }}
+                    {% endif %}
+                </th>
+                {% endfor %}
             </tr>
         </thead>
         <tbody>
@@ -109,6 +152,7 @@
                     {% else %}—{% endif %}
                 </td>
                 <td class="text-nowrap">{{ forage.operateur.nom|default:"—" }}</td>
+                <td class="text-nowrap">{{ forage.contracteur.nom|default:"—" }}</td>
                 <td class="text-nowrap">{{ forage.rig.nom|default:"—" }}</td>
                 <td class="text-center">{{ forage.annee|default:"—" }}</td>
                 <td class="text-nowrap">{{ forage.date_debut|date:"d/m/Y"|default:"—" }}</td>
@@ -131,6 +175,7 @@
         </tbody>
     </table>
 </div>
+{% endwith %}
 
 {# Pagination #}
 {% if page_obj.has_other_pages %}

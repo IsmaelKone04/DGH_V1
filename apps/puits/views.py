@@ -700,6 +700,7 @@ def _ligne_forage(f):
 
 def _construire_qs_forages(request):
     """Construit le queryset filtré des forages (partagé liste + exports)."""
+    from datetime import date as date_type
     qs = Forage.objects.select_related(
         "puits", "puits__bloc", "puits__operateur",
         "operateur", "rig", "contracteur",
@@ -712,6 +713,8 @@ def _construire_qs_forages(request):
     q_rig = request.GET.get("rig", "")
     q_annee = request.GET.get("annee", "").strip()
     q_resultat = request.GET.get("resultat", "").strip()
+    q_date_debut_min = request.GET.get("date_debut_min", "").strip()
+    q_date_debut_max = request.GET.get("date_debut_max", "").strip()
 
     if q_puits:
         qs = qs.filter(puits__nom__icontains=q_puits)
@@ -727,6 +730,22 @@ def _construire_qs_forages(request):
         qs = qs.filter(annee=q_annee)
     if q_resultat:
         qs = qs.filter(resultat__icontains=q_resultat)
+
+    # Filtre date début — on parse silencieusement les valeurs invalides (#11)
+    date_min_ok = None
+    date_max_ok = None
+    if q_date_debut_min:
+        try:
+            date_min_ok = date_type.fromisoformat(q_date_debut_min)
+            qs = qs.filter(date_debut__gte=date_min_ok)
+        except ValueError:
+            q_date_debut_min = ""
+    if q_date_debut_max:
+        try:
+            date_max_ok = date_type.fromisoformat(q_date_debut_max)
+            qs = qs.filter(date_debut__lte=date_max_ok)
+        except ValueError:
+            q_date_debut_max = ""
 
     tri = request.GET.get("tri", "annee")
     ordre = request.GET.get("ordre", "desc")
@@ -744,6 +763,8 @@ def _construire_qs_forages(request):
         "rig": q_rig,
         "annee": q_annee,
         "resultat": q_resultat,
+        "date_debut_min": q_date_debut_min,
+        "date_debut_max": q_date_debut_max,
         "tri": tri,
         "ordre": ordre,
     }
