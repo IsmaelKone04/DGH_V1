@@ -22,6 +22,7 @@ from django.conf import settings
 from django.contrib.auth.models import AbstractUser, Group
 from django.db import models
 from django.db.models import Q
+from django.utils import timezone
 
 
 class RoleUtilisateur(models.TextChoices):
@@ -98,6 +99,10 @@ class Utilisateur(AbstractUser):
         if groupe is not None:
             self.groups.add(groupe)
 
+    def necessite_2fa(self):
+        """Retourne True si le rôle impose la 2FA (Admin et Gestionnaire)."""
+        return self.role in (RoleUtilisateur.ADMIN, RoleUtilisateur.GESTIONNAIRE)
+
     def peut_voir_donnees_financieres(self):
         """Option du cahier des charges : si ``MASQUER_FINANCES_LECTEURS``
         est actif, les Lecteurs ne voient ni AFE, ni coûts réels, ni
@@ -105,3 +110,54 @@ class Utilisateur(AbstractUser):
         if self.role != RoleUtilisateur.LECTEUR:
             return True
         return not getattr(settings, "MASQUER_FINANCES_LECTEURS", True)
+
+
+class DisposifTOTP(models.Model):
+    """Dispositif TOTP (Time-based One-Time Password) lié à un utilisateur.
+
+    Un seul dispositif par utilisateur (relation OneToOne). Le secret est
+    généré au moment de la demande de configuration et n'est activé que
+    lorsque l'utilisateur a confirmé un code OTP valide.
+    """
+
+    utilisateur = models.OneToOneField(
+        Utilisateur,
+        on_delete=models.CASCADE,
+        related_name="dispositif_totp",
+        verbose_name="utilisateur",
+    )
+    secret = models.CharField(
+        "secret TOTP",
+        max_length=64,
+        help_text="Clé base32 partagée avec l'application authenticator.",
+    )
+    est_active = models.BooleanField(
+        "2FA active",
+        default=False,
+        help_text="True uniquement après confirmation du premier code OTP valide.",
+    )
+    date_activation = models.DateTimeField(
+        "date d'activation",
+        null=True,
+        blank=True,
+    )
+
+    class Meta:
+        verbose_name = "dispositif TOTP"
+        verbose_name_plural = "dispositifs TOTP"
+
+    def __str__(self):
+        etat = "active" if self.est_active else "non activée"
+        return f"TOTP {etat} — {self.utilisateur}"
+
+    def verifier_code(self, code):
+        """Vérifie un code OTP fourni par l'utilisateur (fenêtre ±1 intervalle)."""
+        import pyotp
+        totp = pyotp.TOTP(self.secret)
+        return totp.verify(code, valid_window=1)
+
+    def activer(self):
+        """Active le dispositif et enregistre la date d'activation."""
+        self.est_active = True
+        self.date_activation = timezone.now()
+        self.save(update_fields=["est_active", "date_activation"])

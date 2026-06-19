@@ -11,13 +11,15 @@ from django.contrib.auth.views import (
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 
+from django.contrib.auth.decorators import login_required
+
 from .decorators import permission_requise
 from .forms import (
     FormulaireCreerUtilisateur,
     FormulaireModifierUtilisateur,
     FormulaireReinitialiserMDP,
 )
-from .models import RoleUtilisateur, Utilisateur
+from .models import DisposifTOTP, RoleUtilisateur, Utilisateur
 
 # ---------------------------------------------------------------------------
 # Authentification (3.1.1.2)
@@ -142,6 +144,123 @@ def basculer_activation(request, pk):
     action = "activé" if utilisateur_cible.is_active else "désactivé"
     messages.success(request, f"Compte « {utilisateur_cible.username} » {action}.")
     return redirect("comptes:liste_utilisateurs")
+
+
+# ---------------------------------------------------------------------------
+# Authentification à deux facteurs TOTP (correction #24)
+# ---------------------------------------------------------------------------
+
+
+@login_required
+def setup_2fa(request):
+    """Configuration initiale de la 2FA (ou reconfiguration).
+
+    GET : génère un secret provisoire (stocké en session) et affiche le QR code.
+    POST : vérifie le code OTP saisi ; si valide, active le dispositif.
+    """
+    import base64
+    import io
+
+    import pyotp
+    import qrcode
+
+    if request.method == "POST":
+        code = request.POST.get("code_otp", "").strip()
+        secret_provisoire = request.session.get("_2fa_secret_provisoire")
+        if not secret_provisoire:
+            messages.error(request, "Session expirée. Veuillez recommencer la configuration.")
+            return redirect("comptes:setup_2fa")
+
+        totp = pyotp.TOTP(secret_provisoire)
+        if totp.verify(code, valid_window=1):
+            # Créer ou mettre à jour le dispositif
+            dispositif, _ = DisposifTOTP.objects.get_or_create(utilisateur=request.user)
+            dispositif.secret = secret_provisoire
+            dispositif.save(update_fields=["secret", "est_active", "date_activation"])
+            dispositif.activer()
+            # Marquer la session comme vérifiée
+            request.session["_2fa_verifie"] = True
+            request.session.pop("_2fa_secret_provisoire", None)
+            messages.success(request, "Authentification à deux facteurs activée avec succès.")
+            return redirect(request.GET.get("next", "/"))
+        else:
+            messages.error(request, "Code invalide. Vérifiez l'heure de votre appareil et réessayez.")
+
+    # GET (ou POST échoué) : générer / récupérer un secret provisoire
+    secret_provisoire = request.session.get("_2fa_secret_provisoire") or pyotp.random_base32()
+    request.session["_2fa_secret_provisoire"] = secret_provisoire
+
+    # Construire l'URI otpauth et le QR code
+    totp = pyotp.TOTP(secret_provisoire)
+    uri = totp.provisioning_uri(
+        name=request.user.email,
+        issuer_name="SIGFOR",
+    )
+    img = qrcode.make(uri)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    qr_b64 = base64.b64encode(buf.getvalue()).decode("utf-8")
+
+    return render(request, "comptes/2fa_setup.html", {
+        "qr_b64": qr_b64,
+        "secret_manuel": secret_provisoire,
+    })
+
+
+@login_required
+def verifier_2fa(request):
+    """Demande du code OTP après la connexion (dispositif déjà configuré).
+
+    GET : affiche le formulaire de saisie.
+    POST : vérifie le code ; si valide, marque la session comme vérifiée.
+    """
+    # Si l'utilisateur n'a pas de dispositif actif, renvoyer vers le setup
+    try:
+        dispositif = request.user.dispositif_totp
+        if not dispositif.est_active:
+            return redirect("comptes:setup_2fa")
+    except DisposifTOTP.DoesNotExist:
+        return redirect("comptes:setup_2fa")
+
+    if request.method == "POST":
+        code = request.POST.get("code_otp", "").strip()
+        if dispositif.verifier_code(code):
+            request.session["_2fa_verifie"] = True
+            return redirect(request.GET.get("next", "/"))
+        messages.error(request, "Code invalide. Réessayez.")
+
+    return render(request, "comptes/2fa_verifier.html", {
+        "next": request.GET.get("next", "/"),
+    })
+
+
+@login_required
+def desactiver_2fa(request):
+    """Désactive la 2FA de l'utilisateur connecté (confirmation par code OTP requise).
+
+    Réservé à l'utilisateur lui-même.
+    POST uniquement.
+    """
+    if request.method != "POST":
+        return redirect("/")
+
+    try:
+        dispositif = request.user.dispositif_totp
+    except DisposifTOTP.DoesNotExist:
+        messages.info(request, "Aucun dispositif 2FA à désactiver.")
+        return redirect("/")
+
+    code = request.POST.get("code_otp", "").strip()
+    if dispositif.verifier_code(code):
+        dispositif.est_active = False
+        dispositif.date_activation = None
+        dispositif.save(update_fields=["est_active", "date_activation"])
+        request.session.pop("_2fa_verifie", None)
+        messages.success(request, "Authentification à deux facteurs désactivée.")
+    else:
+        messages.error(request, "Code invalide. La 2FA n'a pas été désactivée.")
+
+    return redirect("/")
 
 
 @permission_requise(_PERM_ADMIN_COMPTES)

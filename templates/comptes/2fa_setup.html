@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block titre %}Configuration de la 2FA{% endblock %}
+
+{% block contenu %}
+<div class="row justify-content-center">
+<div class="col-md-7">
+
+<h2 class="mb-4">Configurer l'authentification à deux facteurs</h2>
+
+{% if messages %}
+{% for msg in messages %}
+<div class="alert alert-{{ msg.tags|default:'info' }}">{{ msg }}</div>
+{% endfor %}
+{% endif %}
+
+<div class="alert alert-info">
+    <strong>Étape 1</strong> — Scannez ce QR code avec votre application
+    d'authentification (Google Authenticator, Authy, etc.).<br>
+    <strong>Étape 2</strong> — Saisissez le code à 6 chiffres affiché pour confirmer la configuration.
+</div>
+
+<div class="text-center mb-4">
+    <img src="data:image/png;base64,{{ qr_b64 }}"
+         alt="QR code 2FA SIGFOR"
+         class="img-fluid border rounded p-2"
+         style="max-width:200px;">
+    <div class="mt-2 text-muted small">
+        Vous ne pouvez pas scanner ?<br>
+        Saisissez la clé manuellement :<br>
+        <code class="fs-6">{{ secret_manuel }}</code>
+    </div>
+</div>
+
+<form method="post">
+    {% csrf_token %}
+    <div class="mb-3">
+        <label for="code_otp" class="form-label fw-semibold">Code OTP</label>
+        <input type="text"
+               id="code_otp"
+               name="code_otp"
+               class="form-control form-control-lg text-center font-monospace"
+               maxlength="6"
+               pattern="\d{6}"
+               autocomplete="one-time-code"
+               inputmode="numeric"
+               placeholder="000000"
+               required
+               autofocus>
+        <div class="form-text">Code à 6 chiffres affiché par votre application.</div>
+    </div>
+    <button type="submit" class="btn btn-success w-100">Activer la 2FA</button>
+</form>
+
+</div>
+</div>
+{% endblock %}

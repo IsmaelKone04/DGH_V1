@@ -30,8 +30,15 @@ pyproj==3.7.2
 # Exports PDF
 WeasyPrint==65.1
 
+# Serveur WSGI de production
+gunicorn==23.0.0
+
 # Sécurité — verrouillage après tentatives échouées
 django-axes==7.0.1
+
+# Authentification à deux facteurs TOTP (Admin/Gestionnaire) — correction #24
+pyotp==2.9.0
+qrcode[pil]==8.0
 
 # Frontend (servi par Django)
 # Bootstrap 5 et HTMX : chargés via CDN dans les templates (pas de paquet Python)

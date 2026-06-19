@@ -13,6 +13,10 @@ urlpatterns = [
     path("deconnexion/", views.DeconnexionView.as_view(), name="deconnexion"),
     path("changer-mot-de-passe/", views.ChangerMotDePasseView.as_view(), name="changer_mdp"),
     path("changement-reussi/", views.ChangementReussiView.as_view(), name="changement_reussi"),
+    # Authentification à deux facteurs TOTP (#24)
+    path("2fa/setup/", views.setup_2fa, name="setup_2fa"),
+    path("2fa/verifier/", views.verifier_2fa, name="verifier_2fa"),
+    path("2fa/desactiver/", views.desactiver_2fa, name="desactiver_2fa"),
     # Gestion des comptes (Admin uniquement)
     path("admin/utilisateurs/", views.liste_utilisateurs, name="liste_utilisateurs"),
     path("admin/utilisateurs/creer/", views.creer_utilisateur, name="creer_utilisateur"),

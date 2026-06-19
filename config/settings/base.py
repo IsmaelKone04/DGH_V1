@@ -61,6 +61,8 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     # HistoryRequestMiddleware : enregistre l'utilisateur et l'IP dans chaque entrée d'audit
     "simple_history.middleware.HistoryRequestMiddleware",
+    # Middleware 2FA : bloque Admin/Gestionnaire jusqu'à vérification TOTP (#24)
+    "apps.comptes.middleware.Middleware2FA",
 ]
 
 ROOT_URLCONF = "config.urls"

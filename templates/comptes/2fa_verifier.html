@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block titre %}Vérification en deux étapes{% endblock %}
+
+{% block contenu %}
+<div class="row justify-content-center">
+<div class="col-md-5">
+
+<h2 class="mb-4">Vérification en deux étapes</h2>
+
+{% if messages %}
+{% for msg in messages %}
+<div class="alert alert-{{ msg.tags|default:'info' }}">{{ msg }}</div>
+{% endfor %}
+{% endif %}
+
+<p class="text-muted">
+    Saisissez le code à 6 chiffres généré par votre application d'authentification.
+</p>
+
+<form method="post" action="{% url 'comptes:verifier_2fa' %}?next={{ next }}">
+    {% csrf_token %}
+    <div class="mb-3">
+        <label for="code_otp" class="form-label fw-semibold">Code OTP</label>
+        <input type="text"
+               id="code_otp"
+               name="code_otp"
+               class="form-control form-control-lg text-center font-monospace"
+               maxlength="6"
+               pattern="\d{6}"
+               autocomplete="one-time-code"
+               inputmode="numeric"
+               placeholder="000000"
+               required
+               autofocus>
+    </div>
+    <button type="submit" class="btn btn-primary w-100">Vérifier</button>
+</form>
+
+<hr class="my-4">
+<p class="text-center text-muted small">
+    <a href="{% url 'comptes:deconnexion' %}">Se déconnecter</a>
+</p>
+
+</div>
+</div>
+{% endblock %}
