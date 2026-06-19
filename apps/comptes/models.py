@@ -118,6 +118,7 @@ class EvenementConnexion(models.TextChoices):
     CONNEXION = "CONNEXION", "Connexion réussie"
     ECHEC = "ECHEC", "Échec de connexion"
     DECONNEXION = "DECONNEXION", "Déconnexion"
+    VERROUILLAGE = "VERROUILLAGE", "Compte verrouillé"
 
 
 class JournalConnexion(models.Model):

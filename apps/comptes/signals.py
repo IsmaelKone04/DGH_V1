@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
-"""Signaux de connexion/déconnexion — alimentent le JournalConnexion (#25)."""
+"""Signaux de connexion/déconnexion — alimentent le JournalConnexion (#25 / #27)."""
 
+from axes.signals import user_locked_out
 from django.contrib.auth.signals import user_logged_in, user_logged_out, user_login_failed
 from django.dispatch import receiver
 
@@ -64,3 +65,62 @@ def enregistrer_deconnexion(sender, request, user, **kwargs):
         action=EvenementConnexion.DECONNEXION,
         user_agent=_user_agent(request),
     )
+
+
+@receiver(user_locked_out)
+def notifier_verrouillage(sender, request, username, **kwargs):
+    """Enregistre un verrouillage de compte et notifie les admins actifs par e-mail."""
+    from django.core.mail import send_mail
+    from django.utils import timezone
+
+    from apps.comptes.models import RoleUtilisateur, Utilisateur
+
+    ip = _adresse_ip(request) if request else None
+    nom = username or ""
+
+    # Retrouver le compte verrouillé (peut ne pas exister si login inconnu)
+    utilisateur = Utilisateur.objects.filter(username=nom).first()
+
+    JournalConnexion.objects.create(
+        utilisateur=utilisateur,
+        nom_utilisateur=nom,
+        adresse_ip=ip,
+        action=EvenementConnexion.VERROUILLAGE,
+        user_agent=_user_agent(request) if request else "",
+    )
+
+    # Envoi d'e-mail à tous les administrateurs actifs
+    admins_actifs = Utilisateur.objects.filter(
+        role=RoleUtilisateur.ADMIN,
+        is_active=True,
+        email__isnull=False,
+    ).exclude(email="").values_list("email", flat=True)
+
+    destinataires = list(admins_actifs)
+    if not destinataires:
+        return
+
+    horodatage = timezone.now().strftime("%d/%m/%Y à %H:%M:%S")
+    sujet = f"[SIGFOR] Compte verrouillé : {nom}"
+    corps = (
+        f"SIGFOR — Alerte de sécurité\n\n"
+        f"Le compte « {nom} » a été verrouillé automatiquement après plusieurs "
+        f"échecs de connexion consécutifs.\n\n"
+        f"Adresse IP : {ip or 'inconnue'}\n"
+        f"Date et heure : {horodatage}\n\n"
+        f"Vous pouvez consulter le journal de connexions depuis l'interface "
+        f"d'administration SIGFOR.\n"
+        f"Pour débloquer le compte, connectez-vous à SIGFOR > Administration > "
+        f"Comptes et utilisez l'option de déverrouillage.\n"
+    )
+
+    try:
+        send_mail(
+            sujet,
+            corps,
+            None,  # utilise DEFAULT_FROM_EMAIL
+            destinataires,
+            fail_silently=True,
+        )
+    except Exception:
+        pass  # l'alerte e-mail est non bloquante
