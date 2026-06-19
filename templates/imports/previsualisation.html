@@ -83,6 +83,46 @@
 </div>
 {% endif %}
 
+{# Liste des nouveaux puits à créer (#20) #}
+{% if entree.rapport_json.nouveaux_puits_details %}
+<div class="mb-4">
+    <h5>
+        Nouveaux puits à créer — {{ entree.nb_puits_nouveaux }}
+        {% if entree.nb_puits_nouveaux > 100 %}
+        <span class="text-muted small">(100 premiers affichés)</span>
+        {% endif %}
+    </h5>
+    <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+        <table class="table table-sm table-hover table-bordered">
+            <thead class="table-success sticky-top">
+                <tr>
+                    <th>Nom</th>
+                    <th>Bloc</th>
+                    <th>Statut</th>
+                    <th>Type</th>
+                    <th>Environnement</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in entree.rapport_json.nouveaux_puits_details %}
+                <tr>
+                    <td class="fw-semibold small">{{ p.nom|default:"—" }}</td>
+                    <td class="small">{{ p.bloc|default:"—" }}</td>
+                    <td class="small">{{ p.statut|default:"—" }}</td>
+                    <td class="small">{{ p.type|default:"—" }}</td>
+                    <td class="small">{{ p.environnement|default:"—" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% elif entree.nb_puits_nouveaux > 0 %}
+<div class="alert alert-success mb-4">
+    <strong>{{ entree.nb_puits_nouveaux }}</strong> nouveau(x) puits sera/seront créé(s).
+</div>
+{% endif %}
+
 {# Diffs champ par champ pour les puits mis à jour #}
 {% if entree.rapport_json.mises_a_jour_details %}
 <div class="mb-4">

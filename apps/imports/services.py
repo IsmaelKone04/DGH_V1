@@ -61,12 +61,14 @@ def executer_dry_run(chemin_xlsx):
     resultat = ResultatChargement()
     nb_quarantaine_avant = len(transformation.quarantaine)
     diffs_mises_a_jour = []
+    nouveaux_puits_details = []
 
     try:
         with transaction.atomic():
             referentiels = _charger_referentiels(transformation, resultat.referentiels)
 
             # Capturer les diffs avant/après pour les puits existants
+            # et la liste des nouveaux puits (#20)
             existants = {
                 cle_rapprochement(p.nom): p
                 for p in Puits.objects.select_related("bloc", "operateur", "formation_td")
@@ -75,6 +77,14 @@ def executer_dry_run(chemin_xlsx):
             for entite in transformation.puits:
                 instance = existants.get(entite["cle"])
                 if instance is None:
+                    # Nouveau puits — capturer les informations pour la prévisualisation
+                    nouveaux_puits_details.append({
+                        "nom": entite["nom"],
+                        "bloc": entite.get("bloc") or "",
+                        "statut": entite.get("statut") or "",
+                        "type": entite.get("type") or "",
+                        "environnement": entite.get("environnement") or "",
+                    })
                     continue
                 champs = _champs_puits(entite, referentiels, transformation.quarantaine)
                 modifies = []
@@ -105,6 +115,7 @@ def executer_dry_run(chemin_xlsx):
     rapport = _rapport_depuis_resultat(resultat, transformation)
     # Limiter à 100 puits pour l'affichage (les autres sont comptés)
     rapport["mises_a_jour_details"] = diffs_mises_a_jour[:100]
+    rapport["nouveaux_puits_details"] = nouveaux_puits_details[:100]
     return rapport
 
 
