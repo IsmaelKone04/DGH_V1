@@ -1057,6 +1057,58 @@ def exporter_csv_forages(request):
 
 
 @login_required
+def exporter_pdf_forages(request):
+    """Export PDF de la liste filtrée des forages via WeasyPrint (#15)."""
+    if not request.user.has_perm("puits.view_forage"):
+        raise PermissionDenied
+
+    from weasyprint import HTML as WeasyHTML
+
+    qs, filtres = _construire_qs_forages(request)
+    peut_voir_finances = request.user.has_perm("puits.change_puits")
+
+    if peut_voir_finances:
+        en_tetes = _EN_TETES_EXPORT_FORAGES
+    else:
+        en_tetes = _EN_TETES_EXPORT_FORAGES[:-2]
+
+    lignes = []
+    for f in qs:
+        valeurs = _ligne_forage(f)
+        if not peut_voir_finances:
+            valeurs = valeurs[:-2]
+        lignes.append(valeurs)
+
+    filtres_actifs = {
+        k: v for k, v in filtres.items()
+        if v and k not in ("tri", "ordre", "cols")
+    }
+
+    contexte = {
+        "en_tetes": en_tetes,
+        "lignes": lignes,
+        "total": len(lignes),
+        "filtres_actifs": filtres_actifs,
+        "date_generation": timezone.now().strftime("%d/%m/%Y %H:%M"),
+        "utilisateur": str(request.user),
+    }
+
+    html_str = render_to_string(
+        "puits/forage_liste_pdf.html", contexte, request=request
+    )
+    pdf_bytes = WeasyHTML(
+        string=html_str, base_url=request.build_absolute_uri("/")
+    ).write_pdf()
+
+    date_export = timezone.now().strftime("%Y%m%d_%H%M")
+    nom_fichier = f"sigfor_forages_{date_export}.pdf"
+
+    reponse = HttpResponse(pdf_bytes, content_type="application/pdf")
+    reponse["Content-Disposition"] = f'attachment; filename="{nom_fichier}"'
+    return reponse
+
+
+@login_required
 def forage_detail(request, puits_pk, pk):
     """Fiche de consultation d'un forage avec ses horizons."""
     if not request.user.has_perm("puits.view_forage"):
