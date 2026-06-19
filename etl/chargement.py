@@ -215,16 +215,25 @@ def _upsert_puits(transformation, referentiels, resultat, change_reason=None):
     return instances
 
 
-def _charger_forages(transformation, referentiels, puits_par_cle, resultat):
+def _charger_forages(transformation, referentiels, puits_par_cle, resultat, change_reason=None):
     """Remplacement des forages des puits du fichier, puis création des
     forages et horizons depuis la source (idempotent pour un même
-    fichier — pas de clé naturelle stable dans « Doc forage »)."""
+    fichier — pas de clé naturelle stable dans « Doc forage »).
+
+    ``change_reason`` est propagé aux enregistrements d'historique de chaque
+    forage supprimé et créé, ce qui permet le rollback (#23).
+    """
     cles_concernees = {f["cle_puits"] for f in transformation.forages}
     puits_concernes = [
         puits_par_cle[cle] for cle in cles_concernees if cle in puits_par_cle
     ]
-    nb_supprimes, _ = Forage.objects.filter(puits__in=puits_concernes).delete()
-    resultat.forages_supprimes = nb_supprimes
+    # Suppression individuelle (et non en masse) pour que simple_history
+    # enregistre chaque suppression avec le change_reason → rollback #23.
+    for forage in Forage.objects.filter(puits__in=puits_concernes):
+        if change_reason:
+            forage._change_reason = change_reason
+        forage.delete()
+        resultat.forages_supprimes += 1
 
     for entite in transformation.forages:
         observations = entite["observations"] or ""
@@ -257,7 +266,7 @@ def _charger_forages(transformation, referentiels, puits_par_cle, resultat):
         else:
             td_m = contraint(entite.get("prof_m"), 2, "td_m", True)
 
-        forage = Forage.objects.create(
+        forage = Forage(
             puits=puits_par_cle[entite["cle_puits"]],
             operateur=referentiels["operateurs"].get(entite["operateur"]),
             rig=referentiels["rigs"].get(entite.get("rig")),
@@ -282,6 +291,9 @@ def _charger_forages(transformation, referentiels, puits_par_cle, resultat):
                 "colonnes": entite["valeur_source"],
             },
         )
+        if change_reason:
+            forage._change_reason = change_reason
+        forage.save()
         resultat.forages_crees += 1
         horizons = [
             ForageHorizon(
@@ -313,7 +325,7 @@ def charger(transformation, change_reason=None):
         puits_par_cle = _upsert_puits(
             transformation, referentiels, resultat, change_reason=change_reason
         )
-        _charger_forages(transformation, referentiels, puits_par_cle, resultat)
+        _charger_forages(transformation, referentiels, puits_par_cle, resultat, change_reason=change_reason)
     resultat.quarantaine_chargement = (
         len(transformation.quarantaine) - nb_quarantaine_avant
     )

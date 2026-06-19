@@ -14,6 +14,12 @@
     <br><small>Feuilles importées : <strong>{{ entree.rapport_json.feuilles_importees|join:", " }}</strong></small>
     {% endif %}
 </div>
+{% elif entree.statut == "ANNULE" %}
+<div class="alert alert-warning">
+    <strong>Import annulé (rollback)</strong> — le {{ entree.date_annulation|date:"d/m/Y à H:i" }}
+    par {{ entree.utilisateur_annulation|default:"—" }}.
+    <br><small>{{ entree.nb_puits_annules }} puits annulé(s), {{ entree.nb_forages_annules }} forage(s) supprimé(s).</small>
+</div>
 {% elif entree.statut == "DRY_RUN" %}
 <div class="alert alert-info"><strong>Simulation non confirmée.</strong></div>
 {% elif entree.statut == "ERREUR" %}
@@ -56,6 +62,16 @@
         </div></div>
     </div>
 </div>
+
+{# Bouton rollback (uniquement pour un import confirmé) #}
+{% if entree.statut == "CONFIRME" %}
+<div class="mb-3">
+    <a href="{% url 'imports:rollback' pk=entree.pk %}"
+       class="btn btn-outline-danger btn-sm">
+        ↩ Annuler cet import (rollback)
+    </a>
+</div>
+{% endif %}
 
 {# Boutons de téléchargement #}
 {% if entree.rapport_json %}

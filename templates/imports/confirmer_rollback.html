@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block titre %}Confirmer le rollback{% endblock %}
+
+{% block contenu %}
+<div class="row justify-content-center">
+<div class="col-md-8">
+
+<h2 class="mb-4">Annuler l'import — confirmation requise</h2>
+
+<div class="alert alert-danger">
+    <strong>⚠ Opération irréversible</strong><br>
+    Vous êtes sur le point d'annuler l'import <strong>{{ entree.nom_fichier }}</strong>
+    effectué le {{ entree.date_import|date:"d/m/Y à H:i" }}.
+    <ul class="mt-2 mb-0">
+        <li>Les <strong>{{ entree.nb_puits_nouveaux }}</strong> puits créés par cet import seront <strong>supprimés</strong>.</li>
+        <li>Les <strong>{{ entree.nb_puits_mis_a_jour }}</strong> puits mis à jour seront <strong>restaurés</strong> à leur état précédent.</li>
+        <li>Les forages associés seront également supprimés ou restaurés.</li>
+    </ul>
+    <p class="mt-2 mb-0"><em>Cette action ne peut pas être annulée. Assurez-vous d'avoir exporté les données si nécessaire.</em></p>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">Résumé de l'import à annuler</div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-4">Fichier</dt>
+            <dd class="col-sm-8">{{ entree.nom_fichier }}</dd>
+            <dt class="col-sm-4">Date d'import</dt>
+            <dd class="col-sm-8">{{ entree.date_import|date:"d/m/Y à H:i" }}</dd>
+            <dt class="col-sm-4">Importé par</dt>
+            <dd class="col-sm-8">{{ entree.utilisateur|default:"—" }}</dd>
+            <dt class="col-sm-4">Puits nouveaux</dt>
+            <dd class="col-sm-8">{{ entree.nb_puits_nouveaux }}</dd>
+            <dt class="col-sm-4">Puits mis à jour</dt>
+            <dd class="col-sm-8">{{ entree.nb_puits_mis_a_jour }}</dd>
+        </dl>
+    </div>
+</div>
+
+<form method="post">
+    {% csrf_token %}
+    <div class="d-flex gap-3">
+        <button type="submit" class="btn btn-danger">
+            Confirmer le rollback
+        </button>
+        <a href="{% url 'imports:resultat' pk=entree.pk %}" class="btn btn-outline-secondary">
+            Annuler — retour au résultat
+        </a>
+    </div>
+</form>
+
+</div>
+</div>
+{% endblock %}

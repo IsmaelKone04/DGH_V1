@@ -145,5 +145,112 @@ def executer_import_confirme(chemin_xlsx, utilisateur=None, historique_id=None, 
     return rapport
 
 
+def rollback_import(entree):
+    """Annule un import confirmé en restaurant l'état pré-import des puits affectés.
+
+    Stratégie (par type de changement tracé dans HistoricalPuits) :
+    - history_type='+' (puits créé) : suppression du puits (forages cascade)
+    - history_type='~' (puits mis à jour) : restauration à partir de l'enregistrement
+      historique précédant l'import
+
+    Les forages sont traités via leur historique (history_change_reason) si disponible
+    (imports postérieurs au correctif #23) ; sinon les forages actuels des puits
+    mis à jour sont supprimés (rollback partiel, impossibilité de restaurer les
+    forages supprimés par la migration via bulk-delete sans traçabilité).
+
+    Retourne un dictionnaire de compteurs.
+    Toute erreur lève une exception et la transaction est annulée.
+    """
+    from apps.puits.models import Forage, Puits
+
+    nom = entree.nom_fichier
+    motif = f"Import: {nom} (id={entree.pk})"[:100]
+    raison_rollback = f"Rollback import #{entree.pk}"[:100]
+
+    # Enregistrements d'historique liés à cet import
+    puits_histories = list(Puits.history.filter(history_change_reason=motif))
+
+    nb_puits_supprimes = 0
+    nb_puits_restaures = 0
+    nb_forages = 0
+
+    with transaction.atomic():
+        for h in puits_histories:
+            if h.history_type == "+":
+                # Puits créé par cet import → suppression (forages et horizons cascadent)
+                try:
+                    puits_obj = Puits.objects.get(pk=h.id)
+                    nb_forages += puits_obj.forages.count()
+                    puits_obj._change_reason = raison_rollback
+                    puits_obj.delete()
+                    nb_puits_supprimes += 1
+                except Puits.DoesNotExist:
+                    pass  # déjà supprimé
+
+            elif h.history_type == "~":
+                # Puits mis à jour → restauration à l'état pré-import
+                try:
+                    puits_obj = Puits.objects.get(pk=h.id)
+                except Puits.DoesNotExist:
+                    continue
+
+                prev = (
+                    Puits.history.filter(
+                        id=h.id,
+                        history_date__lt=h.history_date,
+                    )
+                    .order_by("-history_date")
+                    .first()
+                )
+                if prev:
+                    restored = prev.instance
+                    restored._change_reason = raison_rollback
+                    restored.save()
+                    nb_puits_restaures += 1
+
+                # --- Forages ---
+                # Cas 1 : forages créés par cet import sont identifiés dans l'historique
+                forages_crees_ids = list(
+                    Forage.history.filter(
+                        history_change_reason=motif,
+                        history_type="+",
+                        puits_id=h.id,
+                    ).values_list("id", flat=True)
+                )
+                if forages_crees_ids:
+                    # Supprimer les forages de l'import
+                    qs_suppr = Forage.objects.filter(pk__in=forages_crees_ids)
+                    nb_forages += qs_suppr.count()
+                    for f in qs_suppr:
+                        f._change_reason = raison_rollback
+                        f.delete()
+                    # Restaurer les forages supprimés par l'import (cas des imports
+                    # postérieurs au correctif #23 où le delete est individuel + tracé)
+                    forages_supprimes_hist = Forage.history.filter(
+                        history_change_reason=motif,
+                        history_type="-",
+                        puits_id=h.id,
+                    )
+                    for fh in forages_supprimes_hist:
+                        forage_restaure = fh.instance
+                        forage_restaure._change_reason = raison_rollback
+                        forage_restaure.save()
+                        nb_forages += 1
+                else:
+                    # Cas 2 (imports pré-correctif) : aucune trace dans l'historique
+                    # → on supprime les forages actuels du puits (rollback partiel)
+                    nb_f = puits_obj.forages.count()
+                    for f in puits_obj.forages.all():
+                        f._change_reason = raison_rollback
+                        f.delete()
+                    nb_forages += nb_f
+
+    return {
+        "nb_puits_supprimes": nb_puits_supprimes,
+        "nb_puits_restaures": nb_puits_restaures,
+        "nb_forages": nb_forages,
+    }
+
+
 class _DryRunInterrupt(Exception):
     """Exception interne pour annuler la transaction du dry-run."""

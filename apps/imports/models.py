@@ -11,6 +11,7 @@ class StatutImport(models.TextChoices):
     DRY_RUN = "DRY_RUN", "Simulation effectuée"
     CONFIRME = "CONFIRME", "Import confirmé"
     ERREUR = "ERREUR", "Erreur"
+    ANNULE = "ANNULE", "Import annulé (rollback)"
 
 
 class HistoriqueImport(models.Model):
@@ -38,6 +39,25 @@ class HistoriqueImport(models.Model):
     nb_quarantaine = models.PositiveIntegerField(default=0, verbose_name="En quarantaine")
     rapport_json = models.JSONField(null=True, blank=True, verbose_name="Rapport détaillé")
     message_erreur = models.TextField(blank=True, verbose_name="Message d'erreur")
+
+    # --- Rollback (#23) ---
+    date_annulation = models.DateTimeField(
+        null=True, blank=True, verbose_name="Date d'annulation"
+    )
+    utilisateur_annulation = models.ForeignKey(
+        Utilisateur,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="imports_annules",
+        verbose_name="Annulé par",
+    )
+    nb_puits_annules = models.PositiveIntegerField(
+        default=0, verbose_name="Puits annulés"
+    )
+    nb_forages_annules = models.PositiveIntegerField(
+        default=0, verbose_name="Forages annulés"
+    )
 
     class Meta:
         verbose_name = "Historique d'import"

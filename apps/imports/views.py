@@ -13,7 +13,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from .forms import FormulaireImport
 from .models import HistoriqueImport, StatutImport
 from .notifications import notifier_import_termine
-from .services import executer_dry_run, executer_import_confirme
+from .services import executer_dry_run, executer_import_confirme, rollback_import
 
 
 def _verifier_admin(request):
@@ -231,6 +231,36 @@ def telecharger_quarantaine(request, pk):
     )
     response["Content-Disposition"] = f'attachment; filename="{nom}"'
     return response
+
+
+@login_required
+def confirmer_rollback(request, pk):
+    """GET : page de confirmation du rollback. POST : exécute le rollback transactionnel."""
+    _verifier_admin(request)
+    entree = get_object_or_404(HistoriqueImport, pk=pk)
+    if entree.statut != StatutImport.CONFIRME:
+        return redirect("imports:resultat", pk=pk)
+
+    if request.method != "POST":
+        return render(request, "imports/confirmer_rollback.html", {"entree": entree})
+
+    try:
+        from django.utils import timezone
+        compteurs = rollback_import(entree)
+        entree.statut = StatutImport.ANNULE
+        entree.date_annulation = timezone.now()
+        entree.utilisateur_annulation = request.user
+        entree.nb_puits_annules = compteurs["nb_puits_supprimes"] + compteurs["nb_puits_restaures"]
+        entree.nb_forages_annules = compteurs["nb_forages"]
+        entree.save()
+    except Exception as exc:
+        return render(
+            request,
+            "imports/erreur.html",
+            {"entree": entree, "erreur": f"Rollback échoué : {exc}"},
+        )
+
+    return redirect("imports:resultat", pk=pk)
 
 
 @login_required
