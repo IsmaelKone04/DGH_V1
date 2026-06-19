@@ -16,4 +16,5 @@ urlpatterns = [
     path("<int:pk>/annuler/", views.annuler, name="annuler"),
     path("<int:pk>/telecharger/rapport/", views.telecharger_rapport, name="telecharger_rapport"),
     path("<int:pk>/telecharger/quarantaine/", views.telecharger_quarantaine, name="telecharger_quarantaine"),
+    path("<int:pk>/quarantaine/", views.quarantaine_import, name="quarantaine"),
 ]

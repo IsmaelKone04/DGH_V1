@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block titre %}Quarantaine — {{ entree.nom_fichier }}{% endblock %}
+
+{% block contenu %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2>Rapport de quarantaine</h2>
+        <p class="text-muted mb-0 small">
+            Import : <strong>{{ entree.nom_fichier }}</strong> —
+            {{ entree.date_import|date:"d/m/Y à H:i" }}
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        {% if entree.nb_quarantaine %}
+        <a href="{% url 'imports:telecharger_quarantaine' pk=entree.pk %}"
+           class="btn btn-outline-warning btn-sm">
+            ↓ Exporter Excel
+        </a>
+        {% endif %}
+        <a href="{% url 'imports:resultat' pk=entree.pk %}"
+           class="btn btn-outline-secondary btn-sm">← Retour au résultat</a>
+    </div>
+</div>
+
+{# Statistiques globales #}
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card text-center {% if nb_total %}border-warning{% endif %}">
+            <div class="card-body py-2">
+                <div class="display-6 {% if nb_total %}text-warning{% endif %}">{{ nb_total }}</div>
+                <div class="text-muted small">Total en quarantaine</div>
+            </div>
+        </div>
+    </div>
+    {% if stats_regle %}
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-header py-1 small fw-bold">Par règle ETL</div>
+            <div class="card-body py-2">
+                {% for regle, nb in stats_regle.items %}
+                <div class="d-flex justify-content-between small">
+                    <code>{{ regle }}</code>
+                    <span class="badge bg-warning text-dark">{{ nb }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    {% if stats_feuille %}
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-header py-1 small fw-bold">Par feuille Excel</div>
+            <div class="card-body py-2">
+                {% for feuille, nb in stats_feuille.items %}
+                <div class="d-flex justify-content-between small">
+                    <span>{{ feuille }}</span>
+                    <span class="badge bg-secondary">{{ nb }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+{% if nb_total == 0 %}
+<div class="alert alert-success">Aucune ligne en quarantaine pour cet import.</div>
+{% else %}
+
+{# Filtres #}
+<form method="get" class="card card-body mb-3 p-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Feuille</label>
+            <select name="feuille" class="form-select form-select-sm">
+                <option value="">Toutes les feuilles</option>
+                {% for f in feuilles_dispo %}
+                <option value="{{ f }}" {% if f == filtre_feuille %}selected{% endif %}>{{ f }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Règle ETL</label>
+            <select name="regle" class="form-select form-select-sm">
+                <option value="">Toutes les règles</option>
+                {% for r in regles_dispo %}
+                <option value="{{ r }}" {% if r == filtre_regle %}selected{% endif %}>{{ r }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small mb-1">Recherche (motif / valeur)</label>
+            <input type="text" name="q" value="{{ filtre_q }}"
+                   class="form-control form-control-sm"
+                   placeholder="Texte libre…">
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+            <button type="submit" class="btn btn-primary btn-sm w-50">Filtrer</button>
+            <a href="{% url 'imports:quarantaine' pk=entree.pk %}"
+               class="btn btn-outline-secondary btn-sm w-50">Réinit.</a>
+        </div>
+    </div>
+</form>
+
+{# Nombre d'entrées affichées #}
+<p class="text-muted small mb-2">
+    {{ nb_affiches }} ligne{% if nb_affiches > 1 %}s{% endif %} affichée{% if nb_affiches > 1 %}s{% endif %}
+    {% if nb_affiches != nb_total %}sur {{ nb_total }} au total{% endif %}
+    {% if nb_total >= 200 %}
+    <span class="text-warning">(affichage limité aux 200 premières entrées enregistrées)</span>
+    {% endif %}
+</p>
+
+<div class="table-responsive">
+    <table class="table table-sm table-hover table-bordered">
+        <thead class="table-warning">
+            <tr>
+                <th>Feuille</th>
+                <th class="text-center">Ligne</th>
+                <th>Règle</th>
+                <th>Motif</th>
+                <th>Valeur source</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for q in lignes %}
+            <tr>
+                <td class="small">{{ q.feuille|default:"—" }}</td>
+                <td class="text-center small">{{ q.ligne|default:"—" }}</td>
+                <td><code class="small">{{ q.regle|default:"—" }}</code></td>
+                <td class="small">{{ q.motif|default:"—" }}</td>
+                <td class="font-monospace small text-muted">{{ q.valeur|default:""|truncatechars:120 }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center text-muted">Aucune ligne ne correspond aux filtres.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+{% endblock %}

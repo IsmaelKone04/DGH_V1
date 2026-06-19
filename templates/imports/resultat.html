@@ -62,6 +62,10 @@
         ↓ Télécharger le rapport Excel
     </a>
     {% if entree.nb_quarantaine %}
+    <a href="{% url 'imports:quarantaine' pk=entree.pk %}"
+       class="btn btn-warning btn-sm">
+        🔍 Consulter la quarantaine ({{ entree.nb_quarantaine }})
+    </a>
     <a href="{% url 'imports:telecharger_quarantaine' pk=entree.pk %}"
        class="btn btn-outline-warning btn-sm">
         ↓ Télécharger la quarantaine Excel

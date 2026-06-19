@@ -233,3 +233,60 @@ def annuler(request, pk):
             os.remove(chemin_tmp)
         entree.delete()
     return redirect("imports:index")
+
+
+@login_required
+def quarantaine_import(request, pk):
+    """Page de consultation dédiée à la quarantaine d'un import (#19).
+
+    Accessible aux Admin uniquement. Propose des filtres par feuille, règle
+    et recherche textuelle sur le motif et la valeur source.
+    """
+    _verifier_admin(request)
+    entree = get_object_or_404(HistoriqueImport, pk=pk)
+
+    toutes = (entree.rapport_json or {}).get("quarantaine_details", [])
+
+    # Valeurs distinctes pour les listes déroulantes de filtres
+    feuilles_dispo = sorted({e["feuille"] for e in toutes if e.get("feuille")})
+    regles_dispo = sorted({e["regle"] for e in toutes if e.get("regle")})
+
+    # Filtres GET
+    filtre_feuille = request.GET.get("feuille", "").strip()
+    filtre_regle = request.GET.get("regle", "").strip()
+    filtre_q = request.GET.get("q", "").strip().lower()
+
+    lignes = toutes
+    if filtre_feuille:
+        lignes = [e for e in lignes if e.get("feuille") == filtre_feuille]
+    if filtre_regle:
+        lignes = [e for e in lignes if e.get("regle") == filtre_regle]
+    if filtre_q:
+        lignes = [
+            e for e in lignes
+            if filtre_q in (e.get("motif") or "").lower()
+            or filtre_q in (e.get("valeur") or "").lower()
+        ]
+
+    # Statistiques par règle et par feuille (sur toutes les entrées, pas filtrées)
+    stats_regle: dict = {}
+    stats_feuille: dict = {}
+    for e in toutes:
+        r = e.get("regle") or "—"
+        f = e.get("feuille") or "—"
+        stats_regle[r] = stats_regle.get(r, 0) + 1
+        stats_feuille[f] = stats_feuille.get(f, 0) + 1
+
+    return render(request, "imports/quarantaine.html", {
+        "entree": entree,
+        "lignes": lignes,
+        "nb_total": len(toutes),
+        "nb_affiches": len(lignes),
+        "feuilles_dispo": feuilles_dispo,
+        "regles_dispo": regles_dispo,
+        "filtre_feuille": filtre_feuille,
+        "filtre_regle": filtre_regle,
+        "filtre_q": filtre_q,
+        "stats_regle": stats_regle,
+        "stats_feuille": stats_feuille,
+    })
