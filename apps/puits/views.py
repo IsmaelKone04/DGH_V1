@@ -1285,6 +1285,63 @@ def rapport_statistiques(request):
 
 
 @login_required
+def exporter_pdf_statistiques(request):
+    """Export PDF du rapport statistique des puits actifs via WeasyPrint (#16)."""
+    if not request.user.has_perm("puits.view_puits"):
+        raise PermissionDenied
+
+    from weasyprint import HTML as WeasyHTML
+
+    base = Puits.objects.filter(est_supprime=False)
+    total = base.count()
+
+    statuts_map = dict(StatutPuits.choices)
+    types_map = dict(TypePuits.choices)
+
+    par_statut = [
+        {"key": r["statut"] or "", "label": statuts_map.get(r["statut"], r["statut"] or "—"), "total": r["total"]}
+        for r in base.values("statut").annotate(total=Count("id")).order_by("-total")
+    ]
+    par_type = [
+        {"key": r["type_puits"] or "", "label": types_map.get(r["type_puits"], r["type_puits"] or "—"), "total": r["total"]}
+        for r in base.values("type_puits").annotate(total=Count("id")).order_by("-total")
+    ]
+    par_bloc = [
+        {"label": r["bloc__code"] or "Sans bloc", "total": r["total"]}
+        for r in base.values("bloc__code").annotate(total=Count("id")).order_by("-total")
+    ]
+    par_operateur = [
+        {"label": r["operateur__nom"] or "Non renseigné", "total": r["total"]}
+        for r in base.values("operateur__nom").annotate(total=Count("id")).order_by("-total")
+    ]
+    decennies: dict = defaultdict(int)
+    for d in base.exclude(date_fin_forage=None).values_list("date_fin_forage", flat=True):
+        decennies[(d.year // 10) * 10] += 1
+    par_decennie = [{"label": f"{dec}s", "total": n} for dec, n in sorted(decennies.items())]
+    sans_date = base.filter(date_fin_forage=None).count()
+    if sans_date:
+        par_decennie.append({"label": "Date inconnue", "total": sans_date})
+
+    contexte = {
+        "total": total,
+        "par_statut": par_statut,
+        "par_type": par_type,
+        "par_bloc": par_bloc,
+        "par_operateur": par_operateur,
+        "par_decennie": par_decennie,
+        "date_generation": timezone.now().strftime("%d/%m/%Y %H:%M"),
+        "utilisateur": str(request.user),
+    }
+    html_str = render_to_string("puits/rapport_statistiques_pdf.html", contexte, request=request)
+    pdf_bytes = WeasyHTML(string=html_str, base_url=request.build_absolute_uri("/")).write_pdf()
+    date_export = timezone.now().strftime("%Y%m%d_%H%M")
+    nom_fichier = f"sigfor_statistiques_{date_export}.pdf"
+    reponse = HttpResponse(pdf_bytes, content_type="application/pdf")
+    reponse["Content-Disposition"] = f'attachment; filename="{nom_fichier}"'
+    return reponse
+
+
+@login_required
 def carte_puits(request):
     """Carte interactive Leaflet.js des puits avec coordonnées GPS (#7)."""
     if not request.user.has_perm("puits.view_puits"):

@@ -7,7 +7,12 @@
         <h2>Rapport statistique — Puits actifs</h2>
         <a href="{% url 'puits:liste' %}" class="text-muted small">← Retour à la liste</a>
     </div>
-    <span class="badge bg-primary fs-6">{{ total }} puits actifs</span>
+    <div class="d-flex align-items-center gap-2">
+        <span class="badge bg-primary fs-6">{{ total }} puits actifs</span>
+        <a href="{% url 'puits:export_pdf_statistiques' %}" class="btn btn-sm btn-outline-danger" title="Exporter en PDF">
+            📕 PDF
+        </a>
+    </div>
 </div>
 
 {% if not total %}
@@ -16,11 +21,12 @@
 
 <div class="row g-3">
 
-    {# Répartition par statut #}
+    {# Statuts : donut + tableau #}
     <div class="col-md-6">
         <div class="card h-100">
             <div class="card-header fw-semibold">Par statut</div>
-            <div class="card-body p-0">
+            <div class="card-body">
+                <canvas id="chartStatut" style="max-height:220px" class="mb-3"></canvas>
                 <table class="table table-sm table-hover mb-0">
                     <thead class="table-light">
                         <tr><th>Statut</th><th class="text-end">Nombre</th><th class="text-end">%</th></tr>
@@ -43,11 +49,12 @@
         </div>
     </div>
 
-    {# Répartition par type #}
+    {# Types : donut + tableau #}
     <div class="col-md-6">
         <div class="card h-100">
             <div class="card-header fw-semibold">Par type</div>
-            <div class="card-body p-0">
+            <div class="card-body">
+                <canvas id="chartType" style="max-height:220px" class="mb-3"></canvas>
                 <table class="table table-sm table-hover mb-0">
                     <thead class="table-light">
                         <tr><th>Type</th><th class="text-end">Nombre</th><th class="text-end">%</th></tr>
@@ -70,11 +77,12 @@
         </div>
     </div>
 
-    {# Répartition par décennie #}
+    {# Décennies : histogramme #}
     <div class="col-md-6">
         <div class="card h-100">
             <div class="card-header fw-semibold">Par décennie (date fin forage)</div>
-            <div class="card-body p-0">
+            <div class="card-body">
+                <canvas id="chartDecennie" style="max-height:220px" class="mb-3"></canvas>
                 <table class="table table-sm table-hover mb-0">
                     <thead class="table-light">
                         <tr><th>Décennie</th><th class="text-end">Nombre</th><th class="text-end">%</th></tr>
@@ -93,11 +101,12 @@
         </div>
     </div>
 
-    {# Répartition par opérateur #}
+    {# Top opérateurs : barres horizontales #}
     <div class="col-md-6">
         <div class="card h-100">
-            <div class="card-header fw-semibold">Par opérateur</div>
-            <div class="card-body p-0">
+            <div class="card-header fw-semibold">Par opérateur (top 10)</div>
+            <div class="card-body">
+                <canvas id="chartOperateur" style="max-height:220px" class="mb-3"></canvas>
                 <table class="table table-sm table-hover mb-0">
                     <thead class="table-light">
                         <tr><th>Opérateur</th><th class="text-end">Nombre</th><th class="text-end">%</th></tr>
@@ -116,7 +125,7 @@
         </div>
     </div>
 
-    {# Répartition par bloc #}
+    {# Répartition par bloc : tableau complet #}
     <div class="col-12">
         <div class="card">
             <div class="card-header fw-semibold">Par bloc</div>
@@ -140,5 +149,68 @@
     </div>
 
 </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if total %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+const optsCommuns = {
+    responsive: true,
+    plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } } }
+};
+
+(function () {
+    const statut = {{ json_statut|safe }};
+    new Chart(document.getElementById("chartStatut"), {
+        type: "doughnut",
+        data: {
+            labels: statut.labels,
+            datasets: [{ data: statut.data, backgroundColor: statut.couleurs, borderWidth: 1 }]
+        },
+        options: optsCommuns
+    });
+
+    const type = {{ json_type|safe }};
+    new Chart(document.getElementById("chartType"), {
+        type: "doughnut",
+        data: {
+            labels: type.labels,
+            datasets: [{ data: type.data, backgroundColor: type.couleurs, borderWidth: 1 }]
+        },
+        options: optsCommuns
+    });
+
+    const dec = {{ json_decennie|safe }};
+    new Chart(document.getElementById("chartDecennie"), {
+        type: "bar",
+        data: {
+            labels: dec.labels,
+            datasets: [{ label: "Puits", data: dec.data, backgroundColor: "#0d2137", borderRadius: 3 }]
+        },
+        options: {
+            ...optsCommuns,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+    });
+
+    const op = {{ json_operateur|safe }};
+    new Chart(document.getElementById("chartOperateur"), {
+        type: "bar",
+        data: {
+            labels: op.labels,
+            datasets: [{ label: "Puits", data: op.data, backgroundColor: "#c87800", borderRadius: 3 }]
+        },
+        options: {
+            ...optsCommuns,
+            indexAxis: "y",
+            plugins: { legend: { display: false } },
+            scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+    });
+})();
+</script>
 {% endif %}
 {% endblock %}
