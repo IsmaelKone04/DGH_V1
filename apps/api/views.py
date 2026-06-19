@@ -10,6 +10,7 @@ from rest_framework.authentication import SessionAuthentication, TokenAuthentica
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework_simplejwt.authentication import JWTAuthentication
 
 from apps.puits.models import Forage, Puits
 from apps.referentiels.models import Bloc, Contracteur, Formation, Operateur, Rig
@@ -28,7 +29,7 @@ from .serializers import (
     RigSerializer,
 )
 
-AUTH_CLASSES = [SessionAuthentication, TokenAuthentication]
+AUTH_CLASSES = [SessionAuthentication, TokenAuthentication, JWTAuthentication]
 
 _FILTRE_ACTIF = OpenApiParameter(
     "actif", bool, description="Filtrer par statut actif/inactif."

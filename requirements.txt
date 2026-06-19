@@ -31,6 +31,9 @@ pyproj==3.7.2
 WeasyPrint==65.1
 xhtml2pdf==0.2.17
 
+# Authentification JWT pour l'API REST (correction #28)
+djangorestframework-simplejwt==5.4.0
+
 # Serveur WSGI de production
 gunicorn==23.0.0
 

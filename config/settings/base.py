@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     # API REST (Phase 6)
     "rest_framework",
     "rest_framework.authtoken",
+    "rest_framework_simplejwt",
     "drf_spectacular",
     "apps.api",
 ]
@@ -162,10 +163,11 @@ EMAIL_SUBJECT_PREFIX = "[SIGFOR] "
 
 # ─────────────────────────── API REST (Phase 6) ──────────────────────────────
 REST_FRAMEWORK = {
-    # Authentification : session web + token API (Authorization: Token <tok>)
+    # Authentification : session web, token DRF classique, et JWT (correction #28)
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework.authentication.SessionAuthentication",
         "rest_framework.authentication.TokenAuthentication",
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
     ],
     # Tous les endpoints sont protégés par défaut
     "DEFAULT_PERMISSION_CLASSES": [
@@ -178,21 +180,54 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
 
+SIMPLE_JWT = {
+    # Durée de vie des tokens JWT
+    "ACCESS_TOKEN_LIFETIME": datetime.timedelta(hours=1),
+    "REFRESH_TOKEN_LIFETIME": datetime.timedelta(days=7),
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": False,
+    # En-tête standard Bearer
+    "AUTH_HEADER_TYPES": ("Bearer",),
+    "AUTH_HEADER_NAME": "HTTP_AUTHORIZATION",
+    # Algorithme de signature
+    "ALGORITHM": "HS256",
+    # Champ utilisé pour identifier l'utilisateur dans le token
+    "USER_ID_FIELD": "id",
+    "USER_ID_CLAIM": "user_id",
+}
+
 SPECTACULAR_SETTINGS = {
     "TITLE": "API SIGFOR",
     "DESCRIPTION": (
         "Système d'Information de Gestion des Forages Pétroliers (Côte d'Ivoire). "
         "Tous les endpoints sont documentés en français. "
-        "Authentification : session Django ou token HTTP (`Authorization: Token <token>`)."
+        "Authentification : session Django, token DRF (`Authorization: Token <token>`) "
+        "ou JWT (`Authorization: Bearer <access_token>`)."
     ),
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_GENERATE_CHOICE_DESCRIPTION": True,
-    # Environnement (Puits) et ZoneBloc (Bloc) ont les mêmes valeurs ONSHORE/OFFSHORE.
-    # spectacular détecte le conflit de nommage mais génère un schéma techniquement correct.
-    # On unifie sous un seul nom pour éliminer l'avertissement.
     "ENUM_NAME_OVERRIDES": {
         "ZoneEnvironnementEnum": "apps.puits.models.Environnement",
+    },
+    # Schémas de sécurité exposés dans Swagger UI
+    "SECURITY": [{"jwtAuth": []}, {"tokenAuth": []}],
+    "SECURITY_DEFINITIONS": {
+        "jwtAuth": {
+            "type": "http",
+            "scheme": "bearer",
+            "bearerFormat": "JWT",
+            "description": (
+                "Token JWT obtenu via POST /api/jwt/ avec `{\"username\": ..., \"password\": ...}`. "
+                "Durée de vie : 1 heure. Rafraîchissement : POST /api/jwt/refresh/."
+            ),
+        },
+        "tokenAuth": {
+            "type": "apiKey",
+            "in": "header",
+            "name": "Authorization",
+            "description": "Token DRF. Format : `Authorization: Token <token>`",
+        },
     },
 }
