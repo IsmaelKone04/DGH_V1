@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Journal d'audit — SIGFOR</title>
+<style>
+  @page { size: A4 landscape; margin: 1.5cm; }
+  body { font-family: Helvetica, Arial, sans-serif; font-size: 9pt; color: #111; }
+  h1 { font-size: 13pt; color: #1a3a6e; margin-bottom: 4pt; }
+  .meta { font-size: 8pt; color: #555; margin-bottom: 10pt; }
+  .filtres { font-size: 8pt; color: #444; margin-bottom: 12pt;
+             border: 1px solid #ccc; padding: 5pt; background: #f7f7f7; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { background: #1a3a6e; color: #fff; padding: 4pt 6pt;
+             text-align: left; font-size: 8.5pt; }
+  tbody tr:nth-child(even) { background: #f0f4f8; }
+  tbody td { padding: 3pt 6pt; border-bottom: 1px solid #ddd; font-size: 8pt; }
+  .badge-creation  { color: #166534; font-weight: bold; }
+  .badge-modification { color: #92400e; font-weight: bold; }
+  .badge-suppression  { color: #991b1b; font-weight: bold; }
+  .footer { font-size: 7pt; color: #999; text-align: right; margin-top: 10pt; }
+</style>
+</head>
+<body>
+
+<h1>Journal d'audit — SIGFOR</h1>
+<div class="meta">
+  Généré le {{ horodatage }} · {{ total }} entrée{{ total|pluralize }}
+</div>
+
+{% if filtres_actifs %}
+<div class="filtres">
+  <strong>Filtres appliqués :</strong> {{ filtres_actifs }}
+</div>
+{% endif %}
+
+<table>
+  <thead>
+    <tr>
+      <th>Date / Heure</th>
+      <th>Table</th>
+      <th>Action</th>
+      <th>ID objet</th>
+      <th>Utilisateur</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for e in entrees %}
+    <tr>
+      <td>{{ e.date|date:"d/m/Y H:i:s" }}</td>
+      <td>{{ e.table }}</td>
+      <td>
+        {% if e.action_code == "+" %}
+          <span class="badge-creation">Création</span>
+        {% elif e.action_code == "~" %}
+          <span class="badge-modification">Modification</span>
+        {% elif e.action_code == "-" %}
+          <span class="badge-suppression">Suppression</span>
+        {% else %}
+          {{ e.action }}
+        {% endif %}
+      </td>
+      <td>{{ e.objet_id }}</td>
+      <td>{{ e.utilisateur|default:"(système)" }}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="5" style="text-align:center;color:#999">Aucune entrée.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<div class="footer">SIGFOR — Rapport confidentiel</div>
+</body>
+</html>

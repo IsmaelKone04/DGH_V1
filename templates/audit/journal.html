@@ -4,10 +4,12 @@
 {% block contenu %}
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h3">Journal d'audit</h1>
-    <a href="{% url 'audit:journal' %}?{{ filtres_querystring }}&format=csv"
-       class="btn btn-success btn-sm">
-        Exporter CSV
-    </a>
+    <div class="d-flex gap-2">
+        <a href="{% url 'audit:journal' %}?{{ filtres_querystring }}&format=csv"
+           class="btn btn-success btn-sm">Exporter CSV</a>
+        <a href="{% url 'audit:journal' %}?{{ filtres_querystring }}&format=pdf"
+           class="btn btn-danger btn-sm">Exporter PDF</a>
+    </div>
 </div>
 
 {# Formulaire de filtres #}

@@ -29,6 +29,7 @@ pyproj==3.7.2
 
 # Exports PDF
 WeasyPrint==65.1
+xhtml2pdf==0.2.17
 
 # Serveur WSGI de production
 gunicorn==23.0.0

@@ -1,13 +1,15 @@
 # -*- coding: utf-8 -*-
-"""Vues du journal d'audit — consultation et export CSV (sous-tâche 3.2.1.2).
+"""Vues du journal d'audit — consultation, export CSV et export PDF (sous-tâche 3.2.1.2 + correction #26).
 
 Accès réservé au rôle ADMIN (PermissionDenied → 403 pour les autres rôles).
 Filtres : utilisateur, table (modèle), période, type d'action.
-Export CSV : paramètre GET format=csv.
+Export CSV  : paramètre GET format=csv.
+Export PDF  : paramètre GET format=pdf (via xhtml2pdf).
 """
 
 import csv
 from datetime import date
+from io import BytesIO
 from urllib.parse import urlencode
 
 from django.contrib.auth.decorators import login_required
@@ -15,6 +17,7 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.http import HttpResponse
 from django.shortcuts import render
+from django.template.loader import render_to_string
 from django.utils import timezone
 
 from apps.comptes.models import RoleUtilisateur, Utilisateur
@@ -96,6 +99,33 @@ def _construire_entrees(
     return entrees
 
 
+def _export_pdf(entrees, filtres_actifs: str) -> HttpResponse:
+    """Génère la réponse HTTP PDF du journal d'audit via xhtml2pdf."""
+    from xhtml2pdf import pisa
+
+    horodatage = timezone.now().strftime("%d/%m/%Y %H:%M:%S")
+    nom_fichier = "audit_" + timezone.now().strftime("%Y%m%d_%H%M%S") + ".pdf"
+
+    html = render_to_string(
+        "audit/journal_pdf.html",
+        {
+            "entrees": entrees,
+            "horodatage": horodatage,
+            "total": len(entrees),
+            "filtres_actifs": filtres_actifs,
+        },
+    )
+
+    buf = BytesIO()
+    resultat = pisa.CreatePDF(html, dest=buf, encoding="utf-8")
+    if resultat.err:
+        return HttpResponse("Erreur lors de la génération du PDF.", status=500)
+
+    reponse = HttpResponse(buf.getvalue(), content_type="application/pdf")
+    reponse["Content-Disposition"] = f'attachment; filename="{nom_fichier}"'
+    return reponse
+
+
 def _export_csv(entrees) -> HttpResponse:
     """Génère la réponse HTTP CSV du journal (BOM UTF-8 pour compatibilité Excel)."""
     horodatage = timezone.now().strftime("%Y%m%d_%H%M%S")
@@ -141,6 +171,28 @@ def journal(request):
 
     if format_export == "csv":
         return _export_csv(entrees)
+
+    if format_export == "pdf":
+        # Construire une description textuelle des filtres actifs pour le rapport PDF
+        fragments = []
+        if filtre_table:
+            label_table = next((lb for cl, lb, _ in MODELES_HISTORIQUES if cl == filtre_table), filtre_table)
+            fragments.append(f"Table : {label_table}")
+        if filtre_user_id:
+            from apps.comptes.models import Utilisateur as _U
+            try:
+                u = _U.objects.get(pk=filtre_user_id)
+                fragments.append(f"Utilisateur : {u.username}")
+            except _U.DoesNotExist:
+                pass
+        if filtre_action:
+            fragments.append(f"Action : {TYPES_ACTION.get(filtre_action, filtre_action)}")
+        if date_debut:
+            fragments.append(f"Du : {date_debut.strftime('%d/%m/%Y')}")
+        if date_fin:
+            fragments.append(f"Au : {date_fin.strftime('%d/%m/%Y')}")
+        filtres_actifs = " · ".join(fragments) if fragments else ""
+        return _export_pdf(entrees, filtres_actifs)
 
     paginator = Paginator(entrees, PAR_PAGE)
     page_obj = paginator.get_page(request.GET.get("page"))
