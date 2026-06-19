@@ -19,6 +19,7 @@
 
 {# Filtres #}
 <form method="get" class="form-filtres mb-3">
+    <input type="hidden" name="cols" value="{{ colonnes_visibles_str }}">
     <div class="row g-2">
         <div class="col-md-3">
             <input type="text" name="q" value="{{ recherche }}" class="form-control"
@@ -100,7 +101,8 @@
             </div>
         </div>
         <div class="col-md-1">
-            <a href="{% url 'puits:liste' %}" class="btn btn-outline-secondary w-100">Réinit.</a>
+            <a href="{% url 'puits:liste' %}{% if colonnes_visibles_str %}?cols={{ colonnes_visibles_str }}{% endif %}"
+               class="btn btn-outline-secondary w-100">Réinit.</a>
         </div>
     </div>
 
@@ -118,16 +120,52 @@
     {% endif %}
 </form>
 
-{# Boutons d'export (filtres courants transmis) #}
-<div class="d-flex justify-content-end gap-2 mb-2">
-    <a href="{% url 'puits:export_excel' %}{% if params_filtres %}?{{ params_filtres }}{% endif %}"
-       class="btn btn-outline-success btn-sm">
-        ↓ Excel
-    </a>
-    <a href="{% url 'puits:export_csv' %}{% if params_filtres %}?{{ params_filtres }}{% endif %}"
-       class="btn btn-outline-secondary btn-sm">
-        ↓ CSV
-    </a>
+{# Boutons d'export + sélecteur de colonnes (#14) #}
+<div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+    <details id="details-cols-puits">
+        <summary class="btn btn-outline-secondary btn-sm" style="list-style:none;display:inline-flex;align-items:center;gap:.4rem;cursor:pointer">
+            <span>Colonnes</span>
+            <span style="font-size:.7rem;opacity:.6">▾</span>
+        </summary>
+        <div class="card card-body p-3 mt-1 border" style="max-width:640px;position:relative;z-index:10">
+            <p class="small text-muted mb-2">Cochez les colonnes à afficher dans le tableau :</p>
+            <form method="get" id="form-cols-puits">
+                {% for k, v in filtres_dict.items %}{% if v and k != "cols" %}
+                <input type="hidden" name="{{ k }}" value="{{ v }}">
+                {% endif %}{% endfor %}
+                <input type="hidden" name="cols" id="input-cols-puits" value="{{ colonnes_visibles_str }}">
+                <div class="d-flex flex-wrap gap-3 mb-3">
+                    {% for col_id, col_label in colonnes_disponibles %}
+                    <div class="form-check form-check-inline mb-0">
+                        <input class="form-check-input chk-col-puits" type="checkbox"
+                               value="{{ col_id }}"
+                               id="pchk_{{ col_id }}"
+                               {% if col_id in colonnes_visibles %}checked{% endif %}
+                               {% if col_id == "nom" %}disabled{% endif %}>
+                        <label class="form-check-label small" for="pchk_{{ col_id }}">
+                            {{ col_label }}{% if col_id == "nom" %} <span class="text-muted">(fixe)</span>{% endif %}
+                        </label>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-sm btn-primary">Appliquer</button>
+                    <a href="{% url 'puits:liste' %}?{% for k,v in filtres_dict.items %}{% if v and k != 'cols' %}{{ k }}={{ v }}&{% endif %}{% endfor %}"
+                       class="btn btn-sm btn-outline-secondary">Colonnes par défaut</a>
+                </div>
+            </form>
+        </div>
+    </details>
+    <div class="d-flex gap-2">
+        <a href="{% url 'puits:export_excel' %}{% if params_filtres %}?{{ params_filtres }}{% endif %}"
+           class="btn btn-outline-success btn-sm">
+            ↓ Excel
+        </a>
+        <a href="{% url 'puits:export_csv' %}{% if params_filtres %}?{{ params_filtres }}{% endif %}"
+           class="btn btn-outline-secondary btn-sm">
+            ↓ CSV
+        </a>
+    </div>
 </div>
 
 {# Tableau #}
@@ -136,6 +174,7 @@
     <table class="table table-hover table-sm align-middle table-sigfor">
         <thead>
             <tr>
+                {# Nom — toujours visible #}
                 <th>
                     {% if tri == "nom" %}
                     <a href="?{{ params_filtres }}&tri=-nom">Nom ▲</a>
@@ -145,6 +184,7 @@
                     <a href="?{{ params_filtres }}&tri=nom">Nom</a>
                     {% endif %}
                 </th>
+                {% if "bloc" in colonnes_visibles %}
                 <th>
                     {% if tri == "bloc" %}
                     <a href="?{{ params_filtres }}&tri=-bloc">Bloc ▲</a>
@@ -154,6 +194,8 @@
                     <a href="?{{ params_filtres }}&tri=bloc">Bloc</a>
                     {% endif %}
                 </th>
+                {% endif %}
+                {% if "statut" in colonnes_visibles %}
                 <th>
                     {% if tri == "statut" %}
                     <a href="?{{ params_filtres }}&tri=-statut">Statut ▲</a>
@@ -163,8 +205,10 @@
                     <a href="?{{ params_filtres }}&tri=statut">Statut</a>
                     {% endif %}
                 </th>
-                <th>Type</th>
-                <th>Env.</th>
+                {% endif %}
+                {% if "type_puits" in colonnes_visibles %}<th>Type</th>{% endif %}
+                {% if "environnement" in colonnes_visibles %}<th>Env.</th>{% endif %}
+                {% if "td_m" in colonnes_visibles %}
                 <th>
                     {% if tri == "td_m" %}
                     <a href="?{{ params_filtres }}&tri=-td_m">TD (m) ▲</a>
@@ -174,6 +218,8 @@
                     <a href="?{{ params_filtres }}&tri=td_m">TD (m)</a>
                     {% endif %}
                 </th>
+                {% endif %}
+                {% if "date_fin_forage" in colonnes_visibles %}
                 <th>
                     {% if tri == "date" %}
                     <a href="?{{ params_filtres }}&tri=-date">Date fin ▲</a>
@@ -183,7 +229,8 @@
                     <a href="?{{ params_filtres }}&tri=date">Date fin</a>
                     {% endif %}
                 </th>
-                <th>État</th>
+                {% endif %}
+                {% if "etat" in colonnes_visibles %}<th>État</th>{% endif %}
                 <th></th>
             </tr>
         </thead>
@@ -191,28 +238,41 @@
             {% for p in page_obj %}
             <tr {% if p.est_supprime %}class="text-muted"{% endif %}>
                 <td><a href="{% url 'puits:detail' pk=p.pk %}">{{ p.nom }}</a></td>
+                {% if "bloc" in colonnes_visibles %}
                 <td>
                     {% if p.bloc %}
                     <span class="badge bg-light text-dark border" style="font-size:.72rem">{{ p.bloc.code }}</span>
                     {% else %}—{% endif %}
                 </td>
+                {% endif %}
+                {% if "statut" in colonnes_visibles %}
                 <td>
                     {% if p.statut %}
                     <span class="badge-statut badge-statut-{{ p.statut }}">{{ p.get_statut_display }}</span>
                     {% else %}<span class="text-muted">—</span>{% endif %}
                 </td>
+                {% endif %}
+                {% if "type_puits" in colonnes_visibles %}
                 <td>
                     {% if p.type_puits %}
                     <span class="badge-type badge-type-{{ p.type_puits }}">{{ p.get_type_puits_display }}</span>
                     {% else %}<span class="text-muted">—</span>{% endif %}
                 </td>
+                {% endif %}
+                {% if "environnement" in colonnes_visibles %}
                 <td>
                     {% if p.environnement %}
                     <span class="badge-env badge-env-{{ p.environnement }}">{{ p.get_environnement_display }}</span>
                     {% else %}<span class="text-muted">—</span>{% endif %}
                 </td>
+                {% endif %}
+                {% if "td_m" in colonnes_visibles %}
                 <td>{{ p.td_m|default:"—" }}</td>
+                {% endif %}
+                {% if "date_fin_forage" in colonnes_visibles %}
                 <td>{{ p.date_fin_forage|default:"—" }}</td>
+                {% endif %}
+                {% if "etat" in colonnes_visibles %}
                 <td>
                     {% if p.est_supprime %}
                     <span class="badge" style="background:#fee2e2;color:#991b1b;font-size:.7rem">Supprimé</span>
@@ -220,6 +280,7 @@
                     <span class="badge" style="background:#dcfce7;color:#166534;font-size:.7rem">Actif</span>
                     {% endif %}
                 </td>
+                {% endif %}
                 <td class="text-nowrap">
                     <a href="{% url 'puits:detail' pk=p.pk %}" class="btn btn-table btn-outline-secondary me-1">Voir</a>
                     {% if peut_modifier and not p.est_supprime %}
@@ -270,4 +331,17 @@
 {% else %}
 <div class="alert alert-info">Aucun puits ne correspond aux critères de recherche.</div>
 {% endif %}
+
+<script>
+(function () {
+    var chks = document.querySelectorAll('.chk-col-puits');
+    var input = document.getElementById('input-cols-puits');
+    function majCols() {
+        var selects = Array.from(chks).filter(function (c) { return !c.disabled && c.checked; }).map(function (c) { return c.value; });
+        selects.unshift('nom');
+        input.value = selects.join(',');
+    }
+    chks.forEach(function (chk) { chk.addEventListener('change', majCols); });
+})();
+</script>
 {% endblock %}

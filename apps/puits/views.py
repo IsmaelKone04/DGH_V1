@@ -36,6 +36,54 @@ from .models import Environnement, Forage, Puits, StatutPuits, TypePuits
 
 PAR_PAGE = 25
 
+# ── Correction #14 : sélection de colonnes visibles ────────────────────────
+_COLONNES_FORAGES_DISPO = [
+    ("puits", "Puits"),
+    ("bloc", "Bloc"),
+    ("operateur", "Opérateur"),
+    ("contracteur", "Contracteur"),
+    ("rig", "Rig"),
+    ("annee", "Année"),
+    ("date_debut", "Début"),
+    ("date_fin", "Fin"),
+    ("duree_jours", "Durée (j)"),
+    ("td_m", "TD (m)"),
+    ("resultat", "Résultat"),
+]
+_COLONNES_FORAGES_DEFAUT = frozenset(
+    ["puits", "bloc", "operateur", "rig", "annee", "date_debut", "date_fin", "td_m", "resultat"]
+)
+
+_COLONNES_PUITS_DISPO = [
+    ("nom", "Nom"),
+    ("bloc", "Bloc"),
+    ("statut", "Statut"),
+    ("type_puits", "Type"),
+    ("environnement", "Env."),
+    ("td_m", "TD (m)"),
+    ("date_fin_forage", "Date fin"),
+    ("etat", "État"),
+]
+_COLONNES_PUITS_DEFAUT = frozenset(
+    ["nom", "bloc", "statut", "type_puits", "environnement", "td_m", "date_fin_forage", "etat"]
+)
+
+
+def _resoudre_colonnes(request, dispo, defaut, col_obligatoire):
+    """Résout les colonnes visibles depuis ?cols= (comma-separated) (#14).
+
+    Retourne (frozenset des IDs visibles, chaîne cols pour URL).
+    La colonne `col_obligatoire` est toujours incluse.
+    """
+    cols_param = request.GET.get("cols", "").strip()
+    if cols_param:
+        demandees = frozenset(c.strip() for c in cols_param.split(",") if c.strip())
+        valides = {c[0] for c in dispo}
+        visibles = (demandees & valides) | {col_obligatoire}
+    else:
+        visibles = defaut
+    return visibles, ",".join(c[0] for c in dispo if c[0] in visibles)
+
 
 def _fmt_millions_usd(valeur):
     """Formate un montant USD en M$ ou K$ selon l'ordre de grandeur."""
@@ -421,11 +469,35 @@ def liste(request):
     annee_max = request.GET.get("annee_max", "").strip()
     tri = request.GET.get("tri", "nom")
 
+    # Colonnes visibles (#14)
+    cols_visibles, cols_str = _resoudre_colonnes(
+        request, _COLONNES_PUITS_DISPO, _COLONNES_PUITS_DEFAUT, "nom"
+    )
+
     paginator = Paginator(qs, PAR_PAGE)
     page_obj = paginator.get_page(request.GET.get("page"))
 
     params = request.GET.copy()
     params.pop("page", None)
+    if cols_str:
+        params["cols"] = cols_str
+    elif "cols" in params:
+        del params["cols"]
+
+    filtres_dict = {
+        "q": recherche,
+        "statut": statut,
+        "type_puits": type_puits,
+        "environnement": environnement,
+        "bloc": bloc_id,
+        "operateur": operateur_id,
+        "td_min": td_min,
+        "td_max": td_max,
+        "annee_min": annee_min,
+        "annee_max": annee_max,
+        "tri": tri,
+        "cols": cols_str,
+    }
 
     return render(
         request,
@@ -450,6 +522,10 @@ def liste(request):
             "blocs": Bloc.objects.filter(actif=True).order_by("code"),
             "operateurs": Operateur.objects.filter(actif=True).order_by("nom"),
             "params_filtres": params.urlencode(),
+            "filtres_dict": filtres_dict,
+            "colonnes_disponibles": _COLONNES_PUITS_DISPO,
+            "colonnes_visibles": cols_visibles,
+            "colonnes_visibles_str": cols_str,
             "peut_ajouter": request.user.has_perm("puits.add_puits"),
             "peut_modifier": request.user.has_perm("puits.change_puits"),
             "peut_supprimer": request.user.has_perm("puits.delete_puits"),
@@ -884,6 +960,12 @@ def liste_forages(request):
 
     qs, filtres = _construire_qs_forages(request)
 
+    # Colonnes visibles (#14)
+    cols_visibles, cols_str = _resoudre_colonnes(
+        request, _COLONNES_FORAGES_DISPO, _COLONNES_FORAGES_DEFAUT, "puits"
+    )
+    filtres["cols"] = cols_str
+
     paginator = Paginator(qs, PAR_PAGE)
     page = paginator.get_page(request.GET.get("page"))
 
@@ -894,21 +976,6 @@ def liste_forages(request):
         .order_by("-annee")
     )
 
-    colonnes_tri = [
-        ("puits", "Nom du puits"),
-        ("bloc", "Bloc"),
-        ("operateur", "Opérateur"),
-        ("contracteur", "Contracteur"),
-        ("rig", "Rig"),
-        ("annee", "Année"),
-        ("debut", "Début"),
-        ("fin", "Fin"),
-        ("duree", "Durée (j)"),
-        ("td", "TD (m)"),
-        ("", "Résultat"),
-        ("", ""),
-    ]
-
     return render(request, "puits/forage_liste.html", {
         "page_obj": page,
         "blocs": Bloc.objects.filter(actif=True).order_by("code"),
@@ -918,7 +985,9 @@ def liste_forages(request):
         "annees": annees,
         "filtres": filtres,
         "total": qs.count(),
-        "colonnes_tri": colonnes_tri,
+        "colonnes_disponibles": _COLONNES_FORAGES_DISPO,
+        "colonnes_visibles": cols_visibles,
+        "colonnes_visibles_str": cols_str,
     })
 
 
