@@ -29,6 +29,7 @@ fichier source : idempotence garantie.
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import pandas as pd
 import yaml
 
 from etl.extraction import (
@@ -36,6 +37,7 @@ from etl.extraction import (
     FEUILLE_CHRONO,
     FEUILLE_DOC_2011,
     FEUILLE_PAR_BLOCS,
+    ResultatExtraction,
     lire_doc_forage_2011,
     lire_puits_1956,
     lire_puits_chrono,
@@ -704,7 +706,17 @@ def _appliquer_arbitrages(puits, conflits, arbitrages):
     return restants, appliques
 
 
-def transformer(chemin_xlsx, chemin_arbitrages=None):
+def _extraction_vide(feuille):
+    """Extraction vide pour une feuille non sélectionnée (import partiel #21)."""
+    return ResultatExtraction(
+        feuille=feuille,
+        df=pd.DataFrame(),
+        ligne_entete=0,
+        nb_lignes_utiles=0,
+    )
+
+
+def transformer(chemin_xlsx, chemin_arbitrages=None, feuilles=None):
     """Pipeline complet : fichier Excel -> :class:`ResultatTransformation`.
 
     Fonction pure de ses entrées (fichier source + arbitrages
@@ -713,14 +725,26 @@ def transformer(chemin_xlsx, chemin_arbitrages=None):
 
     ``chemin_arbitrages`` : décisions métier R9 (défaut :
     ``etl/arbitrages.yaml`` versionné).
+
+    ``feuilles`` : ensemble de noms de feuilles à traiter (import partiel,
+    correction #21). ``None`` = toutes les feuilles (comportement par défaut).
     """
     if chemin_arbitrages is None:
         chemin_arbitrages = CHEMIN_ARBITRAGES
+    feuilles_actives = (
+        {FEUILLE_CHRONO, FEUILLE_1956, FEUILLE_PAR_BLOCS, FEUILLE_DOC_2011}
+        if feuilles is None
+        else set(feuilles)
+    )
+    _LECTEURS = [
+        (FEUILLE_CHRONO, lire_puits_chrono),
+        (FEUILLE_1956, lire_puits_1956),
+        (FEUILLE_PAR_BLOCS, lire_puits_par_blocs),
+        (FEUILLE_DOC_2011, lire_doc_forage_2011),
+    ]
     extractions = {
-        FEUILLE_CHRONO: lire_puits_chrono(chemin_xlsx),
-        FEUILLE_1956: lire_puits_1956(chemin_xlsx),
-        FEUILLE_PAR_BLOCS: lire_puits_par_blocs(chemin_xlsx),
-        FEUILLE_DOC_2011: lire_doc_forage_2011(chemin_xlsx),
+        feuille: (lecteur(chemin_xlsx) if feuille in feuilles_actives else _extraction_vide(feuille))
+        for feuille, lecteur in _LECTEURS
     }
     quarantaine = Quarantaine()
     referentiels = {

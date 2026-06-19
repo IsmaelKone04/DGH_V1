@@ -10,6 +10,9 @@
 {% if entree.statut == "CONFIRME" %}
 <div class="alert alert-success">
     <strong>Import réussi</strong> — données enregistrées en base le {{ entree.date_import|date:"d/m/Y à H:i" }}.
+    {% if entree.rapport_json.feuilles_importees %}
+    <br><small>Feuilles importées : <strong>{{ entree.rapport_json.feuilles_importees|join:", " }}</strong></small>
+    {% endif %}
 </div>
 {% elif entree.statut == "DRY_RUN" %}
 <div class="alert alert-info"><strong>Simulation non confirmée.</strong></div>

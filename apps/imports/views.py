@@ -53,6 +53,7 @@ def televerser(request):
 
     fichier = formulaire.cleaned_data["fichier"]
     nom_fichier = fichier.name
+    feuilles = formulaire.cleaned_data.get("feuilles") or None
 
     # Sauvegarder dans D:\sigfor\tmp\imports\
     dossier_tmp = os.path.join("D:\\", "sigfor", "tmp", "imports")
@@ -69,9 +70,12 @@ def televerser(request):
         statut=StatutImport.EN_ATTENTE,
     )
 
+    # Stocker la sélection de feuilles en session (réutilisée lors de la confirmation)
+    request.session[f"import_{entree.pk}_feuilles"] = feuilles
+
     # Dry-run
     try:
-        rapport = executer_dry_run(chemin_tmp)
+        rapport = executer_dry_run(chemin_tmp, feuilles=feuilles)
         entree.statut = StatutImport.DRY_RUN
         entree.nb_puits_lus = rapport.get("nb_lus", 0)
         entree.nb_puits_nouveaux = rapport.get("nb_nouveaux", 0)
@@ -119,8 +123,11 @@ def confirmer(request, pk):
         entree.save()
         return render(request, "imports/erreur.html", {"entree": entree, "erreur": entree.message_erreur})
 
+    feuilles = request.session.get(f"import_{entree.pk}_feuilles")
     try:
-        rapport = executer_import_confirme(chemin_tmp, utilisateur=request.user, historique_id=entree.pk)
+        rapport = executer_import_confirme(
+            chemin_tmp, utilisateur=request.user, historique_id=entree.pk, feuilles=feuilles
+        )
         entree.statut = StatutImport.CONFIRME
         entree.nb_puits_lus = rapport.get("nb_lus", 0)
         entree.nb_puits_nouveaux = rapport.get("nb_nouveaux", 0)
@@ -131,6 +138,7 @@ def confirmer(request, pk):
         entree.save()
         # Nettoyer la session
         request.session.pop(f"import_{entree.pk}_chemin", None)
+        request.session.pop(f"import_{entree.pk}_feuilles", None)
     except Exception as exc:
         entree.statut = StatutImport.ERREUR
         entree.message_erreur = str(exc)

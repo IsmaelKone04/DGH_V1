@@ -39,12 +39,15 @@ def _rapport_depuis_resultat(resultat, transformation):
     }
 
 
-def executer_dry_run(chemin_xlsx):
+def executer_dry_run(chemin_xlsx, feuilles=None):
     """Exécute le pipeline ETL en simulation (sans écriture en base).
 
     Retourne un dictionnaire de compteurs et de diffs pour la prévisualisation.
     Les diffs champ par champ sont calculés à l'intérieur de la transaction
     (FK résolues) puis la transaction est annulée — aucune donnée persistée.
+
+    ``feuilles`` : liste de noms de feuilles à traiter (import partiel #21).
+    ``None`` = toutes les feuilles.
     """
     from etl.chargement import (
         CHAMPS_UPSERT_PUITS,
@@ -57,7 +60,7 @@ def executer_dry_run(chemin_xlsx):
     from etl.regles.r1_noms import cle_rapprochement
     from apps.puits.models import Puits
 
-    transformation = transformer(chemin_xlsx)
+    transformation = transformer(chemin_xlsx, feuilles=feuilles)
     resultat = ResultatChargement()
     nb_quarantaine_avant = len(transformation.quarantaine)
     diffs_mises_a_jour = []
@@ -116,10 +119,11 @@ def executer_dry_run(chemin_xlsx):
     # Limiter à 100 puits pour l'affichage (les autres sont comptés)
     rapport["mises_a_jour_details"] = diffs_mises_a_jour[:100]
     rapport["nouveaux_puits_details"] = nouveaux_puits_details[:100]
+    rapport["feuilles_importees"] = list(feuilles) if feuilles is not None else None
     return rapport
 
 
-def executer_import_confirme(chemin_xlsx, utilisateur=None, historique_id=None):
+def executer_import_confirme(chemin_xlsx, utilisateur=None, historique_id=None, feuilles=None):
     """Exécute le pipeline ETL en mode réel (écriture transactionnelle).
 
     Retourne un dictionnaire de compteurs. Chaque puits créé ou mis à jour
@@ -134,9 +138,11 @@ def executer_import_confirme(chemin_xlsx, utilisateur=None, historique_id=None):
     # Tronqué à 100 car. (limite du champ history_change_reason)
     motif = motif[:100]
 
-    transformation = transformer(chemin_xlsx)
+    transformation = transformer(chemin_xlsx, feuilles=feuilles)
     resultat = charger(transformation, change_reason=motif)
-    return _rapport_depuis_resultat(resultat, transformation)
+    rapport = _rapport_depuis_resultat(resultat, transformation)
+    rapport["feuilles_importees"] = list(feuilles) if feuilles is not None else None
+    return rapport
 
 
 class _DryRunInterrupt(Exception):

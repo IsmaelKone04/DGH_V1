@@ -28,6 +28,23 @@
                        id="{{ formulaire.fichier.id_for_label }}" required>
                 <div class="form-text">{{ formulaire.fichier.help_text }}</div>
             </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">{{ formulaire.feuilles.label }}</label>
+                <div class="{% if formulaire.feuilles.errors %}is-invalid{% endif %}">
+                    {% for checkbox in formulaire.feuilles %}
+                    <div class="form-check">
+                        {{ checkbox.tag }}
+                        <label class="form-check-label" for="{{ checkbox.id_for_label }}">
+                            {{ checkbox.choice_label }}
+                        </label>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% if formulaire.feuilles.errors %}
+                <div class="invalid-feedback d-block">{{ formulaire.feuilles.errors }}</div>
+                {% endif %}
+                <div class="form-text">{{ formulaire.feuilles.help_text }}</div>
+            </div>
             <button type="submit" class="btn btn-primary">Analyser le fichier (simulation)</button>
         </form>
     </div>

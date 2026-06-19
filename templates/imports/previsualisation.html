@@ -10,6 +10,11 @@
 <div class="alert alert-info">
     <strong>Mode simulation</strong> — aucune donnée n'a été modifiée en base.
     Vérifiez les résultats ci-dessous puis confirmez ou annulez.
+    {% if entree.rapport_json.feuilles_importees %}
+    <br><small class="text-muted">Feuilles sélectionnées :
+        <strong>{{ entree.rapport_json.feuilles_importees|join:", " }}</strong>
+    </small>
+    {% endif %}
 </div>
 
 {# Compteurs #}
