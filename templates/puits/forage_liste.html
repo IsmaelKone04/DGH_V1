@@ -91,7 +91,7 @@
             <button type="submit" class="btn btn-primary btn-sm w-100">Filtrer</button>
         </div>
     </div>
-    {# Filtres date début (#11) — deuxième ligne pour ne pas surcharger la première #}
+    {# Deuxième ligne : date début + profondeur TD (#11, #12) #}
     <div class="row g-2 align-items-end mt-1">
         <div class="col-md-2">
             <label class="form-label small text-muted mb-1">Début de forage ≥</label>
@@ -103,8 +103,18 @@
             <input type="date" name="date_debut_max" value="{{ filtres.date_debut_max }}"
                    class="form-control form-control-sm">
         </div>
+        <div class="col-md-2">
+            <label class="form-label small text-muted mb-1">TD (m) ≥</label>
+            <input type="number" name="td_min" value="{{ filtres.td_min }}" min="0" step="1"
+                   class="form-control form-control-sm" placeholder="ex. 1000">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small text-muted mb-1">TD (m) ≤</label>
+            <input type="number" name="td_max" value="{{ filtres.td_max }}" min="0" step="1"
+                   class="form-control form-control-sm" placeholder="ex. 5000">
+        </div>
     </div>
-    {% if filtres.puits or filtres.bloc or filtres.operateur or filtres.contracteur or filtres.rig or filtres.annee or filtres.resultat or filtres.date_debut_min or filtres.date_debut_max %}
+    {% if filtres.puits or filtres.bloc or filtres.operateur or filtres.contracteur or filtres.rig or filtres.annee or filtres.resultat or filtres.date_debut_min or filtres.date_debut_max or filtres.td_min or filtres.td_max %}
     <div class="mt-2">
         <a href="{% url 'puits:liste_forages' %}" class="text-muted small">✕ Réinitialiser les filtres</a>
     </div>

@@ -715,6 +715,8 @@ def _construire_qs_forages(request):
     q_resultat = request.GET.get("resultat", "").strip()
     q_date_debut_min = request.GET.get("date_debut_min", "").strip()
     q_date_debut_max = request.GET.get("date_debut_max", "").strip()
+    q_td_min = request.GET.get("td_min", "").strip()
+    q_td_max = request.GET.get("td_max", "").strip()
 
     if q_puits:
         qs = qs.filter(puits__nom__icontains=q_puits)
@@ -747,6 +749,18 @@ def _construire_qs_forages(request):
         except ValueError:
             q_date_debut_max = ""
 
+    # Filtre profondeur TD en mètres — valeurs invalides ignorées silencieusement (#12)
+    if q_td_min:
+        try:
+            qs = qs.filter(td_m__gte=float(q_td_min))
+        except ValueError:
+            q_td_min = ""
+    if q_td_max:
+        try:
+            qs = qs.filter(td_m__lte=float(q_td_max))
+        except ValueError:
+            q_td_max = ""
+
     tri = request.GET.get("tri", "annee")
     ordre = request.GET.get("ordre", "desc")
     champ_tri = _COLONNES_TRI_FORAGES.get(tri, "annee")
@@ -765,6 +779,8 @@ def _construire_qs_forages(request):
         "resultat": q_resultat,
         "date_debut_min": q_date_debut_min,
         "date_debut_max": q_date_debut_max,
+        "td_min": q_td_min,
+        "td_max": q_td_max,
         "tri": tri,
         "ordre": ordre,
     }
