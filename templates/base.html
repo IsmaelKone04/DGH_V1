@@ -52,6 +52,7 @@
                     <ul class="dropdown-menu">
                         <li><a class="dropdown-item" href="{% url 'puits:rapport_statistiques' %}">Statistiques</a></li>
                         <li><a class="dropdown-item" href="{% url 'puits:rapport_operateur' %}">Par opérateur</a></li>
+                        <li><a class="dropdown-item" href="{% url 'puits:rapport_rig' %}">Par rig</a></li>
                         <li><a class="dropdown-item" href="{% url 'puits:timeline' %}">Timeline par rig</a></li>
                         {% if perms.puits.change_puits %}
                         <li><a class="dropdown-item" href="{% url 'puits:rapport_financier' %}">Financier</a></li>

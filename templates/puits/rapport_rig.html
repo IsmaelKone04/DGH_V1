@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block titre %}Rapport par rig{% endblock %}
+
+{% block contenu %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2>Rapport par rig — utilisation dans le temps</h2>
+        <a href="{% url 'puits:rapport_statistiques' %}" class="text-muted small">← Rapport statistique</a>
+    </div>
+    <span class="badge bg-primary fs-6">{{ nb_rigs }} rig{% if nb_rigs > 1 %}s{% endif %}</span>
+</div>
+
+{% if not lignes %}
+<div class="alert alert-info">Aucun rig enregistré en base.</div>
+{% else %}
+
+<div class="card mb-4">
+    <div class="card-body p-0">
+        <table class="table table-sm table-hover mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th>Rig</th>
+                    <th class="text-end">Forages</th>
+                    <th class="text-end">Puits distincts</th>
+                    <th class="text-end">Durée totale (j)</th>
+                    <th class="text-center">1ère utilisation</th>
+                    <th class="text-center">Dernière utilisation</th>
+                    <th class="text-center">Années actif</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in lignes %}
+                <tr>
+                    <td class="fw-semibold">{{ r.rig }}</td>
+                    <td class="text-end">{{ r.nb_forages }}</td>
+                    <td class="text-end">{{ r.nb_puits }}</td>
+                    <td class="text-end text-muted">
+                        {% if r.duree_totale %}{{ r.duree_totale|floatformat:"0" }}{% else %}—{% endif %}
+                    </td>
+                    <td class="text-center">
+                        {% if r.premiere_annee %}{{ r.premiere_annee }}{% else %}—{% endif %}
+                    </td>
+                    <td class="text-center">
+                        {% if r.derniere_annee %}{{ r.derniere_annee }}{% else %}—{% endif %}
+                    </td>
+                    <td class="text-center">
+                        {% if r.nb_annees_actif %}{{ r.nb_annees_actif }}{% else %}—{% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot class="table-secondary fw-bold">
+                <tr>
+                    <td>Total</td>
+                    <td class="text-end">{{ totaux.nb_forages }}</td>
+                    <td class="text-end">—</td>
+                    <td class="text-end">
+                        {% if totaux.duree_totale %}{{ totaux.duree_totale|floatformat:"0" }}{% else %}—{% endif %}
+                    </td>
+                    <td colspan="3"></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+
+{% if detail_par_rig %}
+<h5 class="mt-4 mb-3">Détail par rig et par année</h5>
+{% for rig_nom, annees in detail_par_rig.items %}
+<div class="card mb-2">
+    <div class="card-header py-1 d-flex justify-content-between align-items-center">
+        <strong>{{ rig_nom }}</strong>
+        <span class="text-muted small">{{ annees|length }} année{% if annees|length > 1 %}s{% endif %} d'activité</span>
+    </div>
+    <div class="card-body py-2 px-3">
+        <div class="d-flex flex-wrap gap-2">
+            {% for a in annees %}
+            <span class="badge bg-secondary">
+                {{ a.annee }} <span class="badge bg-light text-dark ms-1">{{ a.nb }}</span>
+            </span>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endif %}
+
+{% endif %}
+{% endblock %}

@@ -1457,6 +1457,77 @@ def carte_puits(request):
 
 
 @login_required
+def rapport_rig(request):
+    """Rapport par rig : utilisation dans le temps (#18).
+
+    Agrège pour chaque rig : nombre de forages, puits distincts, durée totale,
+    première et dernière année d'activité. Détail par année disponible en contexte.
+    """
+    if not request.user.has_perm("puits.view_puits"):
+        raise PermissionDenied
+
+    from django.db.models import Max, Min
+
+    # Agrégation principale par rig
+    qs_rigs = (
+        Forage.objects.filter(puits__est_supprime=False)
+        .values("rig__nom")
+        .annotate(
+            nb_forages=Count("id"),
+            nb_puits=Count("puits_id", distinct=True),
+            duree_totale=Sum("duree_jours"),
+            premiere_annee=Min("annee"),
+            derniere_annee=Max("annee"),
+        )
+        .order_by("-nb_forages", "rig__nom")
+    )
+
+    lignes = []
+    for r in qs_rigs:
+        nom = r["rig__nom"] or "Non renseigné"
+        nb_ans = None
+        if r["premiere_annee"] and r["derniere_annee"]:
+            nb_ans = r["derniere_annee"] - r["premiere_annee"] + 1
+        lignes.append({
+            "rig": nom,
+            "nb_forages": r["nb_forages"],
+            "nb_puits": r["nb_puits"],
+            "duree_totale": r["duree_totale"],
+            "premiere_annee": r["premiere_annee"],
+            "derniere_annee": r["derniere_annee"],
+            "nb_annees_actif": nb_ans,
+        })
+
+    # Détail par (rig, année) pour l'histogramme textuel
+    detail_annee_qs = (
+        Forage.objects.filter(puits__est_supprime=False, annee__isnull=False)
+        .values("rig__nom", "annee")
+        .annotate(nb=Count("id"))
+        .order_by("rig__nom", "annee")
+    )
+    detail_par_rig = defaultdict(list)
+    for row in detail_annee_qs:
+        detail_par_rig[row["rig__nom"] or "Non renseigné"].append({
+            "annee": row["annee"],
+            "nb": row["nb"],
+        })
+
+    # Totaux
+    totaux = {
+        "nb_forages": sum(l["nb_forages"] for l in lignes),
+        "nb_puits": sum(l["nb_puits"] for l in lignes),
+        "duree_totale": sum((l["duree_totale"] or 0) for l in lignes) or None,
+    }
+
+    return render(request, "puits/rapport_rig.html", {
+        "lignes": lignes,
+        "detail_par_rig": dict(detail_par_rig),
+        "totaux": totaux,
+        "nb_rigs": len(lignes),
+    })
+
+
+@login_required
 def timeline_rigs(request):
     """Timeline Gantt des forages par rig (#8) : qui a foré quoi et quand."""
     if not request.user.has_perm("puits.view_puits"):
