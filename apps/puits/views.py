@@ -10,6 +10,7 @@ Permissions (matrice §3.1.1.1) :
 import csv
 import io
 import json
+import math
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation
 
@@ -17,8 +18,9 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
-from django.db.models import Avg, Count, Q, Sum, Value
-from django.db.models.functions import Replace
+from django.db.models import Avg, Count, FloatField, Q, Sum, Value
+from django.db.models.expressions import ExpressionWrapper
+from django.db.models.functions import ACos, Cos, Radians, Replace, Sin
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
@@ -181,6 +183,93 @@ def recherche_globale(request):
         "resultats_forages": resultats_forages,
         "resultats_blocs": resultats_blocs,
         "nb_total": nb_total,
+    })
+
+
+# Bornes géographiques du projet (Côte d'Ivoire)
+_LAT_MIN, _LAT_MAX = 1.0, 8.0
+_LON_MIN, _LON_MAX = -9.0, -2.0
+_RAYON_MAX_KM = 500.0
+
+
+@login_required
+def recherche_gps(request):
+    """Recherche les puits dans un rayon (km) autour d'un point GPS (#13).
+
+    Paramètres GET : lat, lon, rayon_km.
+    Utilise la formule Haversine via les fonctions trigonométriques PostgreSQL.
+    """
+    params = {
+        "lat": request.GET.get("lat", "").strip(),
+        "lon": request.GET.get("lon", "").strip(),
+        "rayon_km": request.GET.get("rayon_km", "").strip(),
+    }
+
+    erreurs = {}
+    resultats = []
+    recherche_effectuee = False
+
+    lat_centre = lon_centre = rayon_km = None
+
+    if any(params.values()):
+        # Validation latitude
+        try:
+            lat_centre = float(params["lat"])
+            if not (_LAT_MIN <= lat_centre <= _LAT_MAX):
+                erreurs["lat"] = f"Latitude hors bornes [{_LAT_MIN}, {_LAT_MAX}]."
+        except (ValueError, TypeError):
+            erreurs["lat"] = "Latitude invalide (ex. 4.5)."
+
+        # Validation longitude
+        try:
+            lon_centre = float(params["lon"])
+            if not (_LON_MIN <= lon_centre <= _LON_MAX):
+                erreurs["lon"] = f"Longitude hors bornes [{_LON_MIN}, {_LON_MAX}]."
+        except (ValueError, TypeError):
+            erreurs["lon"] = "Longitude invalide (ex. -4.5)."
+
+        # Validation rayon
+        try:
+            rayon_km = float(params["rayon_km"])
+            if rayon_km <= 0 or rayon_km > _RAYON_MAX_KM:
+                erreurs["rayon_km"] = f"Rayon hors bornes (0 < rayon ≤ {_RAYON_MAX_KM} km)."
+        except (ValueError, TypeError):
+            erreurs["rayon_km"] = "Rayon invalide (ex. 50)."
+
+        if not erreurs:
+            recherche_effectuee = True
+            # Haversine pré-calculé pour le point centre
+            lat_r = math.radians(lat_centre)
+            lon_r = math.radians(lon_centre)
+
+            distance_expr = ExpressionWrapper(
+                Value(6371.0) * ACos(
+                    # Clamper à 1.0 pour éviter les erreurs d'arrondi sur acos
+                    Value(min(1.0, math.sin(lat_r))) * Sin(Radians("latitude_dd"))
+                    + Value(math.cos(lat_r)) * Cos(Radians("latitude_dd"))
+                    * Cos(Radians("longitude_dd") - Value(lon_r))
+                ),
+                output_field=FloatField(),
+            )
+
+            resultats = list(
+                Puits.objects.filter(
+                    est_supprime=False,
+                    latitude_dd__isnull=False,
+                    longitude_dd__isnull=False,
+                )
+                .select_related("bloc", "operateur")
+                .annotate(distance_km=distance_expr)
+                .filter(distance_km__lte=rayon_km)
+                .order_by("distance_km")[:100]
+            )
+
+    return render(request, "puits/recherche_gps.html", {
+        "params": params,
+        "erreurs": erreurs,
+        "resultats": resultats,
+        "recherche_effectuee": recherche_effectuee,
+        "nb_resultats": len(resultats),
     })
 
 

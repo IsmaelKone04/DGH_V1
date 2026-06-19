@@ -12,6 +12,8 @@ urlpatterns = [
     path("accueil/", views.accueil, name="accueil"),
     # Recherche globale (#10)
     path("recherche/", views.recherche_globale, name="recherche_globale"),
+    # Recherche GPS par rayon (#13)
+    path("recherche-gps/", views.recherche_gps, name="recherche_gps"),
     # Puits
     path("", views.liste, name="liste"),
     path("forages/", views.liste_forages, name="liste_forages"),
