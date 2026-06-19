@@ -12,6 +12,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import FormulaireImport
 from .models import HistoriqueImport, StatutImport
+from .notifications import notifier_import_termine
 from .services import executer_dry_run, executer_import_confirme
 
 
@@ -139,6 +140,8 @@ def confirmer(request, pk):
         # Nettoyer la session
         request.session.pop(f"import_{entree.pk}_chemin", None)
         request.session.pop(f"import_{entree.pk}_feuilles", None)
+        # Notification email aux administrateurs (#22) — non bloquante
+        notifier_import_termine(entree, request=request)
     except Exception as exc:
         entree.statut = StatutImport.ERREUR
         entree.message_erreur = str(exc)

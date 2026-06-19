@@ -154,6 +154,10 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 MEDIA_URL = "media/"
 MEDIA_ROOT = env("MEDIA_ROOT", default=str(BASE_DIR / "media"))
 
+# --- Email (surcharge dans dev.py / prod.py) ---
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="noreply@sigfor.ci")
+EMAIL_SUBJECT_PREFIX = "[SIGFOR] "
+
 # ─────────────────────────── API REST (Phase 6) ──────────────────────────────
 REST_FRAMEWORK = {
     # Authentification : session web + token API (Authorization: Token <tok>)

@@ -1,0 +1,27 @@
+Bonjour,
+
+Un import Excel a été effectué avec succès dans SIGFOR.
+
+Détails de l'import
+-------------------
+Fichier     : {{ nom_fichier }}
+Date        : {{ date_import }}
+Effectué par: {{ utilisateur }}
+
+Résultats
+---------
+Puits lus       : {{ nb_lus }}
+Nouveaux        : {{ nb_nouveaux }}
+Mis à jour      : {{ nb_mis_a_jour }}
+Inchangés       : {{ nb_inchanges }}
+Quarantaine     : {{ nb_quarantaine }}
+{% if feuilles_importees %}
+Feuilles importées : {{ feuilles_importees }}
+{% endif %}{% if nb_quarantaine %}
+⚠ Des lignes sont en quarantaine. Consultez le rapport dans l'interface SIGFOR.
+{% endif %}
+
+Consulter le rapport : {{ url_rapport }}
+
+---
+Ce message est généré automatiquement par SIGFOR. Ne pas répondre à cet email.
