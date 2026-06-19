@@ -10,6 +10,8 @@ app_name = "puits"
 urlpatterns = [
     # Tableau de bord
     path("accueil/", views.accueil, name="accueil"),
+    # Recherche globale (#10)
+    path("recherche/", views.recherche_globale, name="recherche_globale"),
     # Puits
     path("", views.liste, name="liste"),
     path("forages/", views.liste_forages, name="liste_forages"),

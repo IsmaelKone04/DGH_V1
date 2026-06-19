@@ -143,6 +143,47 @@ def accueil(request):
         "ratio_cout_afe": ratio_cout_afe,
     })
 
+@login_required
+def recherche_globale(request):
+    """Recherche unifiée : puits, forages et blocs depuis une seule barre (#10)."""
+    q = request.GET.get("q", "").strip()
+    resultats_puits = []
+    resultats_forages = []
+    resultats_blocs = []
+    nb_total = 0
+
+    if len(q) >= 2:
+        resultats_puits = list(
+            Puits.objects.filter(est_supprime=False, nom__icontains=q)
+            .select_related("bloc", "operateur")
+            .order_by("nom")[:15]
+        )
+        puits_ids_trouves = {p.pk for p in resultats_puits}
+
+        # Forages : puits dont le nom contient q, hors puits déjà dans la section Puits
+        resultats_forages = list(
+            Forage.objects.filter(puits__nom__icontains=q)
+            .exclude(puits_id__in=puits_ids_trouves)
+            .select_related("puits", "puits__bloc", "operateur", "rig")
+            .order_by("puits__nom", "-annee")[:15]
+        )
+
+        resultats_blocs = list(
+            Bloc.objects.filter(actif=True, code__icontains=q)
+            .order_by("code")[:15]
+        )
+
+        nb_total = len(resultats_puits) + len(resultats_forages) + len(resultats_blocs)
+
+    return render(request, "puits/recherche_globale.html", {
+        "q": q,
+        "resultats_puits": resultats_puits,
+        "resultats_forages": resultats_forages,
+        "resultats_blocs": resultats_blocs,
+        "nb_total": nb_total,
+    })
+
+
 _CHAMPS_TRI = {
     "nom": "nom",
     "-nom": "-nom",

@@ -69,6 +69,24 @@
                 {% endif %}
             </ul>
 
+            {# ── Barre de recherche globale (#10) ─────────────────────────── #}
+            <form method="get" action="{% url 'puits:recherche_globale' %}"
+                  class="d-flex ms-2" style="max-width:240px">
+                <input type="text"
+                       name="q"
+                       value="{% if request.resolver_match.url_name == 'recherche_globale' %}{{ request.GET.q|default:'' }}{% endif %}"
+                       class="form-control form-control-sm"
+                       placeholder="Recherche…"
+                       style="background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff;font-size:.8rem"
+                       minlength="2">
+                <button type="submit"
+                        class="btn btn-sm ms-1"
+                        style="background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;font-size:.8rem;white-space:nowrap"
+                        title="Rechercher">
+                    🔍
+                </button>
+            </form>
+
             <div class="d-flex align-items-center gap-3 ms-3">
                 <div class="d-flex flex-column align-items-end">
                     <span class="text-white fw-semibold" style="font-size:.82rem;line-height:1.2">
