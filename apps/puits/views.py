@@ -1342,6 +1342,68 @@ def exporter_pdf_statistiques(request):
 
 
 @login_required
+def rapport_operateur(request):
+    """Rapport par opérateur : synthèse puits/forages/durée/coût (#17)."""
+    if not request.user.has_perm("puits.view_puits"):
+        raise PermissionDenied
+
+    # Puits actifs par opérateur
+    puits_par_op = {
+        r["operateur__nom"] or "": r["nb_puits"]
+        for r in Puits.objects.filter(est_supprime=False)
+        .values("operateur__nom")
+        .annotate(nb_puits=Count("id"))
+    }
+
+    # Forages par opérateur (sur puits actifs)
+    forages_qs = (
+        Forage.objects.filter(puits__est_supprime=False)
+        .values("operateur__nom")
+        .annotate(
+            nb_forages=Count("id"),
+            duree_totale=Sum("duree_jours"),
+            cout_total=Sum("cout_reel_usd"),
+        )
+    )
+    forages_par_op = {
+        r["operateur__nom"] or "": {
+            "nb_forages": r["nb_forages"],
+            "duree_totale": r["duree_totale"],
+            "cout_total": r["cout_total"],
+        }
+        for r in forages_qs
+    }
+
+    # Fusion : tous les opérateurs connus (puits ou forages)
+    tous_ops = sorted(puits_par_op.keys() | forages_par_op.keys())
+    lignes = []
+    for op in tous_ops:
+        fg = forages_par_op.get(op, {})
+        lignes.append({
+            "operateur": op or "Non renseigné",
+            "nb_puits": puits_par_op.get(op, 0),
+            "nb_forages": fg.get("nb_forages", 0),
+            "duree_totale": fg.get("duree_totale"),
+            "cout_total": fg.get("cout_total"),
+        })
+    # Tri décroissant par nb_puits
+    lignes.sort(key=lambda r: r["nb_puits"], reverse=True)
+
+    totaux = {
+        "nb_puits": sum(r["nb_puits"] for r in lignes),
+        "nb_forages": sum(r["nb_forages"] for r in lignes),
+        "duree_totale": sum((r["duree_totale"] or 0) for r in lignes) or None,
+        "cout_total": sum((r["cout_total"] or 0) for r in lignes) or None,
+    }
+
+    return render(request, "puits/rapport_operateur.html", {
+        "lignes": lignes,
+        "totaux": totaux,
+        "nb_operateurs": len(lignes),
+    })
+
+
+@login_required
 def carte_puits(request):
     """Carte interactive Leaflet.js des puits avec coordonnées GPS (#7)."""
     if not request.user.has_perm("puits.view_puits"):

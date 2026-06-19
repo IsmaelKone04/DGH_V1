@@ -26,6 +26,7 @@ urlpatterns = [
     path("rapports/timeline/", views.timeline_rigs, name="timeline"),
     path("rapports/statistiques/", views.rapport_statistiques, name="rapport_statistiques"),
     path("rapports/statistiques/export/pdf/", views.exporter_pdf_statistiques, name="export_pdf_statistiques"),
+    path("rapports/operateur/", views.rapport_operateur, name="rapport_operateur"),
     path("rapports/financier/", views.rapport_financier, name="rapport_financier"),
     path("export/excel/", views.exporter_excel, name="export_excel"),
     path("export/csv/", views.exporter_csv, name="export_csv"),

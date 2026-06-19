@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block titre %}Rapport par opérateur{% endblock %}
+
+{% block contenu %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2>Rapport par opérateur</h2>
+        <a href="{% url 'puits:rapport_statistiques' %}" class="text-muted small">← Rapport statistique</a>
+    </div>
+    <span class="badge bg-primary fs-6">{{ nb_operateurs }} opérateur{% if nb_operateurs > 1 %}s{% endif %}</span>
+</div>
+
+{% if not lignes %}
+<div class="alert alert-info">Aucun opérateur en base.</div>
+{% else %}
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-sm table-hover mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th>Opérateur</th>
+                    <th class="text-end">Puits actifs</th>
+                    <th class="text-end">Forages</th>
+                    <th class="text-end">Durée totale (j)</th>
+                    <th class="text-end">Coût total (USD)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in lignes %}
+                <tr>
+                    <td>{{ r.operateur }}</td>
+                    <td class="text-end fw-semibold">{{ r.nb_puits }}</td>
+                    <td class="text-end">{{ r.nb_forages }}</td>
+                    <td class="text-end text-muted">
+                        {% if r.duree_totale %}{{ r.duree_totale|floatformat:"0" }}{% else %}—{% endif %}
+                    </td>
+                    <td class="text-end text-muted">
+                        {% if r.cout_total %}{{ r.cout_total|floatformat:"0" }}{% else %}—{% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot class="table-secondary fw-bold">
+                <tr>
+                    <td>Total</td>
+                    <td class="text-end">{{ totaux.nb_puits }}</td>
+                    <td class="text-end">{{ totaux.nb_forages }}</td>
+                    <td class="text-end">
+                        {% if totaux.duree_totale %}{{ totaux.duree_totale|floatformat:"0" }}{% else %}—{% endif %}
+                    </td>
+                    <td class="text-end">
+                        {% if totaux.cout_total %}{{ totaux.cout_total|floatformat:"0" }}{% else %}—{% endif %}
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+
+{% endif %}
+{% endblock %}
