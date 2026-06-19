@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% block titre %}Timeline forages par rig{% endblock %}
+
+{% block contenu %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h4 class="fw-bold mb-0" style="color:var(--sg-navy)">
+            Timeline des forages par rig
+            <span class="badge bg-secondary ms-1" style="font-size:.7rem;vertical-align:middle">{{ nb_forages }}</span>
+        </h4>
+        <p class="text-muted small mb-0">
+            {{ nb_rigs }} rig{% if nb_rigs > 1 %}s{% endif %} — {{ nb_forages }} forage{% if nb_forages > 1 %}s{% endif %} représentés
+            {% if nb_sans_dates %}<span class="text-warning ms-2">— {{ nb_sans_dates }} forage{% if nb_sans_dates > 1 %}s{% endif %} sans date ni année exclus</span>{% endif %}
+        </p>
+    </div>
+    <a href="{% url 'puits:liste_forages' %}" class="btn btn-sm btn-outline-secondary">← Forages</a>
+</div>
+
+{# Filtres #}
+<form method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-sm-4">
+        <label class="form-label small fw-semibold mb-1">Rig</label>
+        <select name="rig" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="">— Tous les rigs —</option>
+            {% for r in tous_les_rigs %}
+            <option value="{{ r }}" {% if r == filtre_rig %}selected{% endif %}>{{ r }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    {% if filtre_rig %}
+    <div class="col-auto">
+        <a href="{% url 'puits:timeline' %}" class="btn btn-sm btn-outline-secondary">Réinitialiser</a>
+    </div>
+    {% endif %}
+</form>
+
+{% if nb_forages == 0 %}
+<div class="alert alert-info">Aucun forage à afficher pour ce filtre.</div>
+{% else %}
+
+{# Légende couleurs statut #}
+<div class="d-flex flex-wrap gap-3 mb-3">
+    <small class="text-muted align-self-center">
+        Couleur = statut du puits :
+        <span style="display:inline-block;width:12px;height:12px;border-radius:2px;background:#0d6efd;vertical-align:middle"></span> Gaz
+        <span style="display:inline-block;width:12px;height:12px;border-radius:2px;background:#198754;vertical-align:middle;margin-left:4px"></span> Huile
+        <span style="display:inline-block;width:12px;height:12px;border-radius:2px;background:#6c757d;vertical-align:middle;margin-left:4px"></span> Sec
+        <span style="display:inline-block;width:12px;height:12px;border-radius:2px;background:#fd7e14;vertical-align:middle;margin-left:4px"></span> Gaz à condensat
+        <span style="display:inline-block;width:12px;height:12px;border-radius:2px;background:#0dcaf0;vertical-align:middle;margin-left:4px"></span> Gaz &amp; huile
+        <span style="display:inline-block;width:12px;height:12px;border-radius:2px;background:#adb5bd;vertical-align:middle;margin-left:4px"></span> Inconnu
+        &nbsp;|&nbsp;
+        <span style="display:inline-block;width:20px;height:8px;background:#0d2137;opacity:.45;vertical-align:middle;border-radius:2px"></span> Dates estimées (depuis l'année)
+    </small>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body p-2">
+        <div style="overflow-x:auto">
+            <canvas id="ganttChart"></canvas>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if nb_forages > 0 %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+
+<script>
+(function () {
+    const rigs = {{ json_rigs|safe }};
+    const segments = {{ json_segments|safe }};
+
+    // Hauteur dynamique : 52px par rig, min 320px, max 1000px
+    const hauteur = Math.max(320, Math.min(1000, rigs.length * 52 + 60));
+    const canvas = document.getElementById("ganttChart");
+    canvas.style.height = hauteur + "px";
+    canvas.height = hauteur;
+
+    // Construction des datasets : un dataset par forage (barre flottante)
+    const datasets = segments.map(function(s) {
+        const debut_ts = new Date(s.debut).getTime();
+        const fin_ts   = new Date(s.fin).getTime();
+        // La barre occupe au minimum 1 jour pour rester visible
+        const fin_eff  = fin_ts > debut_ts ? fin_ts : debut_ts + 86400000;
+
+        const arr = new Array(rigs.length).fill(null);
+        arr[s.rig_idx] = [debut_ts, fin_eff];
+
+        return {
+            label: s.puits,
+            data: arr,
+            backgroundColor: s.est_estime
+                ? s.couleur + "70"   // transparence pour les dates estimées
+                : s.couleur + "cc",
+            borderColor: s.est_estime ? s.couleur + "50" : s.couleur,
+            borderWidth: s.est_estime ? 1 : 0,
+            borderDash: s.est_estime ? [4, 3] : [],
+            barPercentage: 0.65,
+            categoryPercentage: 0.85,
+            borderRadius: 3,
+            _meta: s,
+        };
+    });
+
+    // Plage temporelle globale
+    const tousDebuts = segments.map(s => new Date(s.debut).getTime());
+    const tousFins   = segments.map(s => new Date(s.fin).getTime());
+    const xMin = Math.min(...tousDebuts) - 30 * 86400000;
+    const xMax = Math.max(...tousFins)   + 30 * 86400000;
+
+    const chart = new Chart(canvas, {
+        type: "bar",
+        data: {
+            labels: rigs,
+            datasets: datasets,
+        },
+        options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: { duration: 300 },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    mode: "nearest",
+                    intersect: true,
+                    callbacks: {
+                        title: function(items) {
+                            if (!items.length) return "";
+                            return items[0].dataset._meta.puits;
+                        },
+                        label: function(item) {
+                            const s = item.dataset._meta;
+                            const lignes = ["Rig : " + s.rig];
+                            if (s.est_estime) {
+                                lignes.push("Année : " + s.annee + " (dates estimées)");
+                            } else {
+                                lignes.push("Début : " + s.debut);
+                                lignes.push("Fin   : " + s.fin);
+                                if (s.duree_j !== null) {
+                                    lignes.push("Durée : " + s.duree_j + " jours");
+                                }
+                            }
+                            if (s.statut_puits) lignes.push("Statut : " + s.statut_puits);
+                            return lignes;
+                        },
+                        labelColor: function(item) {
+                            const c = item.dataset._meta.couleur;
+                            return { borderColor: c, backgroundColor: c };
+                        },
+                    },
+                },
+            },
+            onClick: function(evt, elements) {
+                if (elements.length) {
+                    const url = chart.data.datasets[elements[0].datasetIndex]._meta.puits_url;
+                    window.location.href = url;
+                }
+            },
+            scales: {
+                x: {
+                    type: "time",
+                    min: xMin,
+                    max: xMax,
+                    time: {
+                        unit: "year",
+                        tooltipFormat: "dd/MM/yyyy",
+                        displayFormats: { year: "yyyy", month: "MMM yyyy" },
+                    },
+                    grid: { color: "rgba(0,0,0,.06)" },
+                    ticks: { maxTicksLimit: 15, font: { size: 11 } },
+                    title: {
+                        display: true,
+                        text: "Période",
+                        font: { size: 11 },
+                        color: "#6c757d",
+                    },
+                },
+                y: {
+                    stacked: false,
+                    grid: { display: false },
+                    ticks: {
+                        font: { size: 12, weight: "500" },
+                        color: "#0d2137",
+                    },
+                    title: {
+                        display: true,
+                        text: "Rig",
+                        font: { size: 11 },
+                        color: "#6c757d",
+                    },
+                },
+            },
+            onHover: function(evt) {
+                evt.native.target.style.cursor =
+                    chart.getElementsAtEventForMode(evt.native, "nearest", { intersect: true }, false).length
+                        ? "pointer"
+                        : "default";
+            },
+        },
+    });
+})();
+</script>
+{% endif %}
+{% endblock %}

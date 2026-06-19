@@ -51,6 +51,7 @@
                     <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">Rapports</a>
                     <ul class="dropdown-menu">
                         <li><a class="dropdown-item" href="{% url 'puits:rapport_statistiques' %}">Statistiques</a></li>
+                        <li><a class="dropdown-item" href="{% url 'puits:timeline' %}">Timeline par rig</a></li>
                         {% if perms.puits.change_puits %}
                         <li><a class="dropdown-item" href="{% url 'puits:rapport_financier' %}">Financier</a></li>
                         {% endif %}

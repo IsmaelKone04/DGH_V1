@@ -997,6 +997,92 @@ def carte_puits(request):
 
 
 @login_required
+def timeline_rigs(request):
+    """Timeline Gantt des forages par rig (#8) : qui a foré quoi et quand."""
+    if not request.user.has_perm("puits.view_puits"):
+        raise PermissionDenied
+
+    from datetime import date as date_cls
+
+    filtre_rig = request.GET.get("rig", "").strip()
+
+    qs = (
+        Forage.objects
+        .select_related("puits", "rig")
+        .order_by("rig__nom", "date_debut", "annee")
+    )
+    if filtre_rig:
+        qs = qs.filter(rig__nom=filtre_rig)
+
+    couleurs_statut = {
+        "SEC": "#6c757d",
+        "GAZ": "#0d6efd",
+        "HUILE": "#198754",
+        "GAZ_HUILE": "#0dcaf0",
+        "GAZ_CONDENSAT": "#fd7e14",
+        "EN_SERVICE": "#20c997",
+        "POSITIF": "#6610f2",
+        "ABANDON": "#dc3545",
+        "INCONNU": "#adb5bd",
+    }
+
+    rigs_noms = set()
+    segments_raw = []
+
+    for f in qs:
+        debut = f.date_debut
+        fin = f.date_fin
+        est_estime = False
+        if not debut and f.annee:
+            debut = date_cls(f.annee, 1, 1)
+            fin = date_cls(f.annee, 12, 31)
+            est_estime = True
+        if not debut:
+            continue
+        if not fin:
+            fin = debut
+
+        rig_nom = f.rig.nom if f.rig else "Rig non renseigné"
+        rigs_noms.add(rig_nom)
+
+        duree_j = (fin - debut).days if not est_estime else None
+
+        segments_raw.append({
+            "rig": rig_nom,
+            "puits": f.puits.nom,
+            "debut": debut.isoformat(),
+            "fin": fin.isoformat(),
+            "duree_j": duree_j,
+            "annee": f.annee,
+            "est_estime": est_estime,
+            "statut_puits": f.puits.statut or "",
+            "couleur": couleurs_statut.get(f.puits.statut, "#0d2137"),
+            "puits_url": f"/puits/{f.puits.pk}/",
+        })
+
+    rigs_liste = sorted(rigs_noms)
+    rig_index = {r: i for i, r in enumerate(rigs_liste)}
+    for s in segments_raw:
+        s["rig_idx"] = rig_index[s["rig"]]
+
+    tous_les_rigs = list(Rig.objects.values_list("nom", flat=True).order_by("nom"))
+
+    nb_sans_dates = Forage.objects.filter(
+        date_debut__isnull=True, annee__isnull=True
+    ).count()
+
+    return render(request, "puits/timeline.html", {
+        "json_rigs": json.dumps(rigs_liste),
+        "json_segments": json.dumps(segments_raw),
+        "nb_forages": len(segments_raw),
+        "nb_rigs": len(rigs_liste),
+        "nb_sans_dates": nb_sans_dates,
+        "tous_les_rigs": tous_les_rigs,
+        "filtre_rig": filtre_rig,
+    })
+
+
+@login_required
 def rapport_financier(request):
     """Rapport AFE vs coût réel par forage — réservé Gestionnaire+ (4.3.2.2)."""
     if not request.user.has_perm("puits.change_puits"):
