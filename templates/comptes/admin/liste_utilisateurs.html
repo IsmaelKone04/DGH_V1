@@ -7,9 +7,10 @@
         <h4 class="fw-bold mb-0" style="color:var(--sg-navy)">Gestion des comptes</h4>
         <p class="text-muted small mb-0">Utilisateurs autorisés à accéder à SIGFOR</p>
     </div>
-    <a href="{% url 'comptes:creer_utilisateur' %}" class="btn btn-primary btn-sm">
-        + Créer un compte
-    </a>
+    <div class="d-flex gap-2">
+        <a href="{% url 'comptes:journal_connexions' %}" class="btn btn-outline-secondary btn-sm">Journal de connexions</a>
+        <a href="{% url 'comptes:creer_utilisateur' %}" class="btn btn-primary btn-sm">+ Créer un compte</a>
+    </div>
 </div>
 
 <div class="card">
@@ -46,6 +47,8 @@
                            class="btn btn-outline-primary btn-sm me-1">Modifier</a>
                         <a href="{% url 'comptes:reinitialiser_mdp' u.pk %}"
                            class="btn btn-outline-secondary btn-sm me-1">MDP</a>
+                        <a href="{% url 'comptes:journal_connexions' %}?utilisateur_id={{ u.pk }}"
+                           class="btn btn-outline-secondary btn-sm me-1" title="Journal de connexions">📋</a>
                         {% if u.pk != request.user.pk %}
                         <form method="post"
                               action="{% url 'comptes:basculer_activation' u.pk %}"

@@ -112,6 +112,76 @@ class Utilisateur(AbstractUser):
         return not getattr(settings, "MASQUER_FINANCES_LECTEURS", True)
 
 
+class EvenementConnexion(models.TextChoices):
+    """Types d'événements enregistrés dans le journal de connexions."""
+
+    CONNEXION = "CONNEXION", "Connexion réussie"
+    ECHEC = "ECHEC", "Échec de connexion"
+    DECONNEXION = "DECONNEXION", "Déconnexion"
+
+
+class JournalConnexion(models.Model):
+    """Trace chaque tentative ou événement de connexion/déconnexion.
+
+    Enregistré via les signaux Django ``user_logged_in``, ``user_login_failed``
+    et ``user_logged_out`` (voir ``signals.py``).
+    """
+
+    utilisateur = models.ForeignKey(
+        "Utilisateur",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="journal_connexions",
+        verbose_name="utilisateur",
+        help_text="NULL si l'identifiant saisi ne correspond à aucun compte.",
+    )
+    nom_utilisateur = models.CharField(
+        "identifiant saisi",
+        max_length=150,
+        help_text="Valeur brute saisie par l'utilisateur (utile pour les échecs).",
+    )
+    date_heure = models.DateTimeField(
+        "date et heure",
+        auto_now_add=True,
+        db_index=True,
+    )
+    adresse_ip = models.GenericIPAddressField(
+        "adresse IP",
+        null=True,
+        blank=True,
+        unpack_ipv4=True,
+    )
+    action = models.CharField(
+        "action",
+        max_length=15,
+        choices=EvenementConnexion.choices,
+        db_index=True,
+    )
+    user_agent = models.CharField(
+        "navigateur",
+        max_length=300,
+        blank=True,
+    )
+
+    class Meta:
+        verbose_name = "entrée du journal de connexions"
+        verbose_name_plural = "journal de connexions"
+        ordering = ["-date_heure"]
+        indexes = [
+            models.Index(fields=["utilisateur", "-date_heure"], name="idx_journal_user_date"),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(action__in=EvenementConnexion.values),
+                name="ck_journal_connexion_action",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.action} — {self.nom_utilisateur} — {self.date_heure:%Y-%m-%d %H:%M}"
+
+
 class DisposifTOTP(models.Model):
     """Dispositif TOTP (Time-based One-Time Password) lié à un utilisateur.
 

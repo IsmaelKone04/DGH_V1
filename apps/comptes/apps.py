@@ -24,3 +24,5 @@ class ComptesConfig(AppConfig):
 
     def ready(self):
         post_migrate.connect(_synchroniser_groupes_apres_migrate, sender=self)
+        # Signaux de journal de connexions (#25)
+        import apps.comptes.signals  # noqa: F401

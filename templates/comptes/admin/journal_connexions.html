@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block titre %}Journal de connexions{% endblock %}
+
+{% block contenu %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h4 class="fw-bold mb-0" style="color:var(--sg-navy)">Journal de connexions</h4>
+        <p class="text-muted small mb-0">Historique de toutes les connexions, déconnexions et tentatives échouées</p>
+    </div>
+    <a href="{% url 'comptes:liste_utilisateurs' %}" class="btn btn-outline-secondary btn-sm">← Comptes</a>
+</div>
+
+{# Filtres #}
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small mb-1">Utilisateur</label>
+                <select name="utilisateur_id" class="form-select form-select-sm">
+                    <option value="">— Tous —</option>
+                    {% for u in utilisateurs %}
+                    <option value="{{ u.pk }}" {% if filtres.utilisateur_id == u.pk|stringformat:"s" %}selected{% endif %}>
+                        {{ u.username }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Action</label>
+                <select name="action" class="form-select form-select-sm">
+                    <option value="">— Toutes —</option>
+                    {% for val, lib in actions %}
+                    <option value="{{ val }}" {% if filtres.action == val %}selected{% endif %}>{{ lib }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Date début</label>
+                <input type="date" name="date_debut" class="form-control form-control-sm"
+                       value="{{ filtres.date_debut }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Date fin</label>
+                <input type="date" name="date_fin" class="form-control form-control-sm"
+                       value="{{ filtres.date_fin }}">
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary btn-sm">Filtrer</button>
+                <a href="{% url 'comptes:journal_connexions' %}" class="btn btn-outline-secondary btn-sm">Réinitialiser</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0 table-sigfor">
+            <thead>
+                <tr>
+                    <th>Date et heure</th>
+                    <th>Identifiant saisi</th>
+                    <th>Utilisateur</th>
+                    <th>Action</th>
+                    <th>Adresse IP</th>
+                    <th>Navigateur</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for e in page %}
+                <tr>
+                    <td class="text-nowrap small">{{ e.date_heure|date:"d/m/Y H:i:s" }}</td>
+                    <td><code class="small">{{ e.nom_utilisateur|default:"—" }}</code></td>
+                    <td>
+                        {% if e.utilisateur %}
+                            <span class="badge-role badge-role-{{ e.utilisateur.role }}">
+                                {{ e.utilisateur.username }}
+                            </span>
+                        {% else %}
+                            <span class="text-muted small">inconnu</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if e.action == "CONNEXION" %}
+                            <span class="badge" style="background:#dcfce7;color:#166534;font-size:.7rem">Connexion réussie</span>
+                        {% elif e.action == "ECHEC" %}
+                            <span class="badge" style="background:#fee2e2;color:#991b1b;font-size:.7rem">Échec</span>
+                        {% else %}
+                            <span class="badge" style="background:#f3f4f6;color:#374151;font-size:.7rem">Déconnexion</span>
+                        {% endif %}
+                    </td>
+                    <td class="small font-monospace">{{ e.adresse_ip|default:"—" }}</td>
+                    <td class="small text-truncate" style="max-width:200px" title="{{ e.user_agent }}">
+                        {{ e.user_agent|default:"—" }}
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-4">Aucune entrée.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if page.has_other_pages %}
+    <div class="card-footer d-flex justify-content-between align-items-center py-2">
+        <small class="text-muted">Page {{ page.number }} / {{ page.paginator.num_pages }}</small>
+        <div class="btn-group btn-group-sm">
+            {% if page.has_previous %}
+            <a href="?{% for k,v in filtres.items %}{{ k }}={{ v }}&{% endfor %}page={{ page.previous_page_number }}"
+               class="btn btn-outline-secondary">‹ Précédente</a>
+            {% endif %}
+            {% if page.has_next %}
+            <a href="?{% for k,v in filtres.items %}{{ k }}={{ v }}&{% endfor %}page={{ page.next_page_number }}"
+               class="btn btn-outline-secondary">Suivante ›</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

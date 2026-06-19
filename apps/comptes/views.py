@@ -19,7 +19,7 @@ from .forms import (
     FormulaireModifierUtilisateur,
     FormulaireReinitialiserMDP,
 )
-from .models import DisposifTOTP, RoleUtilisateur, Utilisateur
+from .models import DisposifTOTP, EvenementConnexion, JournalConnexion, RoleUtilisateur, Utilisateur
 
 # ---------------------------------------------------------------------------
 # Authentification (3.1.1.2)
@@ -261,6 +261,56 @@ def desactiver_2fa(request):
         messages.error(request, "Code invalide. La 2FA n'a pas été désactivée.")
 
     return redirect("/")
+
+
+@permission_requise(_PERM_ADMIN_COMPTES)
+def journal_connexions(request):
+    """Journal de connexions — Admin uniquement.
+
+    Filtres optionnels (GET) : ``utilisateur_id``, ``action``, ``date_debut``, ``date_fin``.
+    """
+    from django.utils.dateparse import parse_date
+
+    entrees = JournalConnexion.objects.select_related("utilisateur").order_by("-date_heure")
+
+    # Filtres
+    utilisateur_id = request.GET.get("utilisateur_id")
+    action = request.GET.get("action")
+    date_debut = request.GET.get("date_debut")
+    date_fin = request.GET.get("date_fin")
+
+    if utilisateur_id:
+        entrees = entrees.filter(utilisateur_id=utilisateur_id)
+    if action and action in EvenementConnexion.values:
+        entrees = entrees.filter(action=action)
+    if date_debut:
+        d = parse_date(date_debut)
+        if d:
+            entrees = entrees.filter(date_heure__date__gte=d)
+    if date_fin:
+        d = parse_date(date_fin)
+        if d:
+            entrees = entrees.filter(date_heure__date__lte=d)
+
+    # Pagination (50 lignes par page)
+    from django.core.paginator import Paginator
+    paginator = Paginator(entrees, 50)
+    page_num = request.GET.get("page", 1)
+    page = paginator.get_page(page_num)
+
+    utilisateurs = Utilisateur.objects.filter(is_active__in=[True, False]).order_by("username")
+
+    return render(request, "comptes/admin/journal_connexions.html", {
+        "page": page,
+        "utilisateurs": utilisateurs,
+        "actions": EvenementConnexion.choices,
+        "filtres": {
+            "utilisateur_id": utilisateur_id or "",
+            "action": action or "",
+            "date_debut": date_debut or "",
+            "date_fin": date_fin or "",
+        },
+    })
 
 
 @permission_requise(_PERM_ADMIN_COMPTES)
