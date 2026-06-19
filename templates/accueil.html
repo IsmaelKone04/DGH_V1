@@ -49,6 +49,88 @@
     </div>
 </div>
 
+{# ── KPI opérationnels et financiers (#9) ────────────────────────────── #}
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="kpi-card">
+            <div class="kpi-icon kpi-icon-forages">📊</div>
+            <div>
+                {% if taux_succes is not None %}
+                <div class="kpi-value">{{ taux_succes }}<span style="font-size:.65em;font-weight:400"> %</span></div>
+                {% else %}
+                <div class="kpi-value text-muted" style="font-size:1.2rem">—</div>
+                {% endif %}
+                <div class="kpi-label">Taux de succès</div>
+                {% if nb_avec_statut %}
+                <div class="text-muted" style="font-size:.68rem">{{ nb_succes }} producteur{{ nb_succes|pluralize }} / {{ nb_avec_statut }} classés</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="kpi-card">
+            <div class="kpi-icon kpi-icon-puits">⏱</div>
+            <div>
+                {% if duree_moy is not None %}
+                <div class="kpi-value">{{ duree_moy }}<span style="font-size:.55em;font-weight:400"> j</span></div>
+                {% else %}
+                <div class="kpi-value text-muted" style="font-size:1.2rem">—</div>
+                {% endif %}
+                <div class="kpi-label">Durée moyenne</div>
+                <div class="text-muted" style="font-size:.68rem">par forage (jours)</div>
+            </div>
+        </div>
+    </div>
+    {% if perms.puits.change_puits %}
+    <div class="col-6 col-md-3">
+        <div class="kpi-card">
+            <div class="kpi-icon kpi-icon-blocs">💰</div>
+            <div>
+                <div class="kpi-value" style="font-size:1.25rem">{{ somme_afe_fmt|default:"—" }}</div>
+                <div class="kpi-label">Coût AFE total</div>
+                <div class="text-muted" style="font-size:.68rem">budget autorisé</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="kpi-card {% if ratio_cout_afe and ratio_cout_afe > 110 %}border border-warning{% endif %}">
+            <div class="kpi-icon kpi-icon-operateurs">💸</div>
+            <div>
+                <div class="kpi-value" style="font-size:1.25rem">{{ somme_cout_fmt|default:"—" }}</div>
+                <div class="kpi-label">Coût réel total</div>
+                {% if ratio_cout_afe is not None %}
+                <div class="text-muted" style="font-size:.68rem">
+                    {{ ratio_cout_afe }}% de l'AFE
+                    {% if ratio_cout_afe > 110 %}<span class="text-warning fw-semibold ms-1">↑</span>{% elif ratio_cout_afe < 90 %}<span class="text-success fw-semibold ms-1">↓</span>{% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="col-6 col-md-3">
+        <div class="kpi-card opacity-50">
+            <div class="kpi-icon kpi-icon-blocs">💰</div>
+            <div>
+                <div class="kpi-value" style="font-size:1.25rem;filter:blur(4px)">X.X M$</div>
+                <div class="kpi-label">Coût AFE total</div>
+                <div class="text-muted" style="font-size:.68rem">accès Gestionnaire+</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="kpi-card opacity-50">
+            <div class="kpi-icon kpi-icon-operateurs">💸</div>
+            <div>
+                <div class="kpi-value" style="font-size:1.25rem;filter:blur(4px)">X.X M$</div>
+                <div class="kpi-label">Coût réel total</div>
+                <div class="text-muted" style="font-size:.68rem">accès Gestionnaire+</div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
 {# ── Répartition par statut + type ─────────────────────────────────────── #}
 <div class="row g-3 mb-4">
 

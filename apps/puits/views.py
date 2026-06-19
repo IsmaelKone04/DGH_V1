@@ -17,7 +17,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
-from django.db.models import Count, Q, Value
+from django.db.models import Avg, Count, Q, Sum, Value
 from django.db.models.functions import Replace
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -33,6 +33,18 @@ from .forms import ForageForm, HorizonFormSet, PuitsForm
 from .models import Environnement, Forage, Puits, StatutPuits, TypePuits
 
 PAR_PAGE = 25
+
+
+def _fmt_millions_usd(valeur):
+    """Formate un montant USD en M$ ou K$ selon l'ordre de grandeur."""
+    if valeur is None:
+        return None
+    v = float(valeur)
+    if v >= 1_000_000:
+        return f"{v / 1_000_000:.1f} M$"
+    if v >= 1_000:
+        return f"{v / 1_000:.0f} K$"
+    return f"{v:.0f} $"
 
 
 @login_required
@@ -74,6 +86,39 @@ def accueil(request):
     statut_choices = {v: l for v, l in StatutPuits.choices}
     type_choices = {v: l for v, l in TypePuits.choices}
 
+    # ── KPI améliorés (#9) ──────────────────────────────────────────────────
+    agregats = Forage.objects.aggregate(
+        somme_afe=Sum("budget_afe_usd"),
+        somme_cout=Sum("cout_reel_usd"),
+        duree_moy=Avg("duree_jours"),
+    )
+
+    # Taux de succès : puits producteurs / puits avec statut connu (hors INCONNU)
+    _STATUTS_SUCCES = [
+        StatutPuits.GAZ, StatutPuits.HUILE, StatutPuits.GAZ_HUILE,
+        StatutPuits.GAZ_CONDENSAT, StatutPuits.EN_SERVICE, StatutPuits.POSITIF,
+    ]
+    nb_succes = Puits.objects.filter(
+        est_supprime=False, statut__in=_STATUTS_SUCCES
+    ).count()
+    nb_avec_statut = (
+        Puits.objects.filter(est_supprime=False)
+        .exclude(statut__isnull=True)
+        .exclude(statut=StatutPuits.INCONNU)
+        .count()
+    )
+    taux_succes = round(nb_succes / nb_avec_statut * 100) if nb_avec_statut else None
+
+    # Ratio coût réel / AFE (dépassement budgétaire)
+    somme_afe = agregats["somme_afe"]
+    somme_cout = agregats["somme_cout"]
+    if somme_afe and somme_cout and float(somme_afe) > 0:
+        ratio_cout_afe = round(float(somme_cout) / float(somme_afe) * 100)
+    else:
+        ratio_cout_afe = None
+
+    duree_moy = round(float(agregats["duree_moy"]), 1) if agregats["duree_moy"] else None
+
     return render(request, "accueil.html", {
         "nb_puits": nb_puits,
         "nb_forages": nb_forages,
@@ -88,6 +133,14 @@ def accueil(request):
         "type_choices": type_choices,
         "total_statut": sum(r["n"] for r in par_statut) or 1,
         "total_type": sum(r["n"] for r in par_type) or 1,
+        # KPI améliorés (#9)
+        "taux_succes": taux_succes,
+        "nb_succes": nb_succes,
+        "nb_avec_statut": nb_avec_statut,
+        "duree_moy": duree_moy,
+        "somme_afe_fmt": _fmt_millions_usd(somme_afe),
+        "somme_cout_fmt": _fmt_millions_usd(somme_cout),
+        "ratio_cout_afe": ratio_cout_afe,
     })
 
 _CHAMPS_TRI = {
