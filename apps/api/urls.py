@@ -23,7 +23,9 @@ router.register(r"formations", views.FormationViewSet, basename="formation")
 
 urlpatterns = [
     path("", include(router.urls)),
+    # Statistiques agrégées — accessibles via les deux routes (correction #29)
     path("statistiques/", views.StatistiquesView.as_view(), name="api-statistiques"),
+    path("stats/", views.StatistiquesView.as_view(), name="api-stats"),
     path("recherche/", views.RechercheView.as_view(), name="api-recherche"),
     # Authentification par token DRF classique
     path("token/", token_views.obtain_auth_token, name="api-token"),
