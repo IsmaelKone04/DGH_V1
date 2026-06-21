@@ -66,3 +66,36 @@ class HistoriqueImport(models.Model):
 
     def __str__(self):
         return f"{self.nom_fichier} — {self.date_import:%Y-%m-%d %H:%M} ({self.get_statut_display()})"
+
+
+class ConfigurationWebhook(models.Model):
+    """Endpoint HTTP notifié après chaque import confirmé (correction #30).
+
+    Le payload JSON est signé via HMAC-SHA256 (en-tête X-Sigfor-Signature)
+    si un secret est renseigné, ce qui permet au destinataire de vérifier
+    l'authenticité de la notification.
+    """
+
+    url = models.URLField(max_length=500, verbose_name="URL de destination")
+    secret = models.CharField(
+        max_length=255,
+        blank=True,
+        verbose_name="Secret HMAC",
+        help_text=(
+            "Clé secrète pour signer le payload (X-Sigfor-Signature sha256=…). "
+            "Laisser vide pour désactiver la signature."
+        ),
+    )
+    actif = models.BooleanField(default=True, verbose_name="Actif")
+    description = models.CharField(max_length=255, blank=True, verbose_name="Description")
+    date_creation = models.DateTimeField(auto_now_add=True, verbose_name="Créé le")
+
+    class Meta:
+        verbose_name = "Configuration webhook"
+        verbose_name_plural = "Configurations webhook"
+        ordering = ["url"]
+
+    def __str__(self):
+        etat = "actif" if self.actif else "inactif"
+        label = f" — {self.description}" if self.description else ""
+        return f"{self.url}{label} ({etat})"
