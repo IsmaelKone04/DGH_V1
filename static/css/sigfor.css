@@ -225,3 +225,71 @@ main.container { padding-bottom: 3rem; }
   .kpi-card .kpi-value { font-size: 1.4rem; }
   .bandeau-puits { flex-direction: column; }
 }
+
+/* ============================================================
+   MODE SOMBRE (correction #31)
+   Bootstrap 5.3 gère les composants natifs via data-bs-theme="dark"
+   sur <html>. Ces règles couvrent uniquement les classes SIGFOR
+   personnalisées non gérées par Bootstrap.
+   ============================================================ */
+
+[data-bs-theme="dark"] {
+  --sg-amber-bg:  #2a1f00;
+  --sg-border:    #2d3748;
+  --sg-shadow:    0 1px 4px rgba(0,0,0,.35);
+  --sg-shadow-md: 0 2px 12px rgba(0,0,0,.5);
+}
+
+[data-bs-theme="dark"] body { background: #0f172a; color: #e2e8f0; }
+
+/* Cartes */
+[data-bs-theme="dark"] .card              { background: #1e293b; border-color: #2d3748; }
+[data-bs-theme="dark"] .card-header       { background: #1e293b; color: #94a3b8; border-color: #2d3748; }
+[data-bs-theme="dark"] .card-header.accent{ background: var(--sg-navy); color: #fff; }
+[data-bs-theme="dark"] .card-body         { background: #1e293b; }
+
+/* Formulaires filtre */
+[data-bs-theme="dark"] .form-filtres      { background: #1e293b; border-color: #2d3748; }
+[data-bs-theme="dark"] .form-filtres .form-label { color: #94a3b8; }
+
+/* KPI dashboard */
+[data-bs-theme="dark"] .kpi-card          { background: #1e293b; border-color: #2d3748; }
+[data-bs-theme="dark"] .kpi-card .kpi-value { color: #e2e8f0; }
+[data-bs-theme="dark"] .kpi-card .kpi-label { color: #94a3b8; }
+
+/* Tableaux */
+[data-bs-theme="dark"] .table-hover tbody tr:hover { background: rgba(255,255,255,.05); }
+[data-bs-theme="dark"] .table-sigfor thead          { background: var(--sg-navy); }
+
+/* Barre de progression */
+[data-bs-theme="dark"] .stat-bar-wrap  { background: #2d3748; }
+[data-bs-theme="dark"] .mini-progress  { background: #2d3748; }
+
+/* DL descriptif */
+[data-bs-theme="dark"] .dl-sigfor dt  { color: #64748b; }
+[data-bs-theme="dark"] .dl-sigfor dd  { color: #e2e8f0; }
+
+/* Dropdown dans la navbar (déjà sombre, pas de changement) */
+[data-bs-theme="dark"] .navbar-sigfor .dropdown-menu  { background: #1e293b; border: 1px solid #2d3748; }
+[data-bs-theme="dark"] .navbar-sigfor .dropdown-item  { color: #e2e8f0; }
+[data-bs-theme="dark"] .navbar-sigfor .dropdown-item:hover { background: #2d3748; }
+
+/* Bandeau puits — déjà sombre (gradient navy), inchangé */
+
+/* Page connexion */
+[data-bs-theme="dark"] .login-card   { background: #1e293b; }
+[data-bs-theme="dark"] .login-body   { background: #1e293b; }
+
+/* Bouton de bascule thème */
+.btn-theme-toggle {
+  background: rgba(255,255,255,.12);
+  border: 1px solid rgba(255,255,255,.25);
+  color: #fff;
+  font-size: .78rem;
+  padding: .28rem .65rem;
+  border-radius: .35rem;
+  cursor: pointer;
+  transition: background .15s;
+  white-space: nowrap;
+}
+.btn-theme-toggle:hover { background: rgba(255,255,255,.22); }
