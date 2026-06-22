@@ -114,6 +114,14 @@
                         {{ user.get_role_display }}
                     </span>
                 </div>
+                <button type="button"
+                        class="btn btn-outline-light btn-sm px-2"
+                        style="font-size:.75rem;opacity:.7"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modal-raccourcis"
+                        title="Raccourcis clavier (?)">
+                    ?
+                </button>
                 <form method="post" action="{% url 'comptes:deconnexion' %}" class="d-inline">
                     {% csrf_token %}
                     <button type="submit" class="btn btn-outline-light btn-sm" style="font-size:.78rem">Déconnexion</button>
@@ -150,6 +158,88 @@
         integrity="sha384-YvpcrYf0tY3lHB60NNkmXc4s9bIOgUxi8T/jzmFCXNKv9lBNtVxf5yvdTZNEtE5"
         crossorigin="anonymous"></script>
 {% block scripts %}{% endblock %}
+
+{% if user.is_authenticated %}
+{# URLs de navigation pour les raccourcis clavier #}
+<script>
+window.SIGFOR_URLS = {
+    accueil:  "{% url 'puits:accueil' %}",
+    puits:    "{% url 'puits:liste' %}",
+    forages:  "{% url 'puits:liste_forages' %}",
+    carte:    "{% url 'puits:carte' %}"
+};
+</script>
+<script src="{% static 'js/raccourcis.js' %}"></script>
+{% endif %}
+
+{# ── Modal raccourcis clavier (correction #33) ─────────────────────────── #}
+{% if user.is_authenticated %}
+<div class="modal fade" id="modal-raccourcis" tabindex="-1" aria-labelledby="modal-raccourcis-titre" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modal-raccourcis-titre">Raccourcis clavier</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted small mb-3">
+                    Les raccourcis sont désactivés quand le curseur est dans un champ de saisie.
+                </p>
+                <table class="table table-sm table-borderless mb-0">
+                    <tbody>
+                        <tr>
+                            <td class="text-end" style="width:45%">
+                                <kbd class="kbd-sigfor">?</kbd>
+                            </td>
+                            <td class="text-muted ps-3">Afficher / masquer cette aide</td>
+                        </tr>
+                        <tr>
+                            <td class="text-end">
+                                <kbd class="kbd-sigfor">/</kbd>
+                            </td>
+                            <td class="text-muted ps-3">Focaliser la barre de recherche</td>
+                        </tr>
+                        <tr>
+                            <td class="text-end">
+                                <kbd class="kbd-sigfor">Échap</kbd>
+                            </td>
+                            <td class="text-muted ps-3">Fermer ce modal / quitter la recherche</td>
+                        </tr>
+                        <tr><td colspan="2"><hr class="my-2"></td></tr>
+                        <tr>
+                            <td class="text-end">
+                                <kbd class="kbd-sigfor">g</kbd> puis <kbd class="kbd-sigfor">h</kbd>
+                            </td>
+                            <td class="text-muted ps-3">Aller à l'accueil</td>
+                        </tr>
+                        <tr>
+                            <td class="text-end">
+                                <kbd class="kbd-sigfor">g</kbd> puis <kbd class="kbd-sigfor">p</kbd>
+                            </td>
+                            <td class="text-muted ps-3">Aller à la liste des puits</td>
+                        </tr>
+                        <tr>
+                            <td class="text-end">
+                                <kbd class="kbd-sigfor">g</kbd> puis <kbd class="kbd-sigfor">f</kbd>
+                            </td>
+                            <td class="text-muted ps-3">Aller à la liste des forages</td>
+                        </tr>
+                        <tr>
+                            <td class="text-end">
+                                <kbd class="kbd-sigfor">g</kbd> puis <kbd class="kbd-sigfor">c</kbd>
+                            </td>
+                            <td class="text-muted ps-3">Aller à la carte</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Fermer</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
 
 <script>
 /* Mode sombre/clair — correction #31 */
