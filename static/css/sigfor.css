@@ -5,35 +5,36 @@
 
 /* --- Variables globales ----------------------------------- */
 :root {
-  --sg-navy:       #0d2137;
-  --sg-navy-light: #163352;
-  --sg-amber:      #c87800;
-  --sg-amber-bg:   #fff8ec;
-  --sg-border:     #dee2e6;
+  --sg-navy:       #1b3a5c;
+  --sg-navy-light: #1e4976;
+  --sg-amber:      #b45309;
+  --sg-amber-bg:   #fffbf2;
+  --sg-border:     #e5e7eb;
   --sg-radius:     .5rem;
-  --sg-shadow:     0 1px 4px rgba(0,0,0,.08);
-  --sg-shadow-md:  0 2px 12px rgba(0,0,0,.12);
+  --sg-shadow:     0 1px 3px rgba(0,0,0,.06);
+  --sg-shadow-md:  0 4px 16px rgba(0,0,0,.08);
 }
 
 /* --- Barre de navigation ---------------------------------- */
 .navbar-sigfor {
   background: var(--sg-navy) !important;
-  border-bottom: 3px solid var(--sg-amber);
+  border-bottom: 2px solid rgba(180,83,9,.5);
   box-shadow: var(--sg-shadow-md);
 }
 .navbar-sigfor .navbar-brand {
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   font-weight: 700;
-  letter-spacing: .04em;
+  letter-spacing: .06em;
   color: #fff !important;
 }
 .navbar-sigfor .navbar-brand .brand-accent {
-  color: #f5a623;
+  color: #fbbf24;
 }
 .navbar-sigfor .nav-link {
-  color: rgba(255,255,255,.82) !important;
-  font-size: .875rem;
-  padding: .4rem .75rem !important;
+  color: rgba(255,255,255,.78) !important;
+  font-size: .85rem;
+  font-weight: 500;
+  padding: .38rem .7rem !important;
   border-radius: .35rem;
   transition: background .15s, color .15s;
 }
@@ -54,8 +55,11 @@
 
 /* --- Fond global ------------------------------------------ */
 body {
-  background: #f4f6f9;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  background: #f5f6f8;
   font-size: .9rem;
+  color: #1e293b;
+  -webkit-font-smoothing: antialiased;
 }
 main.container { padding-bottom: 3rem; }
 
@@ -64,15 +68,22 @@ main.container { padding-bottom: 3rem; }
   border: 1px solid var(--sg-border);
   border-radius: var(--sg-radius);
   box-shadow: var(--sg-shadow);
+  background: #fff;
+  transition: box-shadow .2s ease, transform .2s ease;
+}
+.card:hover {
+  box-shadow: 0 6px 24px rgba(0,0,0,.10);
+  transform: translateY(-2px);
 }
 .card-header {
   background: #fff;
   border-bottom: 1px solid var(--sg-border);
-  font-size: .82rem;
+  font-size: .73rem;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: .05em;
-  color: #495057;
-  padding: .6rem 1rem;
+  letter-spacing: .06em;
+  color: #64748b;
+  padding: .65rem 1rem;
 }
 .card-header.accent {
   background: var(--sg-navy);
@@ -82,48 +93,50 @@ main.container { padding-bottom: 3rem; }
 
 /* --- Tableaux --------------------------------------------- */
 .table thead th {
-  font-size: .78rem;
+  font-size: .73rem;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: .04em;
-  color: #6c757d;
-  border-bottom-width: 2px;
+  letter-spacing: .05em;
+  color: #64748b;
+  border-bottom: 2px solid var(--sg-border);
   white-space: nowrap;
   vertical-align: middle;
+  background: #fafbfc;
 }
-.table tbody td { vertical-align: middle; }
-.table-hover tbody tr:hover { background: #f0f4f8; }
+.table tbody td { vertical-align: middle; color: #334155; }
+.table-hover tbody tr:hover { background: #f8fafc; }
 .table-sigfor thead { background: var(--sg-navy); }
 .table-sigfor thead th { color: rgba(255,255,255,.85); border-color: rgba(255,255,255,.15); }
 
-/* --- Badges statut (couleurs métier) ---------------------- */
-.badge-statut { font-size: .72rem; font-weight: 600; padding: .3em .65em; border-radius: 20px; letter-spacing: .02em; }
+/* --- Badges statut (sobres, bordure fine) ------------------ */
+.badge-statut { font-size: .7rem; font-weight: 600; padding: .25em .6em; border-radius: 20px; letter-spacing: .02em; border: 1px solid transparent; }
 
-.badge-statut-GAZ         { background:#d1fae5; color:#065f46; }
-.badge-statut-HUILE       { background:#fef3c7; color:#92400e; }
-.badge-statut-GAZ_HUILE   { background:#dbeafe; color:#1e40af; }
-.badge-statut-GAZ_CONDENSAT { background:#ccfbf1; color:#0f766e; }
-.badge-statut-SEC         { background:#f3f4f6; color:#4b5563; border:1px solid #d1d5db; }
-.badge-statut-EN_SERVICE  { background:#e0e7ff; color:#3730a3; }
-.badge-statut-INCONNU     { background:#f9fafb; color:#9ca3af; border:1px solid #e5e7eb; }
+.badge-statut-GAZ           { background:#ecfdf5; color:#065f46; border-color:#a7f3d0; }
+.badge-statut-HUILE         { background:#fefce8; color:#713f12; border-color:#fde68a; }
+.badge-statut-GAZ_HUILE     { background:#eff6ff; color:#1e40af; border-color:#bfdbfe; }
+.badge-statut-GAZ_CONDENSAT { background:#f0fdfa; color:#0f766e; border-color:#99f6e4; }
+.badge-statut-SEC           { background:#f8fafc; color:#475569; border-color:#cbd5e1; }
+.badge-statut-EN_SERVICE    { background:#f5f3ff; color:#4338ca; border-color:#c4b5fd; }
+.badge-statut-INCONNU       { background:#f8fafc; color:#94a3b8; border-color:#e2e8f0; }
 
 /* --- Badges type de puits --------------------------------- */
-.badge-type { font-size: .72rem; font-weight: 600; padding: .3em .65em; border-radius: 20px; }
+.badge-type { font-size: .7rem; font-weight: 600; padding: .25em .6em; border-radius: 20px; border: 1px solid transparent; }
 
-.badge-type-EXPLORATION   { background:#ede9fe; color:#5b21b6; }
-.badge-type-DEVELOPPEMENT { background:#dbeafe; color:#1d4ed8; }
-.badge-type-EVALUATION    { background:#ecfeff; color:#0e7490; }
-.badge-type-PRODUCTION    { background:#dcfce7; color:#15803d; }
-.badge-type-INJECTION     { background:#ffedd5; color:#c2410c; }
+.badge-type-EXPLORATION   { background:#faf5ff; color:#6d28d9; border-color:#ddd6fe; }
+.badge-type-DEVELOPPEMENT { background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe; }
+.badge-type-EVALUATION    { background:#ecfeff; color:#0e7490; border-color:#a5f3fc; }
+.badge-type-PRODUCTION    { background:#f0fdf4; color:#166534; border-color:#bbf7d0; }
+.badge-type-INJECTION     { background:#fff7ed; color:#c2410c; border-color:#fed7aa; }
 
 /* --- Badges environnement --------------------------------- */
-.badge-env { font-size: .72rem; font-weight: 600; padding: .3em .65em; border-radius: 20px; }
-.badge-env-ONSHORE  { background:#fef9c3; color:#854d0e; }
-.badge-env-OFFSHORE { background:#e0f2fe; color:#075985; }
+.badge-env { font-size: .7rem; font-weight: 600; padding: .25em .6em; border-radius: 20px; border: 1px solid transparent; }
+.badge-env-ONSHORE  { background:#fefce8; color:#854d0e; border-color:#fde68a; }
+.badge-env-OFFSHORE { background:#f0f9ff; color:#075985; border-color:#bae6fd; }
 
 /* --- Badges rôle utilisateur ------------------------------ */
-.badge-role-ADMIN        { background:#fce7f3; color:#9d174d; }
-.badge-role-GESTIONNAIRE { background:#ede9fe; color:#5b21b6; }
-.badge-role-LECTEUR      { background:#f3f4f6; color:#374151; }
+.badge-role-ADMIN        { background:#fff1f2; color:#9f1239; border:1px solid #fecdd3; border-radius:20px; font-size:.65rem; padding:.2em .55em; }
+.badge-role-GESTIONNAIRE { background:#faf5ff; color:#6d28d9; border:1px solid #ddd6fe; border-radius:20px; font-size:.65rem; padding:.2em .55em; }
+.badge-role-LECTEUR      { background:#f8fafc; color:#475569; border:1px solid #cbd5e1; border-radius:20px; font-size:.65rem; padding:.2em .55em; }
 
 /* --- Formulaires filtre ----------------------------------- */
 .form-filtres {
@@ -147,6 +160,11 @@ main.container { padding-bottom: 3rem; }
   display: flex;
   align-items: center;
   gap: 1.1rem;
+  transition: box-shadow .2s ease, transform .2s ease;
+}
+.kpi-card:hover {
+  box-shadow: 0 8px 28px rgba(0,0,0,.11);
+  transform: translateY(-3px);
 }
 .kpi-card .kpi-icon {
   width: 48px; height: 48px;
@@ -158,13 +176,13 @@ main.container { padding-bottom: 3rem; }
 .kpi-card .kpi-value { font-size: 1.75rem; font-weight: 700; line-height: 1; color: var(--sg-navy); }
 .kpi-card .kpi-label { font-size: .78rem; color: #6c757d; text-transform: uppercase; letter-spacing: .05em; margin-top: .15rem; }
 
-.kpi-icon-puits     { background: #dbeafe; color: #1d4ed8; }
-.kpi-icon-forages   { background: #dcfce7; color: #15803d; }
-.kpi-icon-blocs     { background: #fef3c7; color: #92400e; }
-.kpi-icon-operateurs{ background: #ede9fe; color: #5b21b6; }
+.kpi-icon-puits     { background: #eff6ff; color: #1d4ed8; }
+.kpi-icon-forages   { background: #f0fdf4; color: #166534; }
+.kpi-icon-blocs     { background: #fefce8; color: #854d0e; }
+.kpi-icon-operateurs{ background: #faf5ff; color: #6d28d9; }
 
 /* --- Stat bar (distribution visuelle) -------------------- */
-.stat-bar-wrap { background: #f3f4f6; border-radius: 20px; height: 8px; overflow: hidden; display:flex; }
+.stat-bar-wrap { background: #f1f5f9; border-radius: 20px; height: 8px; overflow: hidden; display:flex; }
 .stat-bar-seg  { height: 100%; transition: width .3s; }
 
 /* --- Bandeau puits (forage-detail) ----------------------- */
@@ -216,8 +234,8 @@ main.container { padding-bottom: 3rem; }
 .alert { border-radius: var(--sg-radius); font-size: .875rem; }
 
 /* --- DL descriptif ---------------------------------------- */
-.dl-sigfor dt { font-size: .78rem; text-transform: uppercase; color: #9ca3af; letter-spacing: .04em; font-weight: 600; margin-bottom: 0; }
-.dl-sigfor dd { font-weight: 500; color: #1f2937; margin-bottom: .75rem; }
+.dl-sigfor dt { font-size: .72rem; font-weight: 600; text-transform: uppercase; color: #94a3b8; letter-spacing: .05em; margin-bottom: 0; }
+.dl-sigfor dd { font-weight: 500; color: #1e293b; margin-bottom: .75rem; }
 
 /* --- Responsive tweaks ------------------------------------ */
 
@@ -309,65 +327,111 @@ main.container { padding-bottom: 3rem; }
    ============================================================ */
 
 [data-bs-theme="dark"] {
-  --sg-amber-bg:  #2a1f00;
-  --sg-border:    #2d3748;
-  --sg-shadow:    0 1px 4px rgba(0,0,0,.35);
-  --sg-shadow-md: 0 2px 12px rgba(0,0,0,.5);
+  --sg-amber-bg:  #281a00;
+  --sg-border:    #243044;
+  --sg-shadow:    0 1px 3px rgba(0,0,0,.4);
+  --sg-shadow-md: 0 4px 16px rgba(0,0,0,.55);
 }
 
-[data-bs-theme="dark"] body { background: #0f172a; color: #e2e8f0; }
+[data-bs-theme="dark"] body {
+  background: #0b1220;
+  color: #e2e8f0;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
 
 /* Cartes */
-[data-bs-theme="dark"] .card              { background: #1e293b; border-color: #2d3748; }
-[data-bs-theme="dark"] .card-header       { background: #1e293b; color: #94a3b8; border-color: #2d3748; }
+[data-bs-theme="dark"] .card              { background: #162032; border-color: #243044; }
+[data-bs-theme="dark"] .card:hover        { box-shadow: 0 6px 24px rgba(0,0,0,.45); }
+[data-bs-theme="dark"] .card-header       { background: #162032; color: #7c92ad; border-color: #243044; }
 [data-bs-theme="dark"] .card-header.accent{ background: var(--sg-navy); color: #fff; }
-[data-bs-theme="dark"] .card-body         { background: #1e293b; }
-
-/* Formulaires filtre */
-[data-bs-theme="dark"] .form-filtres      { background: #1e293b; border-color: #2d3748; }
-[data-bs-theme="dark"] .form-filtres .form-label { color: #94a3b8; }
-
-/* KPI dashboard */
-[data-bs-theme="dark"] .kpi-card          { background: #1e293b; border-color: #2d3748; }
-[data-bs-theme="dark"] .kpi-card .kpi-value { color: #e2e8f0; }
-[data-bs-theme="dark"] .kpi-card .kpi-label { color: #94a3b8; }
+[data-bs-theme="dark"] .card-body         { background: #162032; }
+[data-bs-theme="dark"] .kpi-card          { background: #162032; border-color: #243044; }
+[data-bs-theme="dark"] .kpi-card:hover    { box-shadow: 0 8px 28px rgba(0,0,0,.55); }
 
 /* Tableaux */
-[data-bs-theme="dark"] .table-hover tbody tr:hover { background: rgba(255,255,255,.05); }
+[data-bs-theme="dark"] .table thead th    { background: #0f1a28; color: #7c92ad; border-color: #243044; }
+[data-bs-theme="dark"] .table tbody td    { color: #cbd5e1; }
+[data-bs-theme="dark"] .table-hover tbody tr:hover { background: rgba(255,255,255,.04); }
 [data-bs-theme="dark"] .table-sigfor thead          { background: var(--sg-navy); }
 
+/* Badges statut mode sombre */
+[data-bs-theme="dark"] .badge-statut-GAZ           { background:#052e16; color:#6ee7b7; border-color:#064e3b; }
+[data-bs-theme="dark"] .badge-statut-HUILE         { background:#2d1a00; color:#fcd34d; border-color:#451f00; }
+[data-bs-theme="dark"] .badge-statut-GAZ_HUILE     { background:#0c1d4e; color:#93c5fd; border-color:#1e3a8a; }
+[data-bs-theme="dark"] .badge-statut-GAZ_CONDENSAT { background:#022c22; color:#5eead4; border-color:#0f4c3a; }
+[data-bs-theme="dark"] .badge-statut-SEC           { background:#1e293b; color:#94a3b8; border-color:#334155; }
+[data-bs-theme="dark"] .badge-statut-EN_SERVICE    { background:#1e1b4b; color:#a5b4fc; border-color:#312e81; }
+[data-bs-theme="dark"] .badge-statut-INCONNU       { background:#1e293b; color:#64748b; border-color:#2d3748; }
+
+/* Badges type mode sombre */
+[data-bs-theme="dark"] .badge-type-EXPLORATION   { background:#1e0a3c; color:#c4b5fd; border-color:#4c1d95; }
+[data-bs-theme="dark"] .badge-type-DEVELOPPEMENT { background:#0c1d4e; color:#93c5fd; border-color:#1e3a8a; }
+[data-bs-theme="dark"] .badge-type-EVALUATION    { background:#012b30; color:#67e8f9; border-color:#0e4f5e; }
+[data-bs-theme="dark"] .badge-type-PRODUCTION    { background:#052e16; color:#86efac; border-color:#064e3b; }
+[data-bs-theme="dark"] .badge-type-INJECTION     { background:#2c0f00; color:#fdba74; border-color:#431407; }
+
+/* Badges env mode sombre */
+[data-bs-theme="dark"] .badge-env-ONSHORE  { background:#2d1a00; color:#fcd34d; border-color:#451f00; }
+[data-bs-theme="dark"] .badge-env-OFFSHORE { background:#0c2340; color:#7dd3fc; border-color:#164e63; }
+
+/* Badges rôle mode sombre */
+[data-bs-theme="dark"] .badge-role-ADMIN        { background:#2d0a14; color:#fda4af; border-color:#881337; }
+[data-bs-theme="dark"] .badge-role-GESTIONNAIRE { background:#1e0a3c; color:#c4b5fd; border-color:#4c1d95; }
+[data-bs-theme="dark"] .badge-role-LECTEUR      { background:#1e293b; color:#94a3b8; border-color:#334155; }
+
+/* Formulaires filtre */
+[data-bs-theme="dark"] .form-filtres      { background: #162032; border-color: #243044; }
+[data-bs-theme="dark"] .form-filtres .form-label { color: #7c92ad; }
+
+/* KPI dashboard */
+[data-bs-theme="dark"] .kpi-card .kpi-value { color: #e2e8f0; }
+[data-bs-theme="dark"] .kpi-card .kpi-label { color: #7c92ad; }
+
+[data-bs-theme="dark"] .kpi-icon-puits     { background: #0c1d4e; color: #93c5fd; }
+[data-bs-theme="dark"] .kpi-icon-forages   { background: #052e16; color: #86efac; }
+[data-bs-theme="dark"] .kpi-icon-blocs     { background: #2d1a00; color: #fcd34d; }
+[data-bs-theme="dark"] .kpi-icon-operateurs{ background: #1e0a3c; color: #c4b5fd; }
+
 /* Barre de progression */
-[data-bs-theme="dark"] .stat-bar-wrap  { background: #2d3748; }
-[data-bs-theme="dark"] .mini-progress  { background: #2d3748; }
+[data-bs-theme="dark"] .stat-bar-wrap  { background: #243044; }
+[data-bs-theme="dark"] .mini-progress  { background: #243044; }
 
 /* DL descriptif */
-[data-bs-theme="dark"] .dl-sigfor dt  { color: #64748b; }
+[data-bs-theme="dark"] .dl-sigfor dt  { color: #475569; }
 [data-bs-theme="dark"] .dl-sigfor dd  { color: #e2e8f0; }
 
-/* Dropdown dans la navbar (déjà sombre, pas de changement) */
-[data-bs-theme="dark"] .navbar-sigfor .dropdown-menu  { background: #1e293b; border: 1px solid #2d3748; }
-[data-bs-theme="dark"] .navbar-sigfor .dropdown-item  { color: #e2e8f0; }
-[data-bs-theme="dark"] .navbar-sigfor .dropdown-item:hover { background: #2d3748; }
+/* Breadcrumb */
+[data-bs-theme="dark"] .breadcrumb-item a      { color: #7dd3fc; }
+[data-bs-theme="dark"] .breadcrumb-item.active { color: #475569; }
 
-/* Bandeau puits — déjà sombre (gradient navy), inchangé */
+/* Dropdown navbar */
+[data-bs-theme="dark"] .navbar-sigfor .dropdown-menu  { background: #162032; border: 1px solid #243044; }
+[data-bs-theme="dark"] .navbar-sigfor .dropdown-item  { color: #e2e8f0; }
+[data-bs-theme="dark"] .navbar-sigfor .dropdown-item:hover { background: #1e293b; }
 
 /* Page connexion */
-[data-bs-theme="dark"] .login-card   { background: #1e293b; }
-[data-bs-theme="dark"] .login-body   { background: #1e293b; }
+[data-bs-theme="dark"] .login-card   { background: #162032; }
+[data-bs-theme="dark"] .login-body   { background: #162032; }
 
-/* Bouton de bascule thème */
+/* Bouton de bascule jour/nuit */
 .btn-theme-toggle {
   background: rgba(255,255,255,.12);
-  border: 1px solid rgba(255,255,255,.25);
+  border: 1px solid rgba(255,255,255,.3);
   color: #fff;
   font-size: .78rem;
-  padding: .28rem .65rem;
-  border-radius: .35rem;
+  padding: .28rem .7rem;
+  border-radius: 2rem;
   cursor: pointer;
-  transition: background .15s;
+  transition: background .2s, border-color .2s;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  letter-spacing: .01em;
 }
-.btn-theme-toggle:hover { background: rgba(255,255,255,.22); }
+.btn-theme-toggle:hover { background: rgba(255,255,255,.25); border-color: rgba(255,255,255,.5); }
+[data-bs-theme="dark"] .btn-theme-toggle { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.2); }
+[data-bs-theme="dark"] .btn-theme-toggle:hover { background: rgba(255,255,255,.18); }
 
 /* Touches clavier dans le modal d'aide (correction #33) */
 .kbd-sigfor {
@@ -394,13 +458,17 @@ main.container { padding-bottom: 3rem; }
 .sg-btn-favori.actif { color: #b45309; border-color: #b45309; }
 
 /* Tableau comparaison de puits — correction #35 */
-.sg-comparer-table th:first-child { background: #f8fafc; }
-.sg-compare-diff { background: rgba(245, 158, 11, .09); }
-.sg-compare-diff th:first-child { background: rgba(245, 158, 11, .14); }
+.sg-comparer-table th:first-child { background: #fafbfc; }
+.sg-compare-diff { background: rgba(251, 191, 36, .07); }
+.sg-compare-diff th:first-child { background: rgba(251, 191, 36, .12); }
 .sg-compare-diff-legend {
   display: inline-block;
   width: 1rem; height: .75rem;
-  background: rgba(245, 158, 11, .18);
-  border: 1px solid rgba(245, 158, 11, .4);
+  background: rgba(251, 191, 36, .15);
+  border: 1px solid rgba(251, 191, 36, .35);
   vertical-align: middle;
 }
+
+[data-bs-theme="dark"] .sg-comparer-table th:first-child { background: #0f1a28; }
+[data-bs-theme="dark"] .sg-compare-diff { background: rgba(251, 191, 36, .06); }
+[data-bs-theme="dark"] .sg-compare-diff th:first-child { background: rgba(251, 191, 36, .1); }
