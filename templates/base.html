@@ -81,7 +81,7 @@
 
             {# ── Barre de recherche globale (#10) ─────────────────────────── #}
             <form method="get" action="{% url 'puits:recherche_globale' %}"
-                  class="d-flex ms-2" style="max-width:240px">
+                  class="d-flex ms-2 sg-search-form" style="max-width:240px">
                 <input type="text"
                        name="q"
                        value="{% if request.resolver_match.url_name == 'recherche_globale' %}{{ request.GET.q|default:'' }}{% endif %}"
@@ -97,7 +97,7 @@
                 </button>
             </form>
 
-            <div class="d-flex align-items-center gap-3 ms-3">
+            <div class="d-flex align-items-center gap-3 ms-3 sg-user-zone">
                 {# Bouton bascule mode sombre/clair (correction #31) #}
                 <button id="btn-theme-toggle"
                         class="btn-theme-toggle"

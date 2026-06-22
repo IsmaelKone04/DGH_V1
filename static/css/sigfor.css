@@ -220,10 +220,85 @@ main.container { padding-bottom: 3rem; }
 .dl-sigfor dd { font-weight: 500; color: #1f2937; margin-bottom: .75rem; }
 
 /* --- Responsive tweaks ------------------------------------ */
+
+/* ≤ lg (991 px) — navbar réduite (collapsed) */
+@media (max-width: 991.98px) {
+  .sg-search-form {
+    max-width: 100% !important;
+    width: 100%;
+    margin-left: 0 !important;
+    margin-top: .5rem;
+  }
+  .sg-user-zone {
+    flex-wrap: wrap !important;
+    margin-left: 0 !important;
+    margin-top: .5rem;
+    gap: .5rem !important;
+    width: 100%;
+    padding-bottom: .5rem;
+  }
+}
+
+/* ≤ md (768 px) */
 @media (max-width: 768px) {
   .kpi-card { padding: .9rem 1rem; }
   .kpi-card .kpi-value { font-size: 1.4rem; }
-  .bandeau-puits { flex-direction: column; }
+
+  /* Bandeau forage-detail */
+  .bandeau-puits { flex-direction: column; gap: .75rem; }
+  .bandeau-puits .sep {
+    padding-left: 0 !important;
+    border-left: none;
+    border-top: 1px solid rgba(255,255,255,.2);
+    padding-top: .6rem;
+    width: 100%;
+  }
+  .bandeau-puits .ms-auto { margin-left: 0 !important; }
+
+  /* En-têtes de page (titre + boutons actions) */
+  .en-tete-page {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: .6rem;
+  }
+  .en-tete-page .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+    width: 100%;
+  }
+}
+
+/* ≤ sm (576 px) — téléphones */
+@media (max-width: 576px) {
+  /* KPI */
+  .kpi-card { padding: .75rem; gap: .65rem; }
+  .kpi-card .kpi-icon { width: 40px; height: 40px; font-size: 1.1rem; border-radius: 9px; }
+  .kpi-card .kpi-value { font-size: 1.2rem; }
+  .kpi-card .kpi-label { font-size: .7rem; }
+
+  /* Formulaires filtre — étiquettes compactes */
+  .form-filtres .input-group-text { font-size: .68rem; padding: .22rem .38rem; }
+
+  /* Tableaux */
+  .table thead th { font-size: .71rem; }
+  .btn-table { font-size: .67rem; padding: .12rem .34rem; }
+
+  /* Boutons export groupés */
+  .btn-export-groupe { flex-wrap: wrap; }
+
+  /* Pagination */
+  .pagination .page-link { padding: .25rem .5rem; font-size: .78rem; }
+
+  /* Fil d'Ariane */
+  .breadcrumb { font-size: .75rem; }
+  .breadcrumb-item + .breadcrumb-item::before { padding-right: .3rem; padding-left: .3rem; }
+
+  /* Titres de section */
+  h4.fw-bold { font-size: 1.05rem; }
+
+  /* Card headers plus compacts */
+  .card-header { padding: .5rem .75rem; }
 }
 
 /* ============================================================

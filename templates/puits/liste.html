@@ -2,7 +2,7 @@
 {% block titre %}Puits{% endblock %}
 
 {% block contenu %}
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex justify-content-between align-items-center mb-3 en-tete-page">
     <div>
         <h4 class="fw-bold mb-0" style="color:var(--sg-navy)">
             Puits
@@ -10,7 +10,7 @@
         </h4>
         <p class="text-muted small mb-0">Catalogue de tous les puits forés</p>
     </div>
-    <div class="d-flex gap-2">
+    <div class="d-flex gap-2 actions">
         {% if peut_ajouter %}
         <a href="{% url 'puits:creer' %}" class="btn btn-sm" style="background:var(--sg-navy);color:#fff">+ Nouveau puits</a>
         {% endif %}
@@ -156,7 +156,7 @@
             </form>
         </div>
     </details>
-    <div class="d-flex gap-2">
+    <div class="d-flex gap-2 btn-export-groupe">
         <a href="{% url 'puits:export_excel' %}{% if params_filtres %}?{{ params_filtres }}{% endif %}"
            class="btn btn-outline-success btn-sm">
             ↓ Excel

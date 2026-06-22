@@ -2,7 +2,7 @@
 {% block titre %}Forages{% endblock %}
 
 {% block contenu %}
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex justify-content-between align-items-center mb-3 en-tete-page">
     <div>
         <h4 class="fw-bold mb-0" style="color:var(--sg-navy)">
             Forages
@@ -10,7 +10,7 @@
         </h4>
         <p class="text-muted small mb-0">Tous les forages enregistrés (1956–2025), tous puits confondus</p>
     </div>
-    <div class="d-flex gap-2 align-items-center">
+    <div class="d-flex gap-2 align-items-center actions btn-export-groupe">
         <a href="{% url 'puits:export_excel_forages' %}?{% for k,v in filtres.items %}{% if v %}{{ k }}={{ v }}&{% endif %}{% endfor %}"
            class="btn btn-sm btn-outline-success" title="Exporter en Excel">
             📥 Excel
