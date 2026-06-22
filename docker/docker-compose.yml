@@ -42,14 +42,6 @@ services:
         condition: service_healthy
     networks:
       - sigfor_net
-    command: >
-      sh -c "python manage.py migrate --noinput &&
-             gunicorn config.wsgi:application
-               --workers 3
-               --bind 0.0.0.0:8000
-               --timeout 120
-               --access-logfile -
-               --error-logfile -"
 
   nginx:
     image: nginx:1.27-alpine

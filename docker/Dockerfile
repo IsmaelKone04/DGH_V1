@@ -16,7 +16,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq-dev \
     libcairo2-dev \
     libpango1.0-dev \
-    libgdk-pixbuf2.0-dev \
+    libgdk-pixbuf-xlib-2.0-dev \
     libffi-dev \
     shared-mime-info \
     && rm -rf /var/lib/apt/lists/*
@@ -42,7 +42,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libcairo2 \
     libpango-1.0-0 \
     libpangocairo-1.0-0 \
-    libgdk-pixbuf2.0-0 \
+    libgdk-pixbuf-xlib-2.0-0 \
     libffi8 \
     shared-mime-info \
     && rm -rf /var/lib/apt/lists/*
@@ -60,6 +60,10 @@ COPY --chown=sigfor:sigfor . .
 RUN mkdir -p /app/staticfiles /app/media /app/tmp/imports \
     && chown -R sigfor:sigfor /app/staticfiles /app/media /app/tmp
 
+# Script de démarrage (migrations + gunicorn)
+COPY --chown=sigfor:sigfor docker/entrypoint.sh /app/entrypoint.sh
+RUN chmod +x /app/entrypoint.sh
+
 # Collecter les fichiers statiques
 RUN python manage.py collectstatic --noinput --settings=config.settings.prod \
     || echo "collectstatic ignoré (secrets manquants en build time)"
@@ -68,10 +72,4 @@ USER sigfor
 
 EXPOSE 8000
 
-# Gunicorn : 3 workers, timeout 120 s (imports Excel peuvent être longs)
-CMD ["gunicorn", "config.wsgi:application", \
-     "--workers", "3", \
-     "--bind", "0.0.0.0:8000", \
-     "--timeout", "120", \
-     "--access-logfile", "-", \
-     "--error-logfile", "-"]
+CMD ["/app/entrypoint.sh"]

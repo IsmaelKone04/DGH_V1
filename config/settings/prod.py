@@ -14,7 +14,7 @@ DEBUG = False
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS")  # obligatoire en prod, sans défaut
 
 # ── Redirections et certificats TLS ─────────────────────────────────────────
-SECURE_SSL_REDIRECT = True
+SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=True)
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # ── HSTS : 1 an, sous-domaines inclus, préchargement autorisé ───────────────
