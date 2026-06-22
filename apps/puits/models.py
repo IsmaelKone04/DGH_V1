@@ -18,6 +18,7 @@ une migration RunSQL (colonne générée par PostgreSQL depuis lat/lon — voir
 la justification documentée dans la migration).
 """
 
+from django.conf import settings
 from django.db import models
 from django.db.models import Q, Value
 from django.db.models.functions import Replace, Upper
@@ -578,3 +579,30 @@ class ForageHorizon(models.Model):
 
     def __str__(self):
         return f"{self.forage} — {self.formation} (rang {self.rang})"
+
+
+class FavoriPuits(models.Model):
+    """Épingle personnelle : un utilisateur marque un puits comme favori (correction #34)."""
+
+    utilisateur = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="utilisateur",
+        on_delete=models.CASCADE,
+        related_name="favoris_puits",
+    )
+    puits = models.ForeignKey(
+        Puits,
+        verbose_name="puits",
+        on_delete=models.CASCADE,
+        related_name="mis_en_favoris_par",
+    )
+    epingle_le = models.DateTimeField("épinglé le", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "favori puits"
+        verbose_name_plural = "favoris puits"
+        unique_together = [("utilisateur", "puits")]
+        ordering = ["-epingle_le"]
+
+    def __str__(self):
+        return f"{self.utilisateur} ★ {self.puits.nom}"

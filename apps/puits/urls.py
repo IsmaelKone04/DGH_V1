@@ -32,9 +32,11 @@ urlpatterns = [
     path("export/excel/", views.exporter_excel, name="export_excel"),
     path("export/csv/", views.exporter_csv, name="export_csv"),
     path("<int:pk>/pdf/", views.exporter_pdf, name="export_pdf"),
+    path("favoris/", views.favoris, name="favoris"),
     path("creer/", views.creer, name="creer"),
     path("<int:pk>/", views.detail, name="detail"),
     path("<int:pk>/modifier/", views.modifier, name="modifier"),
+    path("<int:pk>/favoris/basculer/", views.basculer_favori, name="basculer_favori"),
     path("<int:pk>/supprimer/", views.supprimer, name="supprimer"),
     path("<int:pk>/restaurer/", views.restaurer, name="restaurer"),
     # Forages (imbriqués sous un puits)

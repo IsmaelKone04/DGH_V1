@@ -11,6 +11,7 @@
         <p class="text-muted small mb-0">Catalogue de tous les puits forés</p>
     </div>
     <div class="d-flex gap-2 actions">
+        <a href="{% url 'puits:favoris' %}" class="btn btn-sm btn-outline-warning">★ Mes favoris</a>
         {% if peut_ajouter %}
         <a href="{% url 'puits:creer' %}" class="btn btn-sm" style="background:var(--sg-navy);color:#fff">+ Nouveau puits</a>
         {% endif %}
@@ -282,6 +283,15 @@
                 </td>
                 {% endif %}
                 <td class="text-nowrap">
+                    <form method="post" action="{% url 'puits:basculer_favori' pk=p.pk %}" class="d-inline me-1">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.path }}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}">
+                        <button type="submit"
+                                class="btn btn-table sg-btn-favori {% if p.pk in puits_favoris_ids %}actif btn-warning{% else %}btn-outline-secondary{% endif %}"
+                                title="{% if p.pk in puits_favoris_ids %}Retirer des favoris{% else %}Épingler{% endif %}">
+                            {% if p.pk in puits_favoris_ids %}★{% else %}☆{% endif %}
+                        </button>
+                    </form>
                     <a href="{% url 'puits:detail' pk=p.pk %}" class="btn btn-table btn-outline-secondary me-1">Voir</a>
                     {% if peut_modifier and not p.est_supprime %}
                     <a href="{% url 'puits:modifier' pk=p.pk %}" class="btn btn-table btn-outline-primary">Modifier</a>

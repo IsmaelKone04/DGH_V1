@@ -382,3 +382,13 @@ main.container { padding-bottom: 3rem; }
   border-radius: 4px;
   box-shadow: 0 1px 0 rgba(0,0,0,.15);
 }
+
+/* Bouton favori (étoile) — correction #34 */
+.sg-btn-favori {
+  font-size: .85rem;
+  line-height: 1;
+  padding: .2rem .45rem;
+  transition: transform .12s ease, color .12s ease;
+}
+.sg-btn-favori:hover { transform: scale(1.25); }
+.sg-btn-favori.actif { color: #b45309; border-color: #b45309; }

@@ -32,7 +32,7 @@ from openpyxl.styles import Font, PatternFill
 from apps.referentiels.models import Bloc, Contracteur, Operateur, Rig
 
 from .forms import ForageForm, HorizonFormSet, PuitsForm
-from .models import Environnement, Forage, Puits, StatutPuits, TypePuits
+from .models import Environnement, FavoriPuits, Forage, Puits, StatutPuits, TypePuits
 
 PAR_PAGE = 25
 
@@ -169,6 +169,12 @@ def accueil(request):
 
     duree_moy = round(float(agregats["duree_moy"]), 1) if agregats["duree_moy"] else None
 
+    favoris_accueil = list(
+        FavoriPuits.objects.filter(utilisateur=request.user)
+        .select_related("puits", "puits__bloc")
+        .order_by("-epingle_le")[:6]
+    )
+
     return render(request, "accueil.html", {
         "nb_puits": nb_puits,
         "nb_forages": nb_forages,
@@ -191,6 +197,8 @@ def accueil(request):
         "somme_afe_fmt": _fmt_millions_usd(somme_afe),
         "somme_cout_fmt": _fmt_millions_usd(somme_cout),
         "ratio_cout_afe": ratio_cout_afe,
+        # Favoris (#34)
+        "favoris_accueil": favoris_accueil,
     })
 
 @login_required
@@ -499,6 +507,11 @@ def liste(request):
         "cols": cols_str,
     }
 
+    puits_favoris_ids = set(
+        FavoriPuits.objects.filter(utilisateur=request.user)
+        .values_list("puits_id", flat=True)
+    )
+
     return render(
         request,
         "puits/liste.html",
@@ -529,6 +542,7 @@ def liste(request):
             "peut_ajouter": request.user.has_perm("puits.add_puits"),
             "peut_modifier": request.user.has_perm("puits.change_puits"),
             "peut_supprimer": request.user.has_perm("puits.delete_puits"),
+            "puits_favoris_ids": puits_favoris_ids,
         },
     )
 
@@ -575,6 +589,8 @@ def detail(request, pk):
                 }
             )
 
+    est_favori = FavoriPuits.objects.filter(utilisateur=request.user, puits=puits).exists()
+
     return render(
         request,
         "puits/detail.html",
@@ -585,6 +601,7 @@ def detail(request, pk):
             "peut_supprimer": request.user.has_perm("puits.delete_puits"),
             "peut_voir_audit": peut_voir_audit,
             "historique_audit": historique_audit,
+            "est_favori": est_favori,
         },
     )
 
@@ -1684,3 +1701,37 @@ def forage_supprimer(request, puits_pk, pk):
     forage.delete()
     messages.success(request, "Forage supprimé.")
     return redirect("puits:detail", pk=puits.pk)
+
+
+# ── Favoris (#34) ────────────────────────────────────────────────────────────
+
+@login_required
+def basculer_favori(request, pk):
+    """Épingle ou retire un puits des favoris de l'utilisateur (POST uniquement)."""
+    if request.method != "POST":
+        return redirect("puits:detail", pk=pk)
+    if not request.user.has_perm("puits.view_puits"):
+        raise PermissionDenied
+    puits = get_object_or_404(Puits, pk=pk)
+    favori, cree = FavoriPuits.objects.get_or_create(utilisateur=request.user, puits=puits)
+    if not cree:
+        favori.delete()
+    next_url = request.POST.get("next") or request.GET.get("next") or ""
+    if next_url and next_url.startswith("/"):
+        return redirect(next_url)
+    return redirect("puits:detail", pk=pk)
+
+
+@login_required
+def favoris(request):
+    """Liste des puits épinglés par l'utilisateur courant (correction #34)."""
+    if not request.user.has_perm("puits.view_puits"):
+        raise PermissionDenied
+    qs = (
+        FavoriPuits.objects.filter(utilisateur=request.user)
+        .select_related("puits", "puits__bloc", "puits__operateur")
+        .order_by("-epingle_le")
+    )
+    paginator = Paginator(qs, PAR_PAGE)
+    page_obj = paginator.get_page(request.GET.get("page"))
+    return render(request, "puits/favoris.html", {"page_obj": page_obj})
