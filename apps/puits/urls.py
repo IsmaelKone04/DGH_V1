@@ -33,6 +33,7 @@ urlpatterns = [
     path("export/csv/", views.exporter_csv, name="export_csv"),
     path("<int:pk>/pdf/", views.exporter_pdf, name="export_pdf"),
     path("favoris/", views.favoris, name="favoris"),
+    path("comparer/", views.comparer, name="comparer"),
     path("creer/", views.creer, name="creer"),
     path("<int:pk>/", views.detail, name="detail"),
     path("<int:pk>/modifier/", views.modifier, name="modifier"),

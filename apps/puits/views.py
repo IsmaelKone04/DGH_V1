@@ -1735,3 +1735,97 @@ def favoris(request):
     paginator = Paginator(qs, PAR_PAGE)
     page_obj = paginator.get_page(request.GET.get("page"))
     return render(request, "puits/favoris.html", {"page_obj": page_obj})
+
+
+# ── Comparaison côte à côte (#35) ────────────────────────────────────────────
+
+_ATTRIBUTS_COMPARAISON = [
+    ("Bloc", lambda p: p.bloc.code if p.bloc else None),
+    ("Opérateur", lambda p: p.operateur.nom if p.operateur else None),
+    ("Statut", lambda p: p.get_statut_display() if p.statut else None),
+    ("Type", lambda p: p.get_type_puits_display() if p.type_puits else None),
+    ("Environnement", lambda p: p.get_environnement_display() if p.environnement else None),
+    ("TD (ft)", lambda p: str(p.td_ft) if p.td_ft is not None else None),
+    ("TD (m)", lambda p: str(p.td_m) if p.td_m is not None else None),
+    ("KB/RT (ft)", lambda p: str(p.kb_rt_ft) if p.kb_rt_ft is not None else None),
+    ("Profondeur eau (m)", lambda p: str(p.profondeur_eau_m) if p.profondeur_eau_m is not None else None),
+    ("Latitude tête (°)", lambda p: str(p.latitude_dd) if p.latitude_dd is not None else None),
+    ("Longitude tête (°)", lambda p: str(p.longitude_dd) if p.longitude_dd is not None else None),
+    ("Date fin forage", lambda p: str(p.date_fin_forage) if p.date_fin_forage else None),
+    ("Formation au TD", lambda p: p.formation_td.nom if p.formation_td else None),
+    ("Nb forages", lambda p: str(getattr(p, "_nb_forages", p.forages.count()))),
+]
+
+
+def _construire_lignes_comparaison(puits_liste):
+    """Construit les lignes du tableau de comparaison.
+
+    Retourne une liste de dicts :
+      { "libelle": str, "valeurs": [v1, v2, ...], "divergent": bool }
+    divergent = True si les valeurs ne sont pas toutes identiques.
+    """
+    lignes = []
+    for libelle, extracteur in _ATTRIBUTS_COMPARAISON:
+        valeurs = [extracteur(p) for p in puits_liste]
+        divergent = len(set(valeurs)) > 1
+        lignes.append({"libelle": libelle, "valeurs": valeurs, "divergent": divergent})
+    return lignes
+
+
+@login_required
+def comparer(request):
+    """Comparaison côte à côte de 2 à 4 puits (correction #35)."""
+    if not request.user.has_perm("puits.view_puits"):
+        raise PermissionDenied
+
+    pks_bruts = request.GET.get("puits", "").strip()
+    erreur = None
+    puits_liste = []
+    lignes = []
+    pks_valides = []
+
+    if pks_bruts:
+        try:
+            pks = [int(pk.strip()) for pk in pks_bruts.split(",") if pk.strip()]
+        except ValueError:
+            erreur = "Identifiants de puits invalides."
+            pks = []
+
+        if not erreur:
+            if len(pks) < 2:
+                erreur = "Sélectionnez au moins 2 puits pour effectuer une comparaison."
+            elif len(pks) > 4:
+                erreur = "La comparaison est limitée à 4 puits maximum."
+
+        if not erreur:
+            puits_qs = list(
+                Puits.objects.filter(pk__in=pks)
+                .select_related("bloc", "operateur", "formation_td")
+                .order_by("nom")
+            )
+            # Injecter le nb de forages sans passer par une annotation ORM
+            # (évite un conflit de nom avec le related_name "forages")
+            for p in puits_qs:
+                p._nb_forages = p.forages.count()
+            puits_liste = puits_qs
+            pks_valides = [p.pk for p in puits_liste]
+
+            if len(puits_liste) < 2:
+                erreur = "Certains puits sélectionnés sont introuvables."
+            else:
+                lignes = _construire_lignes_comparaison(puits_liste)
+
+    tous_puits = (
+        Puits.objects.filter(est_supprime=False)
+        .only("pk", "nom")
+        .order_by("nom")
+    )
+
+    return render(request, "puits/comparer.html", {
+        "puits_liste": puits_liste,
+        "lignes": lignes,
+        "erreur": erreur,
+        "pks_bruts": pks_bruts,
+        "pks_valides": pks_valides,
+        "tous_puits": tous_puits,
+    })

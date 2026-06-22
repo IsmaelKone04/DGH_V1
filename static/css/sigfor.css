@@ -392,3 +392,15 @@ main.container { padding-bottom: 3rem; }
 }
 .sg-btn-favori:hover { transform: scale(1.25); }
 .sg-btn-favori.actif { color: #b45309; border-color: #b45309; }
+
+/* Tableau comparaison de puits — correction #35 */
+.sg-comparer-table th:first-child { background: #f8fafc; }
+.sg-compare-diff { background: rgba(245, 158, 11, .09); }
+.sg-compare-diff th:first-child { background: rgba(245, 158, 11, .14); }
+.sg-compare-diff-legend {
+  display: inline-block;
+  width: 1rem; height: .75rem;
+  background: rgba(245, 158, 11, .18);
+  border: 1px solid rgba(245, 158, 11, .4);
+  vertical-align: middle;
+}

@@ -21,6 +21,8 @@
     </div>
     <div class="d-flex gap-2 actions">
         <a href="{% url 'puits:export_pdf' pk=puits.pk %}" class="btn btn-outline-secondary btn-sm">↓ PDF</a>
+        <a href="{% url 'puits:comparer' %}?puits={{ puits.pk }}"
+           class="btn btn-outline-info btn-sm" title="Comparer ce puits avec un autre">⇄ Comparer</a>
         <form method="post" action="{% url 'puits:basculer_favori' pk=puits.pk %}" class="d-inline">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ request.path }}">

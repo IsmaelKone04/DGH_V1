@@ -12,6 +12,9 @@
     </div>
     <div class="d-flex gap-2 actions">
         <a href="{% url 'puits:favoris' %}" class="btn btn-sm btn-outline-warning">★ Mes favoris</a>
+        <button type="button" id="btn-comparer-selection"
+                class="btn btn-sm btn-outline-info" disabled
+                onclick="sigforLancerComparaison()">⇄ Comparer</button>
         {% if peut_ajouter %}
         <a href="{% url 'puits:creer' %}" class="btn btn-sm" style="background:var(--sg-navy);color:#fff">+ Nouveau puits</a>
         {% endif %}
@@ -175,6 +178,12 @@
     <table class="table table-hover table-sm align-middle table-sigfor">
         <thead>
             <tr>
+                {# Case à cocher — sélection pour comparaison (#35) #}
+                <th style="width:1.8rem">
+                    <input type="checkbox" id="chk-tout-comparer" class="form-check-input"
+                           title="Tout sélectionner / désélectionner"
+                           onchange="sigforToutCocher(this)">
+                </th>
                 {# Nom — toujours visible #}
                 <th>
                     {% if tri == "nom" %}
@@ -238,6 +247,10 @@
         <tbody>
             {% for p in page_obj %}
             <tr {% if p.est_supprime %}class="text-muted"{% endif %}>
+                <td>
+                    <input type="checkbox" class="form-check-input chk-puits-comparer"
+                           value="{{ p.pk }}" onchange="sigforMajBoutonComparer()">
+                </td>
                 <td><a href="{% url 'puits:detail' pk=p.pk %}">{{ p.nom }}</a></td>
                 {% if "bloc" in colonnes_visibles %}
                 <td>
@@ -353,5 +366,38 @@
     }
     chks.forEach(function (chk) { chk.addEventListener('change', majCols); });
 })();
+
+/* Comparaison de puits (#35) */
+function sigforMajBoutonComparer() {
+    var coches = document.querySelectorAll('.chk-puits-comparer:checked');
+    var btn = document.getElementById('btn-comparer-selection');
+    if (!btn) return;
+    var n = coches.length;
+    btn.disabled = n < 2;
+    if (n > 4) {
+        btn.title = 'Maximum 4 puits sélectionnables';
+        btn.classList.add('btn-outline-danger');
+        btn.classList.remove('btn-outline-info');
+    } else if (n >= 2) {
+        btn.title = 'Comparer les ' + n + ' puits sélectionnés';
+        btn.classList.remove('btn-outline-danger');
+        btn.classList.add('btn-outline-info');
+    } else {
+        btn.title = 'Sélectionnez au moins 2 puits';
+    }
+}
+function sigforToutCocher(chkTout) {
+    document.querySelectorAll('.chk-puits-comparer').forEach(function (c) {
+        c.checked = chkTout.checked;
+    });
+    sigforMajBoutonComparer();
+}
+function sigforLancerComparaison() {
+    var coches = document.querySelectorAll('.chk-puits-comparer:checked');
+    if (coches.length < 2) return;
+    if (coches.length > 4) { alert('Maximum 4 puits peuvent être comparés à la fois.'); return; }
+    var pks = Array.from(coches).map(function (c) { return c.value; });
+    window.location.href = '{% url "puits:comparer" %}?puits=' + pks.join(',');
+}
 </script>
 {% endblock %}
