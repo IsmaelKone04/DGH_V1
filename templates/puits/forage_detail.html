@@ -1,16 +1,14 @@
 {% extends "base.html" %}
+{% load icones %}
+{% load navigation %}
 {% block titre %}Forage — {{ puits.nom }}{% endblock %}
 
 {% block contenu %}
 
 {# ── Breadcrumb ──────────────────────────────────────────────────────────── #}
-<nav aria-label="breadcrumb" class="mb-3">
-    <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a href="{% url 'puits:liste_forages' %}">Forages</a></li>
-        <li class="breadcrumb-item"><a href="{% url 'puits:detail' pk=puits.pk %}">{{ puits.nom }}</a></li>
-        <li class="breadcrumb-item active">Forage {{ forage.annee|default:"" }}</li>
-    </ol>
-</nav>
+{% url 'puits:liste_forages' as url_forages %}
+{% url 'puits:detail' pk=puits.pk as url_puits %}
+{% fil_ariane "Forages" url_forages puits.nom url_puits forage_label %}
 
 {# ── Bandeau puits (contexte) ────────────────────────────────────────────── #}
 <div class="bandeau-puits d-flex flex-wrap align-items-center gap-4">
@@ -44,7 +42,13 @@
         <div class="bp-value">{{ puits.operateur.nom }}</div>
     </div>
     {% endif %}
-    <div class="ms-auto">
+    <div class="ms-auto d-flex gap-2">
+        {% if puits.latitude_dd and puits.longitude_dd %}
+        <a href="{% url 'puits:carte' %}?puits={{ puits.nom|urlencode }}"
+           class="btn btn-sm btn-outline-light" title="Voir ce puits sur la carte">
+            {% icone "carte" taille=14 %} Carte
+        </a>
+        {% endif %}
         <a href="{% url 'puits:detail' pk=puits.pk %}" class="btn btn-sm btn-outline-light">
             Fiche complète →
         </a>
@@ -54,7 +58,7 @@
 {# ── En-tête forage ──────────────────────────────────────────────────────── #}
 <div class="d-flex justify-content-between align-items-start mb-3 en-tete-page">
     <div>
-        <h2 class="mb-0">{{ forage }}</h2>
+        <h4 class="fw-bold mb-0" style="color:var(--sg-navy)">{{ forage }}</h4>
         {% if forage.annee %}
         <span class="text-muted small">Forage {{ forage.annee }}</span>
         {% endif %}
@@ -62,6 +66,7 @@
     <div class="d-flex gap-2 actions">
         {% if peut_modifier %}
         <a href="{% url 'puits:forage_modifier' puits_pk=puits.pk pk=forage.pk %}"
+           hx-get="{% url 'puits:forage_modifier' puits_pk=puits.pk pk=forage.pk %}" hx-target="#modale-form-contenu"
            class="btn btn-outline-primary">Modifier</a>
         {% endif %}
         {% if peut_supprimer %}
@@ -80,8 +85,8 @@
     {# Chronologie #}
     <div class="col-md-6 col-lg-4">
         <div class="card h-100">
-            <div class="card-header fw-semibold bg-white border-bottom">
-                <span class="me-1">📅</span> Chronologie
+            <div class="card-header fw-semibold">
+                Chronologie
             </div>
             <div class="card-body">
                 <dl class="row mb-0 small">
@@ -103,8 +108,8 @@
     {# Intervenants #}
     <div class="col-md-6 col-lg-4">
         <div class="card h-100">
-            <div class="card-header fw-semibold bg-white border-bottom">
-                <span class="me-1">🏢</span> Intervenants
+            <div class="card-header fw-semibold">
+                Intervenants
             </div>
             <div class="card-body">
                 <dl class="row mb-0 small">
@@ -122,8 +127,8 @@
     {# Profondeurs #}
     <div class="col-md-6 col-lg-4">
         <div class="card h-100">
-            <div class="card-header fw-semibold bg-white border-bottom">
-                <span class="me-1">📏</span> Profondeurs
+            <div class="card-header fw-semibold">
+                Profondeurs
             </div>
             <div class="card-body">
                 <dl class="row mb-0 small">
@@ -140,8 +145,8 @@
     {% if peut_modifier or request.user.role != 'LECTEUR' %}
     <div class="col-md-6">
         <div class="card h-100">
-            <div class="card-header fw-semibold bg-white border-bottom">
-                <span class="me-1">💰</span> Finances
+            <div class="card-header fw-semibold">
+                Finances
             </div>
             <div class="card-body">
                 <dl class="row mb-0 small">
@@ -176,8 +181,8 @@
     {% if forage.objectif or forage.resultat %}
     <div class="col-md-6">
         <div class="card h-100">
-            <div class="card-header fw-semibold bg-white border-bottom">
-                <span class="me-1">🎯</span> Objectif & Résultat
+            <div class="card-header fw-semibold">
+                Objectif & Résultat
             </div>
             <div class="card-body small">
                 {% if forage.objectif %}
@@ -201,8 +206,8 @@
     {% if horizons %}
     <div class="col-12">
         <div class="card">
-            <div class="card-header fw-semibold bg-white border-bottom">
-                <span class="me-1">🪨</span> Horizons forés
+            <div class="card-header fw-semibold">
+                Horizons forés
                 <span class="badge bg-secondary ms-1">{{ horizons.count }}</span>
             </div>
             <div class="card-body p-0">
@@ -241,8 +246,8 @@
     {% if forage.observations %}
     <div class="col-12">
         <div class="card border-warning-subtle">
-            <div class="card-header fw-semibold bg-white border-bottom">
-                <span class="me-1">📝</span> Observations
+            <div class="card-header fw-semibold">
+                Observations
             </div>
             <div class="card-body small text-muted">{{ forage.observations }}</div>
         </div>

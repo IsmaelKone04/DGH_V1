@@ -5,6 +5,8 @@ Couvre : vue rapport_operateur (HTTP + données) + template rapport_operateur.ht
 """
 
 import pytest
+
+from tests.conftest import connecter
 from django.template.loader import render_to_string
 from django.urls import reverse
 
@@ -76,13 +78,13 @@ class TestRapportOperateurHTTP:
 
     @pytest.mark.django_db
     def test_lecteur_acces_200(self, client, lecteur_op, donnees_op):
-        client.force_login(lecteur_op)
+        connecter(client, lecteur_op)
         r = client.get(reverse(URL))
         assert r.status_code == 200
 
     @pytest.mark.django_db
     def test_context_lignes_present(self, client, lecteur_op, donnees_op):
-        client.force_login(lecteur_op)
+        connecter(client, lecteur_op)
         r = client.get(reverse(URL))
         assert "lignes" in r.context
         assert "totaux" in r.context
@@ -90,7 +92,7 @@ class TestRapportOperateurHTTP:
 
     @pytest.mark.django_db
     def test_deux_operateurs_dans_lignes(self, client, lecteur_op, donnees_op):
-        client.force_login(lecteur_op)
+        connecter(client, lecteur_op)
         r = client.get(reverse(URL))
         noms = [l["operateur"] for l in r.context["lignes"]]
         assert "OPER-A-17" in noms
@@ -98,7 +100,7 @@ class TestRapportOperateurHTTP:
 
     @pytest.mark.django_db
     def test_nb_puits_correct(self, client, lecteur_op, donnees_op):
-        client.force_login(lecteur_op)
+        connecter(client, lecteur_op)
         r = client.get(reverse(URL))
         par_nom = {l["operateur"]: l for l in r.context["lignes"]}
         assert par_nom["OPER-A-17"]["nb_puits"] == 2
@@ -106,7 +108,7 @@ class TestRapportOperateurHTTP:
 
     @pytest.mark.django_db
     def test_nb_forages_correct(self, client, lecteur_op, donnees_op):
-        client.force_login(lecteur_op)
+        connecter(client, lecteur_op)
         r = client.get(reverse(URL))
         par_nom = {l["operateur"]: l for l in r.context["lignes"]}
         assert par_nom["OPER-A-17"]["nb_forages"] == 1
@@ -114,7 +116,7 @@ class TestRapportOperateurHTTP:
 
     @pytest.mark.django_db
     def test_duree_et_cout_aggreges(self, client, lecteur_op, donnees_op):
-        client.force_login(lecteur_op)
+        connecter(client, lecteur_op)
         r = client.get(reverse(URL))
         par_nom = {l["operateur"]: l for l in r.context["lignes"]}
         assert par_nom["OPER-A-17"]["duree_totale"] == 45
@@ -122,7 +124,7 @@ class TestRapportOperateurHTTP:
 
     @pytest.mark.django_db
     def test_totaux_coherents(self, client, lecteur_op, donnees_op):
-        client.force_login(lecteur_op)
+        connecter(client, lecteur_op)
         r = client.get(reverse(URL))
         totaux = r.context["totaux"]
         assert totaux["nb_puits"] == 3
@@ -131,14 +133,14 @@ class TestRapportOperateurHTTP:
     @pytest.mark.django_db
     def test_base_vide_200(self, client, lecteur_op):
         """Rapport sans données : 200 sans erreur."""
-        client.force_login(lecteur_op)
+        connecter(client, lecteur_op)
         r = client.get(reverse(URL))
         assert r.status_code == 200
 
     @pytest.mark.django_db
     def test_tri_decroissant_nb_puits(self, client, lecteur_op, donnees_op):
         """L'opérateur avec le plus de puits apparaît en premier."""
-        client.force_login(lecteur_op)
+        connecter(client, lecteur_op)
         r = client.get(reverse(URL))
         lignes = r.context["lignes"]
         # Filtrer pour nos opérateurs de test

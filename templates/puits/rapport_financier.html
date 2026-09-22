@@ -1,13 +1,16 @@
 {% extends "base.html" %}
+{% load navigation %}
 {% block titre %}Rapport financier{% endblock %}
 
 {% block contenu %}
+{% url 'puits:liste' as url_puits %}
+{% fil_ariane "Puits" url_puits "Rapport financier" %}
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
-        <h2>Rapport financier — AFE vs Coût réel</h2>
+        <h4 class="fw-bold mb-0" style="color:var(--sg-navy)">Rapport financier — AFE vs Coût réel</h4>
         <a href="{% url 'puits:liste' %}" class="text-muted small">← Retour à la liste</a>
     </div>
-    <span class="badge bg-primary fs-6">{{ nb_forages }} forage{{ nb_forages|pluralize }}</span>
+    <span class="badge" style="background:var(--sg-navy);color:#fff;font-size:.85rem">{{ nb_forages }} forage{{ nb_forages|pluralize }}</span>
 </div>
 
 {% if not nb_forages %}
@@ -15,8 +18,8 @@
 {% else %}
 
 <div class="table-responsive">
-    <table class="table table-sm table-hover align-middle">
-        <thead class="table-light">
+    <table class="table table-sm table-hover align-middle table-sigfor">
+        <thead>
             <tr>
                 <th>Puits</th>
                 <th class="text-center">Année</th>

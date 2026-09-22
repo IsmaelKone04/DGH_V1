@@ -9,6 +9,8 @@ import csv
 import io
 
 import pytest
+
+from tests.conftest import connecter
 from django.contrib.auth import get_user_model
 
 from apps.comptes.models import RoleUtilisateur
@@ -71,17 +73,17 @@ def bloc_audit(db, admin):
 @pytest.mark.django_db
 class TestAcces:
     def test_journal_accessible_admin(self, client, admin):
-        client.force_login(admin)
+        connecter(client, admin)
         response = client.get(URL_JOURNAL)
         assert response.status_code == 200
 
     def test_journal_refuse_gestionnaire(self, client, gestionnaire):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         response = client.get(URL_JOURNAL)
         assert response.status_code == 403
 
     def test_journal_refuse_lecteur(self, client, lecteur):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         response = client.get(URL_JOURNAL)
         assert response.status_code == 403
 
@@ -99,14 +101,14 @@ class TestAcces:
 @pytest.mark.django_db
 class TestFiltres:
     def test_filtre_par_table_bloc(self, client, admin, bloc_audit):
-        client.force_login(admin)
+        connecter(client, admin)
         response = client.get(URL_JOURNAL + "?table=HistoricalBloc")
         assert response.status_code == 200
         contenu = response.content.decode("utf-8")
         assert "Bloc" in contenu
 
     def test_filtre_par_action_creation(self, client, admin, bloc_audit):
-        client.force_login(admin)
+        connecter(client, admin)
         response = client.get(URL_JOURNAL + "?action=%2B&table=HistoricalBloc")
         assert response.status_code == 200
         contenu = response.content.decode("utf-8")
@@ -115,33 +117,33 @@ class TestFiltres:
     def test_filtre_par_action_modification(self, client, admin, bloc_audit):
         bloc_audit.zone = "ONSHORE"
         bloc_audit.save()
-        client.force_login(admin)
+        connecter(client, admin)
         response = client.get(URL_JOURNAL + "?action=~&table=HistoricalBloc")
         assert response.status_code == 200
         assert "Modification" in response.content.decode("utf-8")
 
     def test_filtre_table_inexistante_retourne_vide(self, client, admin):
-        client.force_login(admin)
+        connecter(client, admin)
         response = client.get(URL_JOURNAL + "?table=HistoricalInexistante")
         assert response.status_code == 200
         assert "Aucune entrée trouvée" in response.content.decode("utf-8")
 
     def test_filtre_par_utilisateur(self, client, admin, bloc_audit):
-        client.force_login(admin)
+        connecter(client, admin)
         response = client.get(URL_JOURNAL + f"?utilisateur={admin.pk}&table=HistoricalBloc")
         assert response.status_code == 200
         contenu = response.content.decode("utf-8")
         assert "admin_vue" in contenu
 
     def test_filtre_par_utilisateur_inexistant_retourne_vide(self, client, admin):
-        client.force_login(admin)
+        connecter(client, admin)
         # ID 999999 improbable
         response = client.get(URL_JOURNAL + "?utilisateur=999999&table=HistoricalBloc")
         assert response.status_code == 200
         assert "Aucune entrée trouvée" in response.content.decode("utf-8")
 
     def test_compteur_total_affiche(self, client, admin, bloc_audit):
-        client.force_login(admin)
+        connecter(client, admin)
         response = client.get(URL_JOURNAL + "?table=HistoricalBloc")
         assert response.status_code == 200
         contenu = response.content.decode("utf-8")
@@ -157,13 +159,13 @@ class TestFiltres:
 @pytest.mark.django_db
 class TestExportCSV:
     def test_export_type_contenu(self, client, admin, bloc_audit):
-        client.force_login(admin)
+        connecter(client, admin)
         response = client.get(URL_JOURNAL + "?format=csv")
         assert response.status_code == 200
         assert "text/csv" in response["Content-Type"]
 
     def test_export_disposition(self, client, admin, bloc_audit):
-        client.force_login(admin)
+        connecter(client, admin)
         response = client.get(URL_JOURNAL + "?format=csv")
         disposition = response["Content-Disposition"]
         assert "attachment" in disposition
@@ -171,7 +173,7 @@ class TestExportCSV:
         assert ".csv" in disposition
 
     def test_export_entetes_csv(self, client, admin, bloc_audit):
-        client.force_login(admin)
+        connecter(client, admin)
         response = client.get(URL_JOURNAL + "?format=csv")
         # Décoder en ignorant le BOM UTF-8
         contenu = response.content.decode("utf-8-sig")
@@ -180,7 +182,7 @@ class TestExportCSV:
         assert entetes == ["Date/Heure", "Table", "Action", "ID objet", "Utilisateur"]
 
     def test_export_respecte_filtre_table(self, client, admin, bloc_audit):
-        client.force_login(admin)
+        connecter(client, admin)
         response = client.get(URL_JOURNAL + "?table=HistoricalBloc&format=csv")
         contenu = response.content.decode("utf-8-sig")
         lignes = list(csv.reader(io.StringIO(contenu), delimiter=";"))
@@ -190,12 +192,12 @@ class TestExportCSV:
                 assert ligne[1] == "Bloc", f"Table inattendue : {ligne[1]}"
 
     def test_export_csv_refuse_non_admin(self, client, gestionnaire):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         response = client.get(URL_JOURNAL + "?format=csv")
         assert response.status_code == 403
 
     def test_export_contient_donnees(self, client, admin, bloc_audit):
-        client.force_login(admin)
+        connecter(client, admin)
         response = client.get(URL_JOURNAL + "?table=HistoricalBloc&format=csv")
         contenu = response.content.decode("utf-8-sig")
         lignes = list(csv.reader(io.StringIO(contenu), delimiter=";"))

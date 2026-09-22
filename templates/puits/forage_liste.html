@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block titre %}Forages{% endblock %}
+{% load icones %}
 
 {% block contenu %}
 <div class="d-flex justify-content-between align-items-center mb-3 en-tete-page">
@@ -13,26 +14,27 @@
     <div class="d-flex gap-2 align-items-center actions btn-export-groupe">
         <a href="{% url 'puits:export_excel_forages' %}?{% for k,v in filtres.items %}{% if v %}{{ k }}={{ v }}&{% endif %}{% endfor %}"
            class="btn btn-sm btn-outline-success" title="Exporter en Excel">
-            📥 Excel
+            {% icone "telecharger" taille=14 %} Excel
         </a>
         <a href="{% url 'puits:export_csv_forages' %}?{% for k,v in filtres.items %}{% if v %}{{ k }}={{ v }}&{% endif %}{% endfor %}"
            class="btn btn-sm btn-outline-secondary" title="Exporter en CSV">
-            📄 CSV
+            {% icone "fichier-texte" taille=14 %} CSV
         </a>
         <a href="{% url 'puits:export_pdf_forages' %}?{% for k,v in filtres.items %}{% if v %}{{ k }}={{ v }}&{% endif %}{% endfor %}"
            class="btn btn-sm btn-outline-danger" title="Exporter en PDF">
-            📕 PDF
+            {% icone "document" taille=14 %} PDF
         </a>
         {% if perms.puits.add_forage %}
         <a href="{% url 'puits:liste' %}" class="btn btn-sm" style="background:var(--sg-navy);color:#fff">
-            + Nouveau forage
+            {% icone "plus" taille=14 %} Nouveau forage
         </a>
         {% endif %}
     </div>
 </div>
 
 {# Filtres #}
-<form method="get" class="form-filtres mb-3" id="form-filtres">
+<form method="get" class="form-filtres mb-3" id="form-filtres"
+      hx-get="{% url 'puits:liste_forages' %}" hx-target="#resultats" hx-push-url="true" hx-indicator="#spinner-forages">
     <input type="hidden" name="tri" value="{{ filtres.tri }}">
     <input type="hidden" name="ordre" value="{{ filtres.ordre }}">
     <input type="hidden" name="cols" value="{{ colonnes_visibles_str }}">
@@ -93,7 +95,10 @@
                    placeholder="ex. gaz, sec…">
         </div>
         <div class="col-md-1 d-flex gap-1">
-            <button type="submit" class="btn btn-primary btn-sm w-100">Filtrer</button>
+            <button type="submit" class="btn btn-primary btn-sm w-100">
+                Filtrer
+                <span id="spinner-forages" class="spinner-border spinner-border-sm htmx-indicator ms-1" role="status" aria-hidden="true"></span>
+            </button>
         </div>
     </div>
     {# Deuxième ligne : date début + profondeur TD (#11, #12) #}
@@ -166,180 +171,10 @@
     </details>
 </div>
 
-{% if page_obj.object_list %}
-{% with tri=filtres.tri ordre=filtres.ordre %}
-<div class="table-responsive">
-    <table class="table table-hover table-sm align-middle table-sigfor">
-        <thead>
-            <tr>
-                {# Puits — toujours visible #}
-                <th>
-                    <a href="?{% for k,v in filtres.items %}{% if v and k != 'tri' and k != 'ordre' %}{{ k }}={{ v }}&{% endif %}{% endfor %}tri=puits&ordre={% if tri == 'puits' and ordre == 'asc' %}desc{% else %}asc{% endif %}"
-                       class="text-decoration-none {% if tri == 'puits' %}fw-bold{% endif %}" style="color:rgba(255,255,255,.85)">
-                        Nom du puits{% if tri == 'puits' %}{% if ordre == 'asc' %} ▲{% else %} ▼{% endif %}{% else %} <span style="opacity:.4">⇅</span>{% endif %}
-                    </a>
-                </th>
-                {% if "bloc" in colonnes_visibles %}
-                <th>
-                    <a href="?{% for k,v in filtres.items %}{% if v and k != 'tri' and k != 'ordre' %}{{ k }}={{ v }}&{% endif %}{% endfor %}tri=bloc&ordre={% if tri == 'bloc' and ordre == 'asc' %}desc{% else %}asc{% endif %}"
-                       class="text-decoration-none {% if tri == 'bloc' %}fw-bold{% endif %}" style="color:rgba(255,255,255,.85)">
-                        Bloc{% if tri == 'bloc' %}{% if ordre == 'asc' %} ▲{% else %} ▼{% endif %}{% else %} <span style="opacity:.4">⇅</span>{% endif %}
-                    </a>
-                </th>
-                {% endif %}
-                {% if "operateur" in colonnes_visibles %}
-                <th>
-                    <a href="?{% for k,v in filtres.items %}{% if v and k != 'tri' and k != 'ordre' %}{{ k }}={{ v }}&{% endif %}{% endfor %}tri=operateur&ordre={% if tri == 'operateur' and ordre == 'asc' %}desc{% else %}asc{% endif %}"
-                       class="text-decoration-none {% if tri == 'operateur' %}fw-bold{% endif %}" style="color:rgba(255,255,255,.85)">
-                        Opérateur{% if tri == 'operateur' %}{% if ordre == 'asc' %} ▲{% else %} ▼{% endif %}{% else %} <span style="opacity:.4">⇅</span>{% endif %}
-                    </a>
-                </th>
-                {% endif %}
-                {% if "contracteur" in colonnes_visibles %}
-                <th>
-                    <a href="?{% for k,v in filtres.items %}{% if v and k != 'tri' and k != 'ordre' %}{{ k }}={{ v }}&{% endif %}{% endfor %}tri=contracteur&ordre={% if tri == 'contracteur' and ordre == 'asc' %}desc{% else %}asc{% endif %}"
-                       class="text-decoration-none {% if tri == 'contracteur' %}fw-bold{% endif %}" style="color:rgba(255,255,255,.85)">
-                        Contracteur{% if tri == 'contracteur' %}{% if ordre == 'asc' %} ▲{% else %} ▼{% endif %}{% else %} <span style="opacity:.4">⇅</span>{% endif %}
-                    </a>
-                </th>
-                {% endif %}
-                {% if "rig" in colonnes_visibles %}
-                <th>
-                    <a href="?{% for k,v in filtres.items %}{% if v and k != 'tri' and k != 'ordre' %}{{ k }}={{ v }}&{% endif %}{% endfor %}tri=rig&ordre={% if tri == 'rig' and ordre == 'asc' %}desc{% else %}asc{% endif %}"
-                       class="text-decoration-none {% if tri == 'rig' %}fw-bold{% endif %}" style="color:rgba(255,255,255,.85)">
-                        Rig{% if tri == 'rig' %}{% if ordre == 'asc' %} ▲{% else %} ▼{% endif %}{% else %} <span style="opacity:.4">⇅</span>{% endif %}
-                    </a>
-                </th>
-                {% endif %}
-                {% if "annee" in colonnes_visibles %}
-                <th>
-                    <a href="?{% for k,v in filtres.items %}{% if v and k != 'tri' and k != 'ordre' %}{{ k }}={{ v }}&{% endif %}{% endfor %}tri=annee&ordre={% if tri == 'annee' and ordre == 'asc' %}desc{% else %}asc{% endif %}"
-                       class="text-decoration-none {% if tri == 'annee' %}fw-bold{% endif %}" style="color:rgba(255,255,255,.85)">
-                        Année{% if tri == 'annee' %}{% if ordre == 'asc' %} ▲{% else %} ▼{% endif %}{% else %} <span style="opacity:.4">⇅</span>{% endif %}
-                    </a>
-                </th>
-                {% endif %}
-                {% if "date_debut" in colonnes_visibles %}
-                <th>
-                    <a href="?{% for k,v in filtres.items %}{% if v and k != 'tri' and k != 'ordre' %}{{ k }}={{ v }}&{% endif %}{% endfor %}tri=debut&ordre={% if tri == 'debut' and ordre == 'asc' %}desc{% else %}asc{% endif %}"
-                       class="text-decoration-none {% if tri == 'debut' %}fw-bold{% endif %}" style="color:rgba(255,255,255,.85)">
-                        Début{% if tri == 'debut' %}{% if ordre == 'asc' %} ▲{% else %} ▼{% endif %}{% else %} <span style="opacity:.4">⇅</span>{% endif %}
-                    </a>
-                </th>
-                {% endif %}
-                {% if "date_fin" in colonnes_visibles %}
-                <th>
-                    <a href="?{% for k,v in filtres.items %}{% if v and k != 'tri' and k != 'ordre' %}{{ k }}={{ v }}&{% endif %}{% endfor %}tri=fin&ordre={% if tri == 'fin' and ordre == 'asc' %}desc{% else %}asc{% endif %}"
-                       class="text-decoration-none {% if tri == 'fin' %}fw-bold{% endif %}" style="color:rgba(255,255,255,.85)">
-                        Fin{% if tri == 'fin' %}{% if ordre == 'asc' %} ▲{% else %} ▼{% endif %}{% else %} <span style="opacity:.4">⇅</span>{% endif %}
-                    </a>
-                </th>
-                {% endif %}
-                {% if "duree_jours" in colonnes_visibles %}
-                <th>
-                    <a href="?{% for k,v in filtres.items %}{% if v and k != 'tri' and k != 'ordre' %}{{ k }}={{ v }}&{% endif %}{% endfor %}tri=duree&ordre={% if tri == 'duree' and ordre == 'asc' %}desc{% else %}asc{% endif %}"
-                       class="text-decoration-none {% if tri == 'duree' %}fw-bold{% endif %}" style="color:rgba(255,255,255,.85)">
-                        Durée (j){% if tri == 'duree' %}{% if ordre == 'asc' %} ▲{% else %} ▼{% endif %}{% else %} <span style="opacity:.4">⇅</span>{% endif %}
-                    </a>
-                </th>
-                {% endif %}
-                {% if "td_m" in colonnes_visibles %}
-                <th>
-                    <a href="?{% for k,v in filtres.items %}{% if v and k != 'tri' and k != 'ordre' %}{{ k }}={{ v }}&{% endif %}{% endfor %}tri=td&ordre={% if tri == 'td' and ordre == 'asc' %}desc{% else %}asc{% endif %}"
-                       class="text-decoration-none {% if tri == 'td' %}fw-bold{% endif %}" style="color:rgba(255,255,255,.85)">
-                        TD (m){% if tri == 'td' %}{% if ordre == 'asc' %} ▲{% else %} ▼{% endif %}{% else %} <span style="opacity:.4">⇅</span>{% endif %}
-                    </a>
-                </th>
-                {% endif %}
-                {% if "resultat" in colonnes_visibles %}<th style="color:rgba(255,255,255,.85)">Résultat</th>{% endif %}
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for forage in page_obj %}
-            <tr class="{% if not forage.resultat %}text-muted{% endif %}">
-                <td>
-                    <a href="{% url 'puits:detail' pk=forage.puits.pk %}" class="text-decoration-none fw-semibold">
-                        {{ forage.puits.nom }}
-                    </a>
-                </td>
-                {% if "bloc" in colonnes_visibles %}
-                <td>
-                    {% if forage.puits.bloc %}
-                    <span class="badge bg-light text-dark border" style="font-size:.72rem">{{ forage.puits.bloc.code }}</span>
-                    {% else %}—{% endif %}
-                </td>
-                {% endif %}
-                {% if "operateur" in colonnes_visibles %}
-                <td class="text-nowrap">{{ forage.operateur.nom|default:"—" }}</td>
-                {% endif %}
-                {% if "contracteur" in colonnes_visibles %}
-                <td class="text-nowrap">{{ forage.contracteur.nom|default:"—" }}</td>
-                {% endif %}
-                {% if "rig" in colonnes_visibles %}
-                <td class="text-nowrap">{{ forage.rig.nom|default:"—" }}</td>
-                {% endif %}
-                {% if "annee" in colonnes_visibles %}
-                <td class="text-center">{{ forage.annee|default:"—" }}</td>
-                {% endif %}
-                {% if "date_debut" in colonnes_visibles %}
-                <td class="text-nowrap">{{ forage.date_debut|date:"d/m/Y"|default:"—" }}</td>
-                {% endif %}
-                {% if "date_fin" in colonnes_visibles %}
-                <td class="text-nowrap">{{ forage.date_fin|date:"d/m/Y"|default:"—" }}</td>
-                {% endif %}
-                {% if "duree_jours" in colonnes_visibles %}
-                <td class="text-end">{{ forage.duree_jours|default:"—" }}</td>
-                {% endif %}
-                {% if "td_m" in colonnes_visibles %}
-                <td class="text-end">{{ forage.td_m|default:"—" }}</td>
-                {% endif %}
-                {% if "resultat" in colonnes_visibles %}
-                <td>
-                    {% if forage.resultat %}
-                    <span class="text-truncate d-inline-block" style="max-width:140px" title="{{ forage.resultat }}">
-                        {{ forage.resultat }}
-                    </span>
-                    {% else %}—{% endif %}
-                </td>
-                {% endif %}
-                <td>
-                    <a href="{% url 'puits:forage_detail' puits_pk=forage.puits.pk pk=forage.pk %}"
-                       class="btn btn-table btn-outline-primary">Voir</a>
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+{# Tableau + pagination : partial réutilisé par la branche HTMX de la vue #}
+<div id="resultats">
+    {% include "puits/_resultats_forages.html" %}
 </div>
-{% endwith %}
-
-{# Pagination #}
-{% if page_obj.has_other_pages %}
-<nav class="mt-3">
-    <ul class="pagination pagination-sm justify-content-center">
-        {% if page_obj.has_previous %}
-        <li class="page-item">
-            <a class="page-link" href="?{% for k,v in filtres.items %}{% if v %}{{ k }}={{ v }}&{% endif %}{% endfor %}page={{ page_obj.previous_page_number }}">‹</a>
-        </li>
-        {% endif %}
-        <li class="page-item disabled">
-            <span class="page-link">Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
-        </li>
-        {% if page_obj.has_next %}
-        <li class="page-item">
-            <a class="page-link" href="?{% for k,v in filtres.items %}{% if v %}{{ k }}={{ v }}&{% endif %}{% endfor %}page={{ page_obj.next_page_number }}">›</a>
-        </li>
-        {% endif %}
-    </ul>
-</nav>
-{% endif %}
-
-{% else %}
-<div class="alert alert-secondary mt-4">
-    Aucun forage ne correspond aux critères sélectionnés.
-</div>
-{% endif %}
 
 <script>
 (function () {

@@ -3,10 +3,10 @@
 
 {% block contenu %}
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Puits par bloc ({{ total }} puits actifs)</h2>
+    <h4 class="fw-bold mb-0" style="color:var(--sg-navy)">Puits par bloc ({{ total }} puits actifs)</h4>
     <div class="d-flex gap-2">
-        <a href="{% url 'puits:chronologique' %}" class="btn btn-outline-secondary">Vue chronologique</a>
-        <a href="{% url 'puits:liste' %}" class="btn btn-outline-secondary">Vue filtrée</a>
+        <a href="{% url 'puits:chronologique' %}" class="btn btn-outline-secondary btn-sm">Vue chronologique</a>
+        <a href="{% url 'puits:liste' %}" class="btn btn-outline-secondary btn-sm">Vue filtrée</a>
     </div>
 </div>
 
@@ -18,8 +18,8 @@
         <span class="badge bg-secondary">{{ groupe.puits|length }} puits</span>
     </div>
     <div class="card-body p-0">
-        <table class="table table-sm mb-0">
-            <thead class="table-light">
+        <table class="table table-sm mb-0 table-sigfor">
+            <thead>
                 <tr>
                     <th>Nom</th>
                     <th>Opérateur</th>
@@ -37,11 +37,19 @@
                     <td>{{ p.operateur.nom|default:"—" }}</td>
                     <td>
                         {% if p.statut %}
-                        <span class="badge bg-secondary">{{ p.get_statut_display }}</span>
+                        <span class="badge-statut badge-statut-{{ p.statut }}">{{ p.get_statut_display }}</span>
                         {% else %}—{% endif %}
                     </td>
-                    <td>{{ p.get_type_puits_display|default:"—" }}</td>
-                    <td>{{ p.get_environnement_display|default:"—" }}</td>
+                    <td>
+                        {% if p.type_puits %}
+                        <span class="badge-type badge-type-{{ p.type_puits }}">{{ p.get_type_puits_display }}</span>
+                        {% else %}—{% endif %}
+                    </td>
+                    <td>
+                        {% if p.environnement %}
+                        <span class="badge-env badge-env-{{ p.environnement }}">{{ p.get_environnement_display }}</span>
+                        {% else %}—{% endif %}
+                    </td>
                     <td>{{ p.td_m|default:"—" }}</td>
                     <td>{{ p.date_fin_forage|default:"—" }}</td>
                 </tr>

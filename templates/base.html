@@ -1,4 +1,6 @@
 {% load static %}
+{% load icones %}
+{% load navigation %}
 <!doctype html>
 <html lang="fr">
 <head>
@@ -25,9 +27,10 @@
 <body>
 
 {% if user.is_authenticated %}
-<nav class="navbar navbar-expand-lg navbar-sigfor">
+<a href="#contenu-principal" class="sg-skip-link">Aller au contenu principal</a>
+<nav class="navbar navbar-expand-lg navbar-sigfor sticky-top">
     <div class="container-fluid">
-        <a class="navbar-brand" href="{% url 'puits:accueil' %}">
+        <a class="navbar-brand" href="{% url 'accueil' %}">
             <span class="brand-accent">SIG</span>FOR
         </a>
         <button class="navbar-toggler border-light" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
@@ -36,23 +39,25 @@
         <div class="collapse navbar-collapse" id="navMenu">
             <ul class="navbar-nav me-auto gap-1">
                 <li class="nav-item">
-                    <a class="nav-link {% if request.resolver_match.app_name == 'puits' and 'forage' not in request.resolver_match.url_name %}active{% endif %}"
+                    <a class="nav-link {% actif app="puits" sauf_contient="forage" %}"
                        href="{% url 'puits:liste' %}">Puits</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link {% if request.resolver_match.url_name == 'favoris' %}active{% endif %}"
-                       href="{% url 'puits:favoris' %}" title="Mes favoris">★</a>
+                    <a class="nav-link {% actif url_name="favoris" %}"
+                       href="{% url 'puits:favoris' %}" title="Mes favoris" aria-label="Mes favoris">
+                        {% icone "etoile" taille=16 %}
+                    </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link {% if 'forage' in request.resolver_match.url_name %}active{% endif %}"
+                    <a class="nav-link {% actif contient="forage" %}"
                        href="{% url 'puits:liste_forages' %}">Forages</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link {% if request.resolver_match.url_name == 'carte' %}active{% endif %}"
+                    <a class="nav-link {% actif url_name="carte" %}"
                        href="{% url 'puits:carte' %}">Carte</a>
                 </li>
                 <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle {% if request.resolver_match.app_name == 'referentiels' %}active{% endif %}"
+                    <a class="nav-link dropdown-toggle {% actif app="referentiels" %}"
                        href="#" data-bs-toggle="dropdown">Référentiels</a>
                     <ul class="dropdown-menu">
                         <li><a class="dropdown-item" href="{% url 'referentiels:liste' type_ref='blocs' %}">Blocs</a></li>
@@ -88,19 +93,16 @@
 
             {# ── Barre de recherche globale (#10) ─────────────────────────── #}
             <form method="get" action="{% url 'puits:recherche_globale' %}"
-                  class="d-flex ms-2 sg-search-form" style="max-width:240px">
+                  class="d-flex ms-2 sg-search-form">
                 <input type="text"
                        name="q"
                        value="{% if request.resolver_match.url_name == 'recherche_globale' %}{{ request.GET.q|default:'' }}{% endif %}"
-                       class="form-control form-control-sm"
+                       class="form-control form-control-sm sg-search-input"
                        placeholder="Recherche…"
-                       style="background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff;font-size:.8rem"
+                       aria-label="Recherche globale"
                        minlength="2">
-                <button type="submit"
-                        class="btn btn-sm ms-1"
-                        style="background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;font-size:.8rem;white-space:nowrap"
-                        title="Rechercher">
-                    🔍
+                <button type="submit" class="btn btn-sm ms-1 sg-search-btn" title="Rechercher" aria-label="Rechercher">
+                    {% icone "loupe" taille=15 %}
                 </button>
             </form>
 
@@ -110,29 +112,31 @@
                         class="btn-theme-toggle"
                         type="button"
                         onclick="sigforBasculerTheme()"
-                        title="Basculer mode jour / nuit">
-                    <span id="btn-theme-icon">☀️</span>
+                        title="Basculer mode jour / nuit"
+                        aria-label="Basculer entre mode jour et mode nuit"
+                        aria-pressed="false">
+                    <span id="btn-theme-icon">{% icone "soleil" taille=15 %}</span>
                     <span id="btn-theme-label">Jour</span>
                 </button>
-                <div class="d-flex flex-column align-items-end">
-                    <span class="text-white fw-semibold" style="font-size:.82rem;line-height:1.2">
+                <div class="d-flex flex-column align-items-end sg-user-info">
+                    <span class="sg-user-name">
                         {{ user.nom_complet|default:user.username }}
                     </span>
-                    <span class="badge badge-role-{{ user.role }}" style="font-size:.65rem">
+                    <span class="badge badge-role-{{ user.role }}">
                         {{ user.get_role_display }}
                     </span>
                 </div>
                 <button type="button"
-                        class="btn btn-outline-light btn-sm px-2"
-                        style="font-size:.75rem;opacity:.7"
+                        class="btn btn-outline-light btn-sm sg-help-btn"
                         data-bs-toggle="modal"
                         data-bs-target="#modal-raccourcis"
-                        title="Raccourcis clavier (?)">
-                    ?
+                        title="Raccourcis clavier"
+                        aria-label="Afficher l'aide des raccourcis clavier">
+                    {% icone "aide" taille=15 %}
                 </button>
                 <form method="post" action="{% url 'comptes:deconnexion' %}" class="d-inline">
                     {% csrf_token %}
-                    <button type="submit" class="btn btn-outline-light btn-sm" style="font-size:.78rem">Déconnexion</button>
+                    <button type="submit" class="btn btn-outline-light btn-sm sg-logout-btn">Déconnexion</button>
                 </form>
             </div>
         </div>
@@ -140,7 +144,7 @@
 </nav>
 {% endif %}
 
-<main class="container mt-4">
+<main class="container mt-4" id="contenu-principal">
     {% if messages %}
     {% for message in messages %}
     <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
@@ -163,15 +167,24 @@
 {% endif %}
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
-        integrity="sha384-YvpcrYf0tY3lHB60NNkmXc4s9bIOgUxi8T/jzmFCXNKv9lBNtVxf5yvdTZNEtE5"
+        integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
         crossorigin="anonymous"></script>
+<script src="https://unpkg.com/htmx.org@1.9.12/dist/htmx.min.js"
+        integrity="sha384-ujb1lZYygJmzgSwoxRggbCHcjc0rB2XoQrxeTUQyRjrOnlCoYta87iKBWq3EsdM2"
+        crossorigin="anonymous"></script>
+<script>
+/* HTMX envoie le cookie CSRF Django sur toute requête hx-post/hx-put/hx-delete. */
+document.body.addEventListener('htmx:configRequest', function (evt) {
+    evt.detail.headers['X-CSRFToken'] = (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || '';
+});
+</script>
 {% block scripts %}{% endblock %}
 
 {% if user.is_authenticated %}
 {# URLs de navigation pour les raccourcis clavier #}
 <script>
 window.SIGFOR_URLS = {
-    accueil:  "{% url 'puits:accueil' %}",
+    accueil:  "{% url 'accueil' %}",
     puits:    "{% url 'puits:liste' %}",
     forages:  "{% url 'puits:liste_forages' %}",
     carte:    "{% url 'puits:carte' %}"
@@ -249,21 +262,45 @@ window.SIGFOR_URLS = {
 </div>
 {% endif %}
 
+{# ── Modale générique de formulaire (Phase 3 HTMX : créer/modifier) ─────── #}
+{% if user.is_authenticated %}
+<div class="modal fade" id="modale-form" tabindex="-1" aria-labelledby="modale-form-titre" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content" id="modale-form-contenu">
+            {# rempli dynamiquement par hx-get / hx-post (voir htmx:afterSwap ci-dessous) #}
+        </div>
+    </div>
+</div>
+<script>
+/* Ouvre la modale dès que son contenu est chargé/re-rendu par HTMX (succès
+   comme erreurs de validation restent dans la modale ; un HX-Redirect côté
+   serveur, lui, quitte la page et rend cet appel sans effet). */
+document.body.addEventListener('htmx:afterSwap', function (evt) {
+    if (evt.detail.target && evt.detail.target.id === 'modale-form-contenu') {
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modale-form')).show();
+    }
+});
+</script>
+{% endif %}
+
 <script>
 /* Mode jour/nuit — correction #31 */
 (function () {
+    var SVG_SOLEIL = '{% filter escapejs %}{% icone "soleil" taille=15 %}{% endfilter %}';
+    var SVG_LUNE   = '{% filter escapejs %}{% icone "lune" taille=15 %}{% endfilter %}';
+
     function majBouton(theme) {
         var lbl  = document.getElementById('btn-theme-label');
         var icon = document.getElementById('btn-theme-icon');
         var btn  = document.getElementById('btn-theme-toggle');
         if (theme === 'dark') {
-            if (icon) icon.textContent = '🌙';
+            if (icon) icon.innerHTML = SVG_LUNE;
             if (lbl)  lbl.textContent  = 'Nuit';
-            if (btn)  btn.title = 'Passer en mode Jour';
+            if (btn)  { btn.title = 'Passer en mode Jour'; btn.setAttribute('aria-pressed', 'true'); }
         } else {
-            if (icon) icon.textContent = '☀️';
+            if (icon) icon.innerHTML = SVG_SOLEIL;
             if (lbl)  lbl.textContent  = 'Jour';
-            if (btn)  btn.title = 'Passer en mode Nuit';
+            if (btn)  { btn.title = 'Passer en mode Nuit'; btn.setAttribute('aria-pressed', 'false'); }
         }
     }
     var themeActuel = document.documentElement.getAttribute('data-bs-theme') || 'light';

@@ -62,6 +62,7 @@ table {
     width: 100%;
     border-collapse: collapse;
     font-size: 7.5pt;
+    table-layout: fixed;
 }
 thead th {
     background: #1a4a6b;
@@ -70,12 +71,15 @@ thead th {
     padding: 3pt 4pt;
     text-align: left;
     border: 0.4pt solid #ccc;
-    white-space: nowrap;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
 }
 tbody td {
     padding: 2.5pt 4pt;
     border: 0.4pt solid #ddd;
     vertical-align: top;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
 }
 tbody tr:nth-child(even) td {
     background: #f5f8fc;

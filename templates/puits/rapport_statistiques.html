@@ -1,16 +1,19 @@
 {% extends "base.html" %}
+{% load navigation %}
+{% load icones %}
 {% block titre %}Rapport statistique{% endblock %}
 
 {% block contenu %}
+{% fil_ariane "Rapport statistique" %}
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
-        <h2>Rapport statistique — Puits actifs</h2>
+        <h4 class="fw-bold mb-0" style="color:var(--sg-navy)">Rapport statistique — Puits actifs</h4>
         <a href="{% url 'puits:liste' %}" class="text-muted small">← Retour à la liste</a>
     </div>
     <div class="d-flex align-items-center gap-2">
-        <span class="badge bg-primary fs-6">{{ total }} puits actifs</span>
-        <a href="{% url 'puits:export_pdf_statistiques' %}" class="btn btn-sm btn-outline-danger" title="Exporter en PDF">
-            📕 PDF
+        <span class="badge" style="background:var(--sg-navy);color:#fff;font-size:.85rem">{{ total }} puits actifs</span>
+        <a href="{% url 'puits:export_pdf_statistiques' %}" class="btn btn-sm btn-outline-secondary" title="Exporter en PDF">
+            ↓ PDF
         </a>
     </div>
 </div>
@@ -27,8 +30,15 @@
             <div class="card-header fw-semibold">Par statut</div>
             <div class="card-body">
                 <canvas id="chartStatut" style="max-height:220px" class="mb-3"></canvas>
-                <table class="table table-sm table-hover mb-0">
-                    <thead class="table-light">
+                <div class="sg-tableau-toggle collapsed d-flex justify-content-between align-items-center"
+                     data-bs-toggle="collapse" data-bs-target="#tbl-statut" role="button"
+                     aria-expanded="false" aria-controls="tbl-statut">
+                    <span class="small fw-semibold text-muted">Détail du tableau</span>
+                    {% icone "chevron-bas" taille=16 css_class="sg-chevron" %}
+                </div>
+                <div class="collapse" id="tbl-statut">
+                <table class="table table-sm table-hover mb-0 table-sigfor mt-2">
+                    <thead>
                         <tr><th>Statut</th><th class="text-end">Nombre</th><th class="text-end">%</th></tr>
                     </thead>
                     <tbody>
@@ -45,6 +55,7 @@
                         {% endfor %}
                     </tbody>
                 </table>
+                </div>
             </div>
         </div>
     </div>
@@ -55,8 +66,15 @@
             <div class="card-header fw-semibold">Par type</div>
             <div class="card-body">
                 <canvas id="chartType" style="max-height:220px" class="mb-3"></canvas>
-                <table class="table table-sm table-hover mb-0">
-                    <thead class="table-light">
+                <div class="sg-tableau-toggle collapsed d-flex justify-content-between align-items-center"
+                     data-bs-toggle="collapse" data-bs-target="#tbl-type" role="button"
+                     aria-expanded="false" aria-controls="tbl-type">
+                    <span class="small fw-semibold text-muted">Détail du tableau</span>
+                    {% icone "chevron-bas" taille=16 css_class="sg-chevron" %}
+                </div>
+                <div class="collapse" id="tbl-type">
+                <table class="table table-sm table-hover mb-0 table-sigfor mt-2">
+                    <thead>
                         <tr><th>Type</th><th class="text-end">Nombre</th><th class="text-end">%</th></tr>
                     </thead>
                     <tbody>
@@ -73,6 +91,7 @@
                         {% endfor %}
                     </tbody>
                 </table>
+                </div>
             </div>
         </div>
     </div>
@@ -83,8 +102,15 @@
             <div class="card-header fw-semibold">Par décennie (date fin forage)</div>
             <div class="card-body">
                 <canvas id="chartDecennie" style="max-height:220px" class="mb-3"></canvas>
-                <table class="table table-sm table-hover mb-0">
-                    <thead class="table-light">
+                <div class="sg-tableau-toggle collapsed d-flex justify-content-between align-items-center"
+                     data-bs-toggle="collapse" data-bs-target="#tbl-decennie" role="button"
+                     aria-expanded="false" aria-controls="tbl-decennie">
+                    <span class="small fw-semibold text-muted">Détail du tableau</span>
+                    {% icone "chevron-bas" taille=16 css_class="sg-chevron" %}
+                </div>
+                <div class="collapse" id="tbl-decennie">
+                <table class="table table-sm table-hover mb-0 table-sigfor mt-2">
+                    <thead>
                         <tr><th>Décennie</th><th class="text-end">Nombre</th><th class="text-end">%</th></tr>
                     </thead>
                     <tbody>
@@ -97,6 +123,7 @@
                         {% endfor %}
                     </tbody>
                 </table>
+                </div>
             </div>
         </div>
     </div>
@@ -107,8 +134,15 @@
             <div class="card-header fw-semibold">Par opérateur (top 10)</div>
             <div class="card-body">
                 <canvas id="chartOperateur" style="max-height:220px" class="mb-3"></canvas>
-                <table class="table table-sm table-hover mb-0">
-                    <thead class="table-light">
+                <div class="sg-tableau-toggle collapsed d-flex justify-content-between align-items-center"
+                     data-bs-toggle="collapse" data-bs-target="#tbl-operateur" role="button"
+                     aria-expanded="false" aria-controls="tbl-operateur">
+                    <span class="small fw-semibold text-muted">Détail du tableau</span>
+                    {% icone "chevron-bas" taille=16 css_class="sg-chevron" %}
+                </div>
+                <div class="collapse" id="tbl-operateur">
+                <table class="table table-sm table-hover mb-0 table-sigfor mt-2">
+                    <thead>
                         <tr><th>Opérateur</th><th class="text-end">Nombre</th><th class="text-end">%</th></tr>
                     </thead>
                     <tbody>
@@ -121,6 +155,7 @@
                         {% endfor %}
                     </tbody>
                 </table>
+                </div>
             </div>
         </div>
     </div>
@@ -128,10 +163,16 @@
     {# Répartition par bloc : tableau complet #}
     <div class="col-12">
         <div class="card">
-            <div class="card-header fw-semibold">Par bloc</div>
+            <div class="card-header fw-semibold sg-tableau-toggle collapsed d-flex justify-content-between align-items-center"
+                 data-bs-toggle="collapse" data-bs-target="#tbl-bloc" role="button"
+                 aria-expanded="false" aria-controls="tbl-bloc">
+                Par bloc
+                {% icone "chevron-bas" taille=16 css_class="sg-chevron" %}
+            </div>
+            <div class="collapse" id="tbl-bloc">
             <div class="card-body p-0">
-                <table class="table table-sm table-hover mb-0">
-                    <thead class="table-light">
+                <table class="table table-sm table-hover mb-0 table-sigfor">
+                    <thead>
                         <tr><th>Bloc</th><th class="text-end">Nombre</th><th class="text-end">%</th></tr>
                     </thead>
                     <tbody>
@@ -144,6 +185,7 @@
                         {% endfor %}
                     </tbody>
                 </table>
+            </div>
             </div>
         </div>
     </div>
@@ -187,7 +229,7 @@ const optsCommuns = {
         type: "bar",
         data: {
             labels: dec.labels,
-            datasets: [{ label: "Puits", data: dec.data, backgroundColor: "#0d2137", borderRadius: 3 }]
+            datasets: [{ label: "Puits", data: dec.data, backgroundColor: "#0f5fa6", borderRadius: 3 }]
         },
         options: {
             ...optsCommuns,
@@ -201,7 +243,7 @@ const optsCommuns = {
         type: "bar",
         data: {
             labels: op.labels,
-            datasets: [{ label: "Puits", data: op.data, backgroundColor: "#c87800", borderRadius: 3 }]
+            datasets: [{ label: "Puits", data: op.data, backgroundColor: "#f97316", borderRadius: 3 }]
         },
         options: {
             ...optsCommuns,

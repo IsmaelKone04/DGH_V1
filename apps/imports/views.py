@@ -5,6 +5,7 @@ import io
 import os
 
 import openpyxl
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpResponse
@@ -15,6 +16,29 @@ from .models import HistoriqueImport, StatutImport
 from .notifications import notifier_import_termine
 from .services import executer_dry_run, executer_import_confirme, rollback_import
 from .webhook import declencher_webhook
+
+
+def _ajuster_largeurs_colonnes(feuille, largeur_max=60):
+    """Ajuste la largeur de chaque colonne au contenu le plus long (borné),
+    plutôt qu'à la largeur par défaut d'openpyxl — sinon les motifs de
+    quarantaine et valeurs sources restent tronqués à l'ouverture.
+
+    Configure aussi la mise en page à l'impression en paysage, ajustée à
+    la largeur de la page — sinon Excel rétrécit un tableau large imprimé
+    en portrait par défaut, donnant l'impression que les colonnes n'ont
+    pas été élargies malgré leur largeur réelle."""
+    for colonne in feuille.columns:
+        plus_long = max(
+            (len(str(c.value)) for c in colonne if c.value is not None), default=0
+        )
+        feuille.column_dimensions[colonne[0].column_letter].width = min(
+            max(plus_long + 2, 12), largeur_max
+        )
+    feuille.page_setup.orientation = feuille.ORIENTATION_LANDSCAPE
+    feuille.page_setup.fitToWidth = 1
+    feuille.page_setup.fitToHeight = 0
+    feuille.sheet_properties.pageSetUpPr.fitToPage = True
+    feuille.freeze_panes = "A2"
 
 
 def _verifier_admin(request):
@@ -57,8 +81,8 @@ def televerser(request):
     nom_fichier = fichier.name
     feuilles = formulaire.cleaned_data.get("feuilles") or None
 
-    # Sauvegarder dans D:\sigfor\tmp\imports\
-    dossier_tmp = os.path.join("D:\\", "sigfor", "tmp", "imports")
+    # Sauvegarder dans un dossier temporaire dédié sous MEDIA_ROOT
+    dossier_tmp = os.path.join(settings.MEDIA_ROOT, "imports_tmp")
     os.makedirs(dossier_tmp, exist_ok=True)
     chemin_tmp = os.path.join(dossier_tmp, nom_fichier)
     with open(chemin_tmp, "wb") as dest:
@@ -191,7 +215,9 @@ def telecharger_rapport(request, pk):
         for diff in mises_a_jour:
             for champ in diff.get("champs", []):
                 ws_maj.append([diff["nom"], champ["champ"], champ["avant"], champ["apres"]])
+        _ajuster_largeurs_colonnes(ws_maj)
 
+    _ajuster_largeurs_colonnes(ws)
     buf = io.BytesIO()
     wb.save(buf)
     buf.seek(0)
@@ -224,6 +250,7 @@ def telecharger_quarantaine(request, pk):
             q.get("valeur", ""),
         ])
 
+    _ajuster_largeurs_colonnes(ws)
     buf = io.BytesIO()
     wb.save(buf)
     buf.seek(0)

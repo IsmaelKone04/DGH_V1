@@ -15,7 +15,9 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 
 from .forms import BlocForm, ContracteurForm, FormationForm, OperateurForm, RigForm
 from .models import Bloc, Contracteur, Formation, Operateur, Rig
@@ -121,9 +123,15 @@ def liste(request, type_ref):
     paginator = Paginator(qs, PAR_PAGE)
     page_obj = paginator.get_page(request.GET.get("page"))
 
+    gabarit = (
+        "referentiels/_resultats_referentiel.html"
+        if request.headers.get("HX-Request") == "true"
+        else "referentiels/liste.html"
+    )
+
     return render(
         request,
-        "referentiels/liste.html",
+        gabarit,
         {
             "type_ref": type_ref,
             "conf": conf,
@@ -150,11 +158,20 @@ def creer(request, type_ref):
         obj._history_user = request.user
         obj.save()
         messages.success(request, f"{conf['label']} « {obj} » créé avec succès.")
+        if request.headers.get("HX-Request") == "true":
+            return HttpResponse(
+                headers={"HX-Redirect": reverse("referentiels:liste", args=[type_ref])}
+            )
         return redirect("referentiels:liste", type_ref=type_ref)
 
+    gabarit = (
+        "referentiels/_form_modal.html"
+        if request.headers.get("HX-Request") == "true"
+        else "referentiels/form.html"
+    )
     return render(
         request,
-        "referentiels/form.html",
+        gabarit,
         {
             "type_ref": type_ref,
             "conf": conf,
@@ -178,11 +195,20 @@ def modifier(request, type_ref, pk):
         instance._history_user = request.user
         instance.save()
         messages.success(request, f"{conf['label']} « {obj} » modifié avec succès.")
+        if request.headers.get("HX-Request") == "true":
+            return HttpResponse(
+                headers={"HX-Redirect": reverse("referentiels:liste", args=[type_ref])}
+            )
         return redirect("referentiels:liste", type_ref=type_ref)
 
+    gabarit = (
+        "referentiels/_form_modal.html"
+        if request.headers.get("HX-Request") == "true"
+        else "referentiels/form.html"
+    )
     return render(
         request,
-        "referentiels/form.html",
+        gabarit,
         {
             "type_ref": type_ref,
             "conf": conf,

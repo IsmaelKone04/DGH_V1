@@ -3,11 +3,11 @@
 
 from django.contrib import admin
 from django.urls import include, path
-from django.views.generic import RedirectView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.authentication import SessionAuthentication, TokenAuthentication
 
 from apps.api.permissions import EstAuthentifie
+from apps.puits.views import accueil
 
 _schema_kwargs = {
     "authentication_classes": [SessionAuthentication, TokenAuthentication],
@@ -15,7 +15,8 @@ _schema_kwargs = {
 }
 
 urlpatterns = [
-    path("", RedirectView.as_view(url="/puits/accueil/", permanent=False)),
+    # Tableau de bord à la racine du site — plus de redirection vers /puits/accueil/.
+    path("", accueil, name="accueil"),
     path("admin/", admin.site.urls),
     path("comptes/", include("apps.comptes.urls")),
     path("audit/", include("apps.audit.urls")),

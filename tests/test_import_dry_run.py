@@ -3,6 +3,8 @@
 
 import io
 import pytest
+
+from tests.conftest import connecter
 import openpyxl
 from unittest.mock import patch, MagicMock
 
@@ -96,8 +98,10 @@ class TestRapportDryRun:
         assert rapport["nb_inchanges"] == 10
         assert rapport["quarantaine_details"] == []
 
-    def test_quarantaine_limitee_a_200(self):
-        """Les détails de quarantaine sont limités à 200 entrées."""
+    def test_quarantaine_details_non_tronquee(self):
+        """Toutes les entrées de quarantaine sont conservées dans le rapport,
+        même au-delà de 200 — sur un fichier réel volumineux, tronquer
+        empêche de consulter ou d'exporter une partie de la quarantaine."""
         from etl.quarantaine import Quarantaine, EntreeQuarantaine
         t = _mock_transformation()
         for i in range(250):
@@ -109,7 +113,7 @@ class TestRapportDryRun:
         from apps.imports.services import _rapport_depuis_resultat
         from etl.chargement import ResultatChargement
         rapport = _rapport_depuis_resultat(ResultatChargement(), t)
-        assert len(rapport["quarantaine_details"]) == 200
+        assert len(rapport["quarantaine_details"]) == 250
 
     def test_mises_a_jour_details_cle_presente(self):
         """Le dry-run inclut 'mises_a_jour_details' dans le rapport."""
@@ -179,7 +183,7 @@ class TestVuePrevisualisation:
         from django.urls import reverse
         from apps.imports.models import HistoriqueImport, StatutImport
         u = _creer_admin("admin_prev")
-        client.force_login(u)
+        connecter(client, u)
         entree = HistoriqueImport.objects.create(
             utilisateur=u,
             nom_fichier="test.xlsx",
@@ -212,7 +216,7 @@ class TestVuePrevisualisation:
         from django.urls import reverse
         from apps.imports.models import HistoriqueImport, StatutImport
         u = _creer_admin("admin_nodiff")
-        client.force_login(u)
+        connecter(client, u)
         entree = HistoriqueImport.objects.create(
             utilisateur=u,
             nom_fichier="test.xlsx",
@@ -238,7 +242,7 @@ class TestVuePrevisualisation:
         from django.urls import reverse
         from apps.imports.models import HistoriqueImport, StatutImport
         u = _creer_admin("admin_quar")
-        client.force_login(u)
+        connecter(client, u)
         entree = HistoriqueImport.objects.create(
             utilisateur=u,
             nom_fichier="test.xlsx",

@@ -1,7 +1,10 @@
 {% extends "base.html" %}
+{% load navigation %}
 {% block titre %}Résultat import{% endblock %}
 
 {% block contenu %}
+{% url 'imports:index' as url_import %}
+{% fil_ariane "Import Excel" url_import "Résultat" %}
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2>Résultat de l'import — {{ entree.nom_fichier }}</h2>
     <a href="{% url 'imports:index' %}" class="btn btn-outline-secondary btn-sm">← Retour à la liste</a>

@@ -2,43 +2,43 @@
 {% block titre %}{{ action }} {{ conf.label }}{% endblock %}
 
 {% block contenu %}
+
+{# ── Navigation entre référentiels connexes ─────────────────────────────── #}
+<ul class="nav nav-pills sg-ref-onglets mb-3">
+    <li class="nav-item">
+        <a class="nav-link {% if type_ref == 'blocs' %}active{% endif %}"
+           href="{% url 'referentiels:liste' type_ref='blocs' %}">Blocs</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link {% if type_ref == 'operateurs' %}active{% endif %}"
+           href="{% url 'referentiels:liste' type_ref='operateurs' %}">Opérateurs</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link {% if type_ref == 'contracteurs' %}active{% endif %}"
+           href="{% url 'referentiels:liste' type_ref='contracteurs' %}">Contracteurs</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link {% if type_ref == 'rigs' %}active{% endif %}"
+           href="{% url 'referentiels:liste' type_ref='rigs' %}">Rigs</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link {% if type_ref == 'formations' %}active{% endif %}"
+           href="{% url 'referentiels:liste' type_ref='formations' %}">Formations</a>
+    </li>
+</ul>
+
 <div class="row justify-content-center">
     <div class="col-md-6">
-        <h2>{{ action }} {{ conf.label }}{% if objet %} : {{ objet }}{% endif %}</h2>
+        <div class="mb-3">
+            <h4 class="fw-bold mb-0" style="color:var(--sg-navy)">
+                {{ action }} — {{ conf.label }}{% if objet %} : {{ objet }}{% endif %}
+            </h4>
+            <p class="text-muted small mb-0">Référentiel {{ conf.label_pluriel }}</p>
+        </div>
 
-        <div class="card shadow-sm mt-3">
+        <div class="card mt-3">
             <div class="card-body">
-                <form method="post">
-                    {% csrf_token %}
-                    {% for champ in formulaire %}
-                    <div class="mb-3">
-                        <label for="{{ champ.id_for_label }}" class="form-label fw-semibold">
-                            {{ champ.label }}{% if champ.field.required %} *{% endif %}
-                        </label>
-                        {% if champ.field.widget.input_type == "checkbox" %}
-                        <div class="form-check">
-                            {{ champ }}
-                            <label class="form-check-label" for="{{ champ.id_for_label }}">
-                                {{ champ.label }}
-                            </label>
-                        </div>
-                        {% else %}
-                        {{ champ }}
-                        {% endif %}
-                        {% if champ.help_text %}
-                        <div class="form-text">{{ champ.help_text }}</div>
-                        {% endif %}
-                        {% for erreur in champ.errors %}
-                        <div class="invalid-feedback d-block">{{ erreur }}</div>
-                        {% endfor %}
-                    </div>
-                    {% endfor %}
-                    <div class="d-flex gap-2">
-                        <button type="submit" class="btn btn-primary">{{ action }}</button>
-                        <a href="{% url 'referentiels:liste' type_ref=type_ref %}"
-                           class="btn btn-secondary">Annuler</a>
-                    </div>
-                </form>
+                {% include "referentiels/_form_champs.html" %}
             </div>
         </div>
     </div>

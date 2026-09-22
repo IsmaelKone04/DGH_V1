@@ -13,6 +13,8 @@ Scénarios couverts :
 """
 
 import pytest
+
+from tests.conftest import connecter
 from unittest.mock import patch, MagicMock
 from django.urls import reverse
 
@@ -72,7 +74,7 @@ class TestAccesConfirmer:
     @pytest.mark.django_db
     def test_get_redirige_vers_previsualisation(self, client, db):
         u = _creer_utilisateur(RoleUtilisateur.ADMIN, "adm_conf_get")
-        client.force_login(u)
+        connecter(client, u)
         entree = _creer_entree_dry_run(u)
         r = client.get(reverse("imports:confirmer", kwargs={"pk": entree.pk}))
         assert r.status_code == 302
@@ -82,7 +84,7 @@ class TestAccesConfirmer:
     def test_lecteur_interdit(self, client, db):
         admin = _creer_utilisateur(RoleUtilisateur.ADMIN, "adm_conf_lect")
         lecteur = _creer_utilisateur(RoleUtilisateur.LECTEUR, "lect_conf")
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         entree = _creer_entree_dry_run(admin)
         r = client.post(reverse("imports:confirmer", kwargs={"pk": entree.pk}))
         assert r.status_code == 403
@@ -91,7 +93,7 @@ class TestAccesConfirmer:
     def test_gestionnaire_interdit(self, client, db):
         admin = _creer_utilisateur(RoleUtilisateur.ADMIN, "adm_conf_gest")
         gestionnaire = _creer_utilisateur(RoleUtilisateur.GESTIONNAIRE, "gest_conf")
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         entree = _creer_entree_dry_run(admin)
         r = client.post(reverse("imports:confirmer", kwargs={"pk": entree.pk}))
         assert r.status_code == 403
@@ -100,7 +102,7 @@ class TestAccesConfirmer:
     def test_statut_non_dry_run_redirige_index(self, client, db):
         """Un import déjà confirmé ne peut pas être reconfirmé."""
         u = _creer_utilisateur(RoleUtilisateur.ADMIN, "adm_conf_deja")
-        client.force_login(u)
+        connecter(client, u)
         entree = HistoriqueImport.objects.create(
             utilisateur=u, nom_fichier="deja.xlsx",
             statut=StatutImport.CONFIRME,
@@ -120,7 +122,7 @@ class TestImportConfirme:
     def test_import_initial_cree_statut_confirme(self, client, db):
         """POST confirmer → statut CONFIRME, compteurs mis à jour."""
         u = _creer_utilisateur(RoleUtilisateur.ADMIN, "adm_conf_ok")
-        client.force_login(u)
+        connecter(client, u)
         entree = _creer_entree_dry_run(u, chemin="/tmp/ok.xlsx")
         session = client.session
         session[f"import_{entree.pk}_chemin"] = "/tmp/ok.xlsx"
@@ -143,7 +145,7 @@ class TestImportConfirme:
     def test_session_nettoyee_apres_confirmation(self, client, db):
         """La clé de session du chemin temp est supprimée après confirmation."""
         u = _creer_utilisateur(RoleUtilisateur.ADMIN, "adm_conf_sess")
-        client.force_login(u)
+        connecter(client, u)
         entree = _creer_entree_dry_run(u)
         session = client.session
         cle_session = f"import_{entree.pk}_chemin"
@@ -168,7 +170,7 @@ class TestFichierAbsent:
     def test_chemin_absent_de_session_donne_erreur(self, client, db):
         """Si le chemin n'est pas en session, l'import passe en ERREUR."""
         u = _creer_utilisateur(RoleUtilisateur.ADMIN, "adm_conf_abs")
-        client.force_login(u)
+        connecter(client, u)
         entree = _creer_entree_dry_run(u)
         # Pas de clé de session → fichier introuvable
         r = client.post(reverse("imports:confirmer", kwargs={"pk": entree.pk}))
@@ -181,7 +183,7 @@ class TestFichierAbsent:
     def test_fichier_physique_absent_donne_erreur(self, client, db):
         """Si le fichier physique a disparu, l'import passe en ERREUR."""
         u = _creer_utilisateur(RoleUtilisateur.ADMIN, "adm_conf_phy")
-        client.force_login(u)
+        connecter(client, u)
         entree = _creer_entree_dry_run(u)
         session = client.session
         session[f"import_{entree.pk}_chemin"] = "/chemin/inexistant/fichier.xlsx"
@@ -203,7 +205,7 @@ class TestRollbackTransactionnel:
     def test_erreur_charger_provoque_statut_erreur(self, client, db):
         """Une exception dans executer_import_confirme → statut ERREUR."""
         u = _creer_utilisateur(RoleUtilisateur.ADMIN, "adm_conf_rb")
-        client.force_login(u)
+        connecter(client, u)
         entree = _creer_entree_dry_run(u)
         session = client.session
         session[f"import_{entree.pk}_chemin"] = "/tmp/test.xlsx"
@@ -311,7 +313,7 @@ class TestVueResultat:
     @pytest.mark.django_db
     def test_resultat_affiche_statut_confirme(self, client, db):
         u = _creer_utilisateur(RoleUtilisateur.ADMIN, "adm_res")
-        client.force_login(u)
+        connecter(client, u)
         entree = HistoriqueImport.objects.create(
             utilisateur=u, nom_fichier="res.xlsx",
             statut=StatutImport.CONFIRME,
@@ -325,7 +327,7 @@ class TestVueResultat:
     @pytest.mark.django_db
     def test_resultat_affiche_statut_erreur(self, client, db):
         u = _creer_utilisateur(RoleUtilisateur.ADMIN, "adm_res_err")
-        client.force_login(u)
+        connecter(client, u)
         entree = HistoriqueImport.objects.create(
             utilisateur=u, nom_fichier="err.xlsx",
             statut=StatutImport.ERREUR,

@@ -11,6 +11,8 @@ Scénarios couverts :
 from pathlib import Path
 
 import pytest
+
+from tests.conftest import connecter
 from django.test import Client
 
 from apps.comptes.models import RoleUtilisateur, Utilisateur
@@ -150,13 +152,13 @@ class TestRenduResponsive:
             password="TestPass123!",
             role=RoleUtilisateur.ADMIN,
         )
-        self.client.force_login(self.admin)
+        connecter(self.client, self.admin)
         session = self.client.session
         session["_2fa_verifie"] = True
         session.save()
 
     def test_accueil_ok(self):
-        resp = self.client.get("/puits/accueil/")
+        resp = self.client.get("/")
         assert resp.status_code == 200
 
     def test_liste_puits_contient_classe_responsive(self):

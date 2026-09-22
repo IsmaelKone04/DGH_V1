@@ -4,6 +4,8 @@
 import datetime
 
 import pytest
+
+from tests.conftest import connecter
 from django.urls import reverse
 
 from apps.comptes.models import RoleUtilisateur, Utilisateur
@@ -69,13 +71,13 @@ class TestAccesRapport:
 
     @pytest.mark.django_db
     def test_lecteur_acces_200(self, client, lecteur):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL)
         assert r.status_code == 200
 
     @pytest.mark.django_db
     def test_template_utilise(self, client, lecteur):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL)
         assert "puits/rapport_statistiques.html" in [t.name for t in r.templates]
 
@@ -88,13 +90,13 @@ class TestCompteurs:
 
     @pytest.mark.django_db
     def test_total_exclut_supprimes(self, client, lecteur, jeu_puits):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL)
         assert r.context["total"] == 3
 
     @pytest.mark.django_db
     def test_par_statut_gaz_deux(self, client, lecteur, jeu_puits):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL)
         totaux_statut = {s["label"]: s["total"] for s in r.context["par_statut"]}
         assert totaux_statut.get("Gaz", 0) == 2
@@ -102,7 +104,7 @@ class TestCompteurs:
 
     @pytest.mark.django_db
     def test_par_type_exploration_deux(self, client, lecteur, jeu_puits):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL)
         totaux_type = {t["label"]: t["total"] for t in r.context["par_type"]}
         assert totaux_type.get("Exploration", 0) == 2
@@ -110,7 +112,7 @@ class TestCompteurs:
 
     @pytest.mark.django_db
     def test_par_bloc_ci501_deux(self, client, lecteur, jeu_puits):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL)
         totaux_bloc = {b["label"]: b["total"] for b in r.context["par_bloc"]}
         assert totaux_bloc.get("CI-501", 0) == 2
@@ -118,7 +120,7 @@ class TestCompteurs:
 
     @pytest.mark.django_db
     def test_par_operateur_total(self, client, lecteur, jeu_puits):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL)
         totaux_oper = {o["label"]: o["total"] for o in r.context["par_operateur"]}
         assert totaux_oper.get("TOTAL-STAT", 0) == 2
@@ -126,7 +128,7 @@ class TestCompteurs:
 
     @pytest.mark.django_db
     def test_par_decennie(self, client, lecteur, jeu_puits):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL)
         labels = [d["label"] for d in r.context["par_decennie"]]
         assert "1980s" in labels
@@ -138,7 +140,7 @@ class TestCompteurs:
         """Un puits sans date_fin_forage doit apparaître dans 'Date inconnue'."""
         Utilisateur.objects.filter(username="lect_stat").first() or lecteur
         Puits.objects.create(nom="SANS-DATE", statut=StatutPuits.INCONNU)
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL)
         labels = [d["label"] for d in r.context["par_decennie"]]
         assert "Date inconnue" in labels
@@ -146,7 +148,7 @@ class TestCompteurs:
     @pytest.mark.django_db
     def test_base_vide_total_zero(self, client, lecteur, db):
         """Base sans puits actifs → total=0, template affiche message."""
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL)
         assert r.context["total"] == 0
         assert "Aucun puits actif" in r.content.decode()
@@ -160,13 +162,13 @@ class TestRenduHTML:
 
     @pytest.mark.django_db
     def test_titre_dans_page(self, client, lecteur):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL)
         assert "Rapport statistique" in r.content.decode()
 
     @pytest.mark.django_db
     def test_sections_presentes(self, client, lecteur, jeu_puits):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL)
         contenu = r.content.decode()
         assert "Par statut" in contenu
@@ -177,6 +179,6 @@ class TestRenduHTML:
 
     @pytest.mark.django_db
     def test_lien_retour_liste(self, client, lecteur):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL)
         assert "/puits/" in r.content.decode()

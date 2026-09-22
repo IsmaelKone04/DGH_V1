@@ -8,6 +8,8 @@ import sys
 from unittest import mock
 
 import pytest
+
+from tests.conftest import connecter
 from django.template.loader import render_to_string
 from django.urls import reverse
 
@@ -86,38 +88,38 @@ class TestExportPDFForages:
 
     @pytest.mark.django_db
     def test_lecteur_acces_200(self, client, lecteur_forpdf, donnees_forpdf, mock_weasy_forages):
-        client.force_login(lecteur_forpdf)
+        connecter(client, lecteur_forpdf)
         r = client.get(reverse(URL))
         assert r.status_code == 200
 
     @pytest.mark.django_db
     def test_content_type_pdf(self, client, lecteur_forpdf, donnees_forpdf, mock_weasy_forages):
-        client.force_login(lecteur_forpdf)
+        connecter(client, lecteur_forpdf)
         r = client.get(reverse(URL))
         assert "application/pdf" in r["Content-Type"]
 
     @pytest.mark.django_db
     def test_content_disposition_attachment(self, client, lecteur_forpdf, donnees_forpdf, mock_weasy_forages):
-        client.force_login(lecteur_forpdf)
+        connecter(client, lecteur_forpdf)
         r = client.get(reverse(URL))
         assert "attachment" in r["Content-Disposition"]
         assert ".pdf" in r["Content-Disposition"]
 
     @pytest.mark.django_db
     def test_nom_fichier_contient_forages(self, client, lecteur_forpdf, donnees_forpdf, mock_weasy_forages):
-        client.force_login(lecteur_forpdf)
+        connecter(client, lecteur_forpdf)
         r = client.get(reverse(URL))
         assert "forages" in r["Content-Disposition"]
 
     @pytest.mark.django_db
     def test_contenu_pdf_retourne(self, client, lecteur_forpdf, donnees_forpdf, mock_weasy_forages):
-        client.force_login(lecteur_forpdf)
+        connecter(client, lecteur_forpdf)
         r = client.get(reverse(URL))
         assert r.content == b"%PDF-test"
 
     @pytest.mark.django_db
     def test_weasyprint_appele_une_fois(self, client, lecteur_forpdf, donnees_forpdf, mock_weasy_forages):
-        client.force_login(lecteur_forpdf)
+        connecter(client, lecteur_forpdf)
         client.get(reverse(URL))
         assert mock_weasy_forages.HTML.called
         mock_weasy_forages.HTML.return_value.write_pdf.assert_called_once()
@@ -125,7 +127,7 @@ class TestExportPDFForages:
     @pytest.mark.django_db
     def test_filtre_puits_transmis(self, client, lecteur_forpdf, donnees_forpdf, mock_weasy_forages):
         """Le filtre ?puits= est accepté sans erreur (export filtré)."""
-        client.force_login(lecteur_forpdf)
+        connecter(client, lecteur_forpdf)
         puits = donnees_forpdf["puits"]
         r = client.get(reverse(URL) + f"?puits={puits.nom}")
         assert r.status_code == 200

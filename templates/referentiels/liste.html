@@ -1,21 +1,51 @@
 {% extends "base.html" %}
+{% load navigation %}
 {% block titre %}{{ conf.label_pluriel }}{% endblock %}
 
 {% block contenu %}
+{% fil_ariane "Référentiels" conf.label_pluriel %}
+
+{# ── Navigation entre référentiels connexes ─────────────────────────────── #}
+<ul class="nav nav-pills sg-ref-onglets mb-3">
+    <li class="nav-item">
+        <a class="nav-link {% if type_ref == 'blocs' %}active{% endif %}"
+           href="{% url 'referentiels:liste' type_ref='blocs' %}">Blocs</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link {% if type_ref == 'operateurs' %}active{% endif %}"
+           href="{% url 'referentiels:liste' type_ref='operateurs' %}">Opérateurs</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link {% if type_ref == 'contracteurs' %}active{% endif %}"
+           href="{% url 'referentiels:liste' type_ref='contracteurs' %}">Contracteurs</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link {% if type_ref == 'rigs' %}active{% endif %}"
+           href="{% url 'referentiels:liste' type_ref='rigs' %}">Rigs</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link {% if type_ref == 'formations' %}active{% endif %}"
+           href="{% url 'referentiels:liste' type_ref='formations' %}">Formations</a>
+    </li>
+</ul>
+
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
         <h4 class="fw-bold mb-0" style="color:var(--sg-navy)">{{ conf.label_pluriel }}</h4>
         <p class="text-muted small mb-0">Référentiel — {{ page_obj.paginator.count }} enregistrement{{ page_obj.paginator.count|pluralize }}</p>
     </div>
     {% if peut_ajouter %}
-    <a href="{% url 'referentiels:creer' type_ref=type_ref %}" class="btn btn-sm" style="background:var(--sg-navy);color:#fff">
+    <a href="{% url 'referentiels:creer' type_ref=type_ref %}"
+       hx-get="{% url 'referentiels:creer' type_ref=type_ref %}" hx-target="#modale-form-contenu"
+       class="btn btn-sm" style="background:var(--sg-navy);color:#fff">
         + Nouveau {{ conf.label }}
     </a>
     {% endif %}
 </div>
 
 {# Filtres #}
-<form method="get" class="form-filtres row g-2 mb-3">
+<form method="get" class="form-filtres row g-2 mb-3" id="form-filtres-ref"
+      hx-get="{% url 'referentiels:liste' type_ref=type_ref %}" hx-target="#resultats" hx-push-url="true" hx-indicator="#spinner-ref">
     <div class="col-auto">
         <input type="text" name="q" value="{{ recherche }}" class="form-control form-control-sm"
                placeholder="Rechercher…">
@@ -23,93 +53,21 @@
     <div class="col-auto">
         <div class="form-check mt-1">
             <input class="form-check-input" type="checkbox" name="inactifs" value="1" id="inactifs"
-                   {% if afficher_inactifs %}checked{% endif %}>
+                   {% if afficher_inactifs %}checked{% endif %} onchange="this.form.requestSubmit()">
             <label class="form-check-label" for="inactifs">Afficher les inactifs</label>
         </div>
     </div>
     <div class="col-auto">
-        <button type="submit" class="btn btn-secondary btn-sm">Filtrer</button>
+        <button type="submit" class="btn btn-secondary btn-sm">
+            Filtrer
+            <span id="spinner-ref" class="spinner-border spinner-border-sm htmx-indicator ms-1" role="status" aria-hidden="true"></span>
+        </button>
         <a href="{% url 'referentiels:liste' type_ref=type_ref %}" class="btn btn-outline-secondary btn-sm">Réinitialiser</a>
     </div>
 </form>
 
-{# Tableau #}
-<div class="card">
-    <div class="card-body p-0">
-        <table class="table table-hover table-sm mb-0 table-sigfor">
-            <thead>
-                <tr>
-                    <th>{{ conf.label }}</th>
-                    {% if type_ref == "blocs" %}<th>Zone</th>{% endif %}
-                    {% if type_ref == "rigs" %}<th>Type de rig</th>{% endif %}
-                    <th class="text-center">Statut</th>
-                    {% if peut_modifier or peut_desactiver %}<th class="text-end">Actions</th>{% endif %}
-                </tr>
-            </thead>
-            <tbody>
-            {% for obj in page_obj %}
-                <tr class="{% if not obj.actif %}table-secondary text-muted{% endif %}">
-                    <td>{{ obj }}</td>
-                    {% if type_ref == "blocs" %}<td>{{ obj.get_zone_display|default:"—" }}</td>{% endif %}
-                    {% if type_ref == "rigs" %}<td>{{ obj.type_rig|default:"—" }}</td>{% endif %}
-                    <td class="text-center">
-                        {% if obj.actif %}
-                            <span class="badge" style="background:#dcfce7;color:#166534;font-size:.7rem">Actif</span>
-                        {% else %}
-                            <span class="badge" style="background:#f3f4f6;color:#6b7280;font-size:.7rem">Inactif</span>
-                        {% endif %}
-                    </td>
-                    {% if peut_modifier or peut_desactiver %}
-                    <td class="text-end">
-                        {% if peut_modifier %}
-                        <a href="{% url 'referentiels:modifier' type_ref=type_ref pk=obj.pk %}"
-                           class="btn btn-outline-primary btn-sm">Modifier</a>
-                        {% endif %}
-                        {% if peut_desactiver %}
-                        <form method="post"
-                              action="{% url 'referentiels:basculer_actif' type_ref=type_ref pk=obj.pk %}"
-                              class="d-inline">
-                            {% csrf_token %}
-                            <button type="submit" class="btn btn-sm
-                                {% if obj.actif %}btn-outline-warning{% else %}btn-outline-success{% endif %}"
-                                onclick="return confirm('Confirmer ?')">
-                                {% if obj.actif %}Désactiver{% else %}Réactiver{% endif %}
-                            </button>
-                        </form>
-                        {% endif %}
-                    </td>
-                    {% endif %}
-                </tr>
-            {% empty %}
-                <tr><td colspan="10" class="text-center text-muted py-4">Aucun enregistrement trouvé.</td></tr>
-            {% endfor %}
-            </tbody>
-        </table>
-    </div>
+{# Tableau + pagination : partial réutilisé par la branche HTMX de la vue #}
+<div id="resultats">
+    {% include "referentiels/_resultats_referentiel.html" %}
 </div>
-
-{# Pagination #}
-{% if page_obj.has_other_pages %}
-<nav class="mt-3">
-    <ul class="pagination pagination-sm justify-content-center">
-        {% if page_obj.has_previous %}
-        <li class="page-item">
-            <a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ recherche }}{% if afficher_inactifs %}&inactifs=1{% endif %}">«</a>
-        </li>
-        {% endif %}
-        {% for num in page_obj.paginator.page_range %}
-        <li class="page-item {% if num == page_obj.number %}active{% endif %}">
-            <a class="page-link" href="?page={{ num }}&q={{ recherche }}{% if afficher_inactifs %}&inactifs=1{% endif %}">{{ num }}</a>
-        </li>
-        {% endfor %}
-        {% if page_obj.has_next %}
-        <li class="page-item">
-            <a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ recherche }}{% if afficher_inactifs %}&inactifs=1{% endif %}">»</a>
-        </li>
-        {% endif %}
-    </ul>
-</nav>
-{% endif %}
-
-<p class="text-muted small mt-2">{{ page_obj.paginator.count }} enregistrement(s) au total.</p>
 {% endblock %}

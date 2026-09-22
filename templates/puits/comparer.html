@@ -1,151 +1,44 @@
 {% extends "base.html" %}
+{% load navigation %}
 {% block titre %}Comparaison de puits{% endblock %}
 
 {% block contenu %}
-<nav aria-label="breadcrumb" class="mb-2">
-    <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a href="{% url 'puits:liste' %}">Puits</a></li>
-        <li class="breadcrumb-item active">Comparaison</li>
-    </ol>
-</nav>
+{% url 'puits:liste' as url_puits %}
+{% fil_ariane "Puits" url_puits "Comparaison" %}
 
 <div class="mb-3">
     <h4 class="fw-bold mb-1" style="color:var(--sg-navy)">Comparaison de puits</h4>
     <p class="text-muted small mb-0">Comparez jusqu'à 4 puits côte à côte. Les lignes en surbrillance indiquent des différences.</p>
 </div>
 
-{# ── Formulaire de sélection ─────────────────────────────────────────────── #}
-<div class="card mb-4">
-    <div class="card-header fw-semibold py-2">Sélection des puits à comparer</div>
-    <div class="card-body">
-        <form method="get" action="{% url 'puits:comparer' %}" id="form-comparer" class="row g-2 align-items-end">
-            <div class="col-md-4">
-                <label class="form-label small fw-semibold mb-1">Ajouter un puits</label>
-                <select name="_ajouter" id="sel-ajouter-puits" class="form-select form-select-sm">
-                    <option value="">— Choisir un puits —</option>
-                    {% for p in tous_puits %}
-                    {% if p.pk not in pks_valides %}
-                    <option value="{{ p.pk }}">{{ p.nom }}</option>
-                    {% endif %}
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="col-auto">
-                <button type="button" id="btn-ajouter" class="btn btn-secondary btn-sm"
-                        {% if pks_valides|length >= 4 %}disabled{% endif %}>
-                    + Ajouter
-                </button>
-            </div>
-            {# Puits déjà sélectionnés (tags) #}
-            {% if puits_liste %}
-            <div class="col-12 mt-2">
-                <div class="d-flex flex-wrap gap-2 align-items-center">
-                    <span class="small text-muted">Sélectionnés :</span>
-                    {% for p in puits_liste %}
-                    <span class="badge bg-navy-light text-dark border d-flex align-items-center gap-1"
-                          style="font-size:.8rem;padding:.3rem .55rem;background:#e8edf4">
-                        {{ p.nom }}
-                        <a href="{% url 'puits:comparer' %}?puits={% for op in puits_liste %}{% if op.pk != p.pk %}{{ op.pk }}{% if not forloop.last %},{% endif %}{% endif %}{% endfor %}"
-                           class="text-danger ms-1" style="text-decoration:none;font-size:.9rem" title="Retirer">×</a>
-                    </span>
-                    {% endfor %}
-                </div>
-            </div>
-            {% endif %}
-            {# Champ hidden puits courants #}
-            <input type="hidden" name="puits" id="input-puits-hidden"
-                   value="{{ pks_bruts }}">
-        </form>
-        {% if erreur %}
-        <div class="alert alert-warning mt-2 mb-0 py-2 small">{{ erreur }}</div>
-        {% endif %}
-    </div>
+{# Formulaire de sélection + tableau : partial réutilisé par la branche HTMX de la vue #}
+<div id="comparaison">
+    {% include "puits/_comparaison_resultat.html" %}
 </div>
-
-{# ── Tableau de comparaison ──────────────────────────────────────────────── #}
-{% if puits_liste and not erreur %}
-<div class="table-responsive">
-    <table class="table table-bordered table-sm align-middle table-sigfor sg-comparer-table">
-        <thead class="table-light">
-            <tr>
-                <th style="min-width:160px">Attribut</th>
-                {% for p in puits_liste %}
-                <th class="text-center" style="min-width:170px">
-                    <a href="{% url 'puits:detail' pk=p.pk %}" class="fw-bold text-decoration-none"
-                       style="color:var(--sg-navy)">{{ p.nom }}</a>
-                    {% if p.est_supprime %}
-                    <span class="badge ms-1" style="background:#fee2e2;color:#991b1b;font-size:.6rem">Supprimé</span>
-                    {% endif %}
-                </th>
-                {% endfor %}
-            </tr>
-        </thead>
-        <tbody>
-            {% for ligne in lignes %}
-            <tr {% if ligne.divergent %}class="sg-compare-diff"{% endif %}>
-                <th class="fw-semibold small text-muted" style="white-space:nowrap">
-                    {{ ligne.libelle }}
-                    {% if ligne.divergent %}<span class="text-warning ms-1" title="Valeurs différentes">⚠</span>{% endif %}
-                </th>
-                {% for valeur in ligne.valeurs %}
-                <td class="text-center small">
-                    {% if valeur %}
-                        {{ valeur }}
-                    {% else %}
-                        <span class="text-muted">—</span>
-                    {% endif %}
-                </td>
-                {% endfor %}
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-</div>
-
-<div class="mt-2 small text-muted">
-    <span class="sg-compare-diff-legend me-2">⬛</span>Ligne en surbrillance = au moins une valeur différente entre les puits
-</div>
-
-{# Boutons d'action #}
-<div class="d-flex gap-2 mt-3">
-    <a href="{% url 'puits:liste' %}" class="btn btn-outline-secondary btn-sm">← Retour à la liste</a>
-    {% for p in puits_liste %}
-    <a href="{% url 'puits:detail' pk=p.pk %}" class="btn btn-outline-secondary btn-sm">Fiche {{ p.nom }}</a>
-    {% endfor %}
-</div>
-
-{% else %}
-{# État vide ou erreur: inviter à sélectionner #}
-{% if not erreur %}
-<div class="text-center py-5 text-muted">
-    <div style="font-size:2.5rem">⇄</div>
-    <p class="mt-2">Sélectionnez au moins 2 puits dans le formulaire ci-dessus pour lancer la comparaison.</p>
-    <a href="{% url 'puits:liste' %}" class="btn btn-outline-secondary btn-sm mt-1">← Choisir dans la liste des puits</a>
-</div>
-{% endif %}
-{% endif %}
 
 {% endblock %}
 
 {% block scripts %}
 <script>
-(function () {
+/* Délégation sur document.body : le formulaire et le bouton sont recréés à
+   chaque échange HTMX (swap de #comparaison), donc un binding direct sur
+   #btn-ajouter serait perdu après le premier ajout. */
+document.body.addEventListener('click', function (evt) {
+    var btn = evt.target.closest('#btn-ajouter');
+    if (!btn) return;
+
     var selAjouter = document.getElementById('sel-ajouter-puits');
-    var btnAjouter = document.getElementById('btn-ajouter');
     var inputHidden = document.getElementById('input-puits-hidden');
-    var pksActuels = {{ pks_valides|safe }};
+    var form = document.getElementById('form-comparer');
+    var nouvPk = parseInt(selAjouter.value, 10);
+    if (!nouvPk) return;
 
-    if (!btnAjouter) return;
-
-    btnAjouter.addEventListener('click', function () {
-        var nouvPk = parseInt(selAjouter.value, 10);
-        if (!nouvPk) return;
-        if (pksActuels.indexOf(nouvPk) !== -1) return;
-        pksActuels.push(nouvPk);
-        inputHidden.value = pksActuels.join(',');
-        selAjouter.value = '';
-        document.getElementById('form-comparer').submit();
-    });
-}());
+    var pksActuels = (inputHidden.value || '').split(',').filter(Boolean).map(Number);
+    if (pksActuels.indexOf(nouvPk) !== -1) return;
+    pksActuels.push(nouvPk);
+    inputHidden.value = pksActuels.join(',');
+    selAjouter.value = '';
+    form.requestSubmit();
+});
 </script>
 {% endblock %}

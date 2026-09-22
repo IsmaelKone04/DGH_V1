@@ -1,7 +1,9 @@
 {% extends "base.html" %}
+{% load navigation %}
 {% block titre %}Carte des puits{% endblock %}
 
 {% block contenu %}
+{% fil_ariane "Carte" %}
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
         <h4 class="fw-bold mb-0" style="color:var(--sg-navy)">
@@ -48,6 +50,26 @@
             </div>
         </div>
 
+        <div class="card mb-3">
+            <div class="card-header fw-semibold small">Filtrer par bloc / opérateur</div>
+            <div class="card-body p-2">
+                <label for="filtre-bloc" class="form-label small mb-1">Bloc</label>
+                <select id="filtre-bloc" class="form-select form-select-sm mb-2">
+                    <option value="">Tous les blocs</option>
+                    {% for b in blocs %}
+                    <option value="{{ b }}">{{ b }}</option>
+                    {% endfor %}
+                </select>
+                <label for="filtre-operateur" class="form-label small mb-1">Opérateur</label>
+                <select id="filtre-operateur" class="form-select form-select-sm">
+                    <option value="">Tous les opérateurs</option>
+                    {% for o in operateurs %}
+                    <option value="{{ o }}">{{ o }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
         <div class="card">
             <div class="card-header fw-semibold small">Puits sélectionné</div>
             <div class="card-body p-2" id="panneau-detail">
@@ -59,23 +81,36 @@
 {% endblock %}
 
 {% block scripts %}
+{% comment %}
+json_script échappe correctement </script>, U+2028/U+2029 etc. — un simple
+json.dumps(...)|safe peut casser la syntaxe JS si un nom de puits/bloc/
+opérateur contient un de ces caractères (ex. données copiées d'Excel).
+{% endcomment %}
+{{ points|json_script:"donnees-points" }}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" crossorigin="anonymous">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" crossorigin="anonymous">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV/XN/WLcE=" crossorigin="anonymous"></script>
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin="anonymous"></script>
 
 <script>
 (function () {
-    const points = {{ json_points|safe }};
+    const points = JSON.parse(document.getElementById("donnees-points").textContent);
 
     // Carte centrée sur la Côte d'Ivoire
     const carte = L.map("carte-leaflet", { zoomControl: true }).setView([5.5, -4.5], 7);
 
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    {% comment %}
+    tile.openstreetmap.org bloque (403) tout usage direct jugé non conforme
+    à sa politique, et CARTO a depuis fermé l'accès anonyme à ses basemaps
+    (tuiles "API KEY REQUIRED" sans clé). Esri World Street Map reste
+    accessible sans clé pour ce niveau d'usage — noter l'ordre {z}/{y}/{x}
+    propre au service REST d'Esri (différent du {z}/{x}/{y} standard).
+    {% endcomment %}
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+        attribution: "Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ",
         maxZoom: 18
     }).addTo(carte);
 
@@ -99,7 +134,7 @@
         iconCreateFunction: function(cluster) {
             const n = cluster.getChildCount();
             return L.divIcon({
-                html: `<div style="background:#0d2137;color:#fff;border-radius:50%;
+                html: `<div style="background:#0f5fa6;color:#fff;border-radius:50%;
                                   width:36px;height:36px;display:flex;align-items:center;
                                   justify-content:center;font-size:12px;font-weight:600;
                                   border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)">
@@ -114,7 +149,7 @@
 
     const panneau = document.getElementById("panneau-detail");
     let dernierMarqueur = null;
-    let filtreActif = "";
+    const filtresActifs = { statut: "", bloc: "", operateur: "" };
 
     // Stocke tous les marqueurs pour filtrage
     const tous = points.map(function(p) {
@@ -158,26 +193,61 @@
         return m;
     });
 
-    // Applique un filtre par statut
-    function appliquerFiltre(statut) {
-        filtreActif = statut;
+    {% comment %}
+    Filtrage 100% client : les 321 points (statut/bloc/opérateur inclus)
+    sont déjà tous chargés dans `tous` via json_script — inutile de faire un
+    aller-retour serveur pour les recroiser. On rejoue juste l'appartenance
+    au groupeCluster, sans jamais toucher à carte.setView/fitBounds : le
+    zoom/pan de l'utilisateur reste donc intact après chaque filtre.
+    {% endcomment %}
+    function appliquerFiltres() {
         groupeCluster.clearLayers();
-        const filtres = statut ? tous.filter(m => m._sigfor.statut === statut) : tous;
+        const filtres = tous.filter(function (m) {
+            const p = m._sigfor;
+            if (filtresActifs.statut && p.statut !== filtresActifs.statut) return false;
+            if (filtresActifs.bloc && p.bloc !== filtresActifs.bloc) return false;
+            if (filtresActifs.operateur && p.operateur !== filtresActifs.operateur) return false;
+            return true;
+        });
         filtres.forEach(m => groupeCluster.addLayer(m));
         // Met à jour l'opacité des éléments de légende
         document.querySelectorAll(".filtre-statut").forEach(el => {
-            el.style.opacity = (!statut || el.dataset.statut === statut) ? "1" : ".4";
+            el.style.opacity = (!filtresActifs.statut || el.dataset.statut === filtresActifs.statut) ? "1" : ".4";
         });
     }
 
+    document.getElementById("filtre-bloc").addEventListener("change", function () {
+        filtresActifs.bloc = this.value;
+        appliquerFiltres();
+    });
+    document.getElementById("filtre-operateur").addEventListener("change", function () {
+        filtresActifs.operateur = this.value;
+        appliquerFiltres();
+    });
+
     groupeCluster.addTo(carte);
-    appliquerFiltre("");
+    appliquerFiltres();
+
+    // Centrage depuis un lien contextuel (ex. "Voir sur la carte" depuis
+    // une fiche puits) : ?puits=<nom exact> ouvre son popup et zoome dessus.
+    const paramPuits = new URLSearchParams(window.location.search).get("puits");
+    if (paramPuits) {
+        const cible = tous.find(m => m._sigfor.nom === paramPuits);
+        if (cible) {
+            carte.setView([cible._sigfor.lat, cible._sigfor.lon], 12);
+            groupeCluster.zoomToShowLayer(cible, function () {
+                cible.openPopup();
+                cible.fire("click");
+            });
+        }
+    }
 
     // Filtres légende
     document.querySelectorAll(".filtre-statut").forEach(el => {
         el.addEventListener("click", function() {
             const s = this.dataset.statut;
-            appliquerFiltre(s === filtreActif ? "" : s);
+            filtresActifs.statut = (s === filtresActifs.statut) ? "" : s;
+            appliquerFiltres();
         });
     });
 

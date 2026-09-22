@@ -1,7 +1,10 @@
 {% extends "base.html" %}
+{% load navigation %}
 {% block titre %}Quarantaine — {{ entree.nom_fichier }}{% endblock %}
 
 {% block contenu %}
+{% url 'imports:index' as url_import %}
+{% fil_ariane "Import Excel" url_import "Quarantaine" %}
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
         <h2>Rapport de quarantaine</h2>

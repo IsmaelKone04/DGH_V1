@@ -6,6 +6,8 @@ avec vérification des permissions par rôle et des validations métier.
 """
 
 import pytest
+
+from tests.conftest import connecter
 from django.urls import reverse
 
 from apps.comptes.models import RoleUtilisateur, Utilisateur
@@ -73,20 +75,20 @@ class TestAccesListe:
 
     @pytest.mark.django_db
     def test_lecteur_peut_voir(self, client, lecteur, puits_actif):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(reverse(self.URL))
         assert r.status_code == 200
         assert b"PUITS-TEST-A" in r.content
 
     @pytest.mark.django_db
     def test_supprime_masque_par_defaut(self, client, lecteur, puits_supprime):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(reverse(self.URL))
         assert b"PUITS-TEST-S" not in r.content
 
     @pytest.mark.django_db
     def test_supprime_visible_avec_filtre(self, client, admin, puits_supprime):
-        client.force_login(admin)
+        connecter(client, admin)
         r = client.get(reverse(self.URL), {"supprimes": "1", "q": "PUITS-TEST-S"})
         assert r.status_code == 200
         assert b"PUITS-TEST-S" in r.content
@@ -94,7 +96,7 @@ class TestAccesListe:
     @pytest.mark.django_db
     def test_filtre_par_nom(self, client, lecteur, puits_actif):
         Puits.objects.create(nom="AUTRE-PUITS-XYZ")
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(reverse(self.URL), {"q": "PUITS-TEST-A"})
         assert b"PUITS-TEST-A" in r.content
         assert b"AUTRE-PUITS-XYZ" not in r.content
@@ -102,7 +104,7 @@ class TestAccesListe:
     @pytest.mark.django_db
     def test_filtre_par_statut(self, client, lecteur, puits_actif):
         Puits.objects.create(nom="PUITS-SEC-777", statut=StatutPuits.SEC)
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(reverse(self.URL), {"statut": StatutPuits.GAZ})
         assert b"PUITS-TEST-A" in r.content
         assert b"PUITS-SEC-777" not in r.content
@@ -116,7 +118,7 @@ class TestAccesListe:
 class TestDetail:
     @pytest.mark.django_db
     def test_lecteur_peut_voir_detail(self, client, lecteur, puits_actif):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(reverse("puits:detail", kwargs={"pk": puits_actif.pk}))
         assert r.status_code == 200
         assert b"PUITS-TEST-A" in r.content
@@ -128,7 +130,7 @@ class TestDetail:
 
     @pytest.mark.django_db
     def test_inexistant_404(self, client, lecteur):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(reverse("puits:detail", kwargs={"pk": 99999}))
         assert r.status_code == 404
 
@@ -144,27 +146,27 @@ class TestCreer:
 
     @pytest.mark.django_db
     def test_lecteur_ne_peut_pas_creer(self, client, lecteur):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(reverse(self.URL))
         assert r.status_code == 403
 
     @pytest.mark.django_db
     def test_gestionnaire_peut_creer(self, client, gestionnaire):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.post(reverse(self.URL), self.DONNEES_VALIDES)
         assert r.status_code == 302
         assert Puits.objects.filter(nom="NOUVEAU-PUITS-001").exists()
 
     @pytest.mark.django_db
     def test_admin_peut_creer(self, client, admin):
-        client.force_login(admin)
+        connecter(client, admin)
         r = client.post(reverse(self.URL), {"nom": "ADMIN-PUITS-002"})
         assert r.status_code == 302
         assert Puits.objects.filter(nom="ADMIN-PUITS-002").exists()
 
     @pytest.mark.django_db
     def test_doublon_exact_rejete(self, client, gestionnaire, puits_actif):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.post(reverse(self.URL), {"nom": "PUITS-TEST-A"})
         assert r.status_code == 200
         assert Puits.objects.filter(nom="PUITS-TEST-A").count() == 1
@@ -172,7 +174,7 @@ class TestCreer:
     @pytest.mark.django_db
     def test_doublon_casse_rejete(self, client, gestionnaire, puits_actif):
         """L'unicité est insensible à la casse et aux espaces (règle R1)."""
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.post(reverse(self.URL), {"nom": "puits-test-a"})
         assert r.status_code == 200
         assert Puits.objects.filter(nom="puits-test-a").count() == 0
@@ -182,7 +184,7 @@ class TestCreer:
         """Unicité insensible aux espaces multiples (règle R1) :
         'PUITS ESPACES TEST' et 'PUITS  ESPACES  TEST' partagent la même clé."""
         Puits.objects.create(nom="PUITS ESPACES TEST")
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.post(reverse(self.URL), {"nom": "PUITS  ESPACES  TEST"})
         assert r.status_code == 200
         assert Puits.objects.filter(nom="PUITS  ESPACES  TEST").count() == 0
@@ -191,7 +193,7 @@ class TestCreer:
     def test_date_future_rejetee(self, client, gestionnaire):
         from datetime import date, timedelta
 
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.post(
             reverse(self.URL),
             {
@@ -205,7 +207,7 @@ class TestCreer:
     @pytest.mark.django_db
     def test_td_m_calcule_automatiquement(self, client, gestionnaire):
         """td_m = td_ft × 0.3048 est calculé automatiquement (règle R6)."""
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         client.post(
             reverse(self.URL),
             {"nom": "PUITS-TD-TEST", "td_ft": "10000"},
@@ -219,7 +221,7 @@ class TestCreer:
 
     @pytest.mark.django_db
     def test_get_formulaire_creer(self, client, gestionnaire):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.get(reverse(self.URL))
         assert r.status_code == 200
         assert "Créer" in r.content.decode()
@@ -233,13 +235,13 @@ class TestCreer:
 class TestModifier:
     @pytest.mark.django_db
     def test_lecteur_ne_peut_pas_modifier(self, client, lecteur, puits_actif):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(reverse("puits:modifier", kwargs={"pk": puits_actif.pk}))
         assert r.status_code == 403
 
     @pytest.mark.django_db
     def test_gestionnaire_peut_modifier(self, client, gestionnaire, puits_actif):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.post(
             reverse("puits:modifier", kwargs={"pk": puits_actif.pk}),
             {"nom": "PUITS-TEST-A-MODIFIE"},
@@ -250,7 +252,7 @@ class TestModifier:
 
     @pytest.mark.django_db
     def test_modifier_td_recalcule_td_m(self, client, gestionnaire, puits_actif):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         client.post(
             reverse("puits:modifier", kwargs={"pk": puits_actif.pk}),
             {"nom": "PUITS-TEST-A", "td_ft": "5000"},
@@ -262,7 +264,7 @@ class TestModifier:
 
     @pytest.mark.django_db
     def test_modifier_inexistant_404(self, client, gestionnaire):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.get(reverse("puits:modifier", kwargs={"pk": 99999}))
         assert r.status_code == 404
 
@@ -271,7 +273,7 @@ class TestModifier:
         self, client, gestionnaire, puits_actif
     ):
         """Un puits peut être enregistré avec son propre nom lors d'une modification."""
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.post(
             reverse("puits:modifier", kwargs={"pk": puits_actif.pk}),
             {"nom": "PUITS-TEST-A"},  # même nom → doit passer
@@ -287,7 +289,7 @@ class TestModifier:
 class TestSupprimer:
     @pytest.mark.django_db
     def test_lecteur_ne_peut_pas_supprimer(self, client, lecteur, puits_actif):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.post(reverse("puits:supprimer", kwargs={"pk": puits_actif.pk}))
         assert r.status_code == 403
 
@@ -295,13 +297,13 @@ class TestSupprimer:
     def test_gestionnaire_ne_peut_pas_supprimer(
         self, client, gestionnaire, puits_actif
     ):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.post(reverse("puits:supprimer", kwargs={"pk": puits_actif.pk}))
         assert r.status_code == 403
 
     @pytest.mark.django_db
     def test_admin_peut_supprimer_logiquement(self, client, admin, puits_actif):
-        client.force_login(admin)
+        connecter(client, admin)
         r = client.post(reverse("puits:supprimer", kwargs={"pk": puits_actif.pk}))
         assert r.status_code == 302
         puits_actif.refresh_from_db()
@@ -311,19 +313,19 @@ class TestSupprimer:
 
     @pytest.mark.django_db
     def test_get_refuse(self, client, admin, puits_actif):
-        client.force_login(admin)
+        connecter(client, admin)
         r = client.get(reverse("puits:supprimer", kwargs={"pk": puits_actif.pk}))
         assert r.status_code == 403
 
     @pytest.mark.django_db
     def test_deja_supprime_404(self, client, admin, puits_supprime):
-        client.force_login(admin)
+        connecter(client, admin)
         r = client.post(reverse("puits:supprimer", kwargs={"pk": puits_supprime.pk}))
         assert r.status_code == 404
 
     @pytest.mark.django_db
     def test_journal_audit_enregistre(self, client, admin, puits_actif):
-        client.force_login(admin)
+        connecter(client, admin)
         client.post(reverse("puits:supprimer", kwargs={"pk": puits_actif.pk}))
         puits_actif.refresh_from_db()
         h = puits_actif.history.order_by("-history_date").first()
@@ -339,7 +341,7 @@ class TestSupprimer:
 class TestRestaurer:
     @pytest.mark.django_db
     def test_lecteur_ne_peut_pas_restaurer(self, client, lecteur, puits_supprime):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.post(reverse("puits:restaurer", kwargs={"pk": puits_supprime.pk}))
         assert r.status_code == 403
 
@@ -347,13 +349,13 @@ class TestRestaurer:
     def test_gestionnaire_ne_peut_pas_restaurer(
         self, client, gestionnaire, puits_supprime
     ):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.post(reverse("puits:restaurer", kwargs={"pk": puits_supprime.pk}))
         assert r.status_code == 403
 
     @pytest.mark.django_db
     def test_admin_peut_restaurer(self, client, admin, puits_supprime):
-        client.force_login(admin)
+        connecter(client, admin)
         r = client.post(reverse("puits:restaurer", kwargs={"pk": puits_supprime.pk}))
         assert r.status_code == 302
         puits_supprime.refresh_from_db()
@@ -361,12 +363,12 @@ class TestRestaurer:
 
     @pytest.mark.django_db
     def test_get_refuse(self, client, admin, puits_supprime):
-        client.force_login(admin)
+        connecter(client, admin)
         r = client.get(reverse("puits:restaurer", kwargs={"pk": puits_supprime.pk}))
         assert r.status_code == 403
 
     @pytest.mark.django_db
     def test_non_supprime_404(self, client, admin, puits_actif):
-        client.force_login(admin)
+        connecter(client, admin)
         r = client.post(reverse("puits:restaurer", kwargs={"pk": puits_actif.pk}))
         assert r.status_code == 404

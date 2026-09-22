@@ -5,6 +5,8 @@ import io
 
 import openpyxl
 import pytest
+
+from tests.conftest import connecter
 from django.urls import reverse
 
 from apps.comptes.models import RoleUtilisateur, Utilisateur
@@ -66,28 +68,28 @@ class TestAccesIndex:
     @pytest.mark.django_db
     def test_lecteur_interdit(self, client, db):
         u = _creer_utilisateur(RoleUtilisateur.LECTEUR, "lect_imp")
-        client.force_login(u)
+        connecter(client, u)
         r = client.get(URL_INDEX)
         assert r.status_code == 403
 
     @pytest.mark.django_db
     def test_gestionnaire_interdit(self, client, db):
         u = _creer_utilisateur(RoleUtilisateur.GESTIONNAIRE, "gest_imp")
-        client.force_login(u)
+        connecter(client, u)
         r = client.get(URL_INDEX)
         assert r.status_code == 403
 
     @pytest.mark.django_db
     def test_admin_acces_200(self, client, db):
         u = _creer_utilisateur(RoleUtilisateur.ADMIN, "admin_imp")
-        client.force_login(u)
+        connecter(client, u)
         r = client.get(URL_INDEX)
         assert r.status_code == 200
 
     @pytest.mark.django_db
     def test_template_index(self, client, db):
         u = _creer_utilisateur(RoleUtilisateur.ADMIN, "admin_imp2")
-        client.force_login(u)
+        connecter(client, u)
         r = client.get(URL_INDEX)
         assert "imports/index.html" in [t.name for t in r.templates]
 
@@ -101,7 +103,7 @@ class TestControlesFichier:
     @pytest.mark.django_db
     def test_extension_invalide_rejetee(self, client, db):
         u = _creer_utilisateur(RoleUtilisateur.ADMIN, "admin_ext")
-        client.force_login(u)
+        connecter(client, u)
         f = io.BytesIO(b"contenu bidon")
         f.name = "test.csv"
         r = client.post(URL_TELEVERSER, {"fichier": f})
@@ -112,7 +114,7 @@ class TestControlesFichier:
     @pytest.mark.django_db
     def test_fichier_corrompu_rejetee(self, client, db):
         u = _creer_utilisateur(RoleUtilisateur.ADMIN, "admin_cor")
-        client.force_login(u)
+        connecter(client, u)
         f = io.BytesIO(b"PK\x03\x04ceci_nest_pas_un_vrai_xlsx")
         f.name = "corrompu.xlsx"
         r = client.post(URL_TELEVERSER, {"fichier": f})
@@ -122,7 +124,7 @@ class TestControlesFichier:
     @pytest.mark.django_db
     def test_feuille_manquante_rejetee(self, client, db):
         u = _creer_utilisateur(RoleUtilisateur.ADMIN, "admin_feu")
-        client.force_login(u)
+        connecter(client, u)
         buf = _xlsx_feuille_manquante()
         buf.name = "incomplet.xlsx"
         r = client.post(URL_TELEVERSER, {"fichier": buf})
@@ -132,7 +134,7 @@ class TestControlesFichier:
     @pytest.mark.django_db
     def test_lecteur_televerser_interdit(self, client, db):
         u = _creer_utilisateur(RoleUtilisateur.LECTEUR, "lect_tel")
-        client.force_login(u)
+        connecter(client, u)
         buf = _xlsx_valide()
         buf.name = "test.xlsx"
         r = client.post(URL_TELEVERSER, {"fichier": buf})
@@ -141,7 +143,7 @@ class TestControlesFichier:
     @pytest.mark.django_db
     def test_gestionnaire_televerser_interdit(self, client, db):
         u = _creer_utilisateur(RoleUtilisateur.GESTIONNAIRE, "gest_tel")
-        client.force_login(u)
+        connecter(client, u)
         buf = _xlsx_valide()
         buf.name = "test.xlsx"
         r = client.post(URL_TELEVERSER, {"fichier": buf})
@@ -150,7 +152,7 @@ class TestControlesFichier:
     @pytest.mark.django_db
     def test_get_televerser_redirige(self, client, db):
         u = _creer_utilisateur(RoleUtilisateur.ADMIN, "admin_get")
-        client.force_login(u)
+        connecter(client, u)
         r = client.get(URL_TELEVERSER)
         assert r.status_code == 302
 
@@ -164,7 +166,7 @@ class TestHistoriqueImport:
     @pytest.mark.django_db
     def test_historique_visible_admin(self, client, db):
         u = _creer_utilisateur(RoleUtilisateur.ADMIN, "admin_hist")
-        client.force_login(u)
+        connecter(client, u)
         HistoriqueImport.objects.create(
             utilisateur=u, nom_fichier="test.xlsx", statut="CONFIRME",
             nb_puits_lus=10, nb_puits_nouveaux=5,
@@ -175,6 +177,6 @@ class TestHistoriqueImport:
     @pytest.mark.django_db
     def test_page_vide_sans_historique(self, client, db):
         u = _creer_utilisateur(RoleUtilisateur.ADMIN, "admin_vid")
-        client.force_login(u)
+        connecter(client, u)
         r = client.get(URL_INDEX)
         assert "Aucun import" in r.content.decode()

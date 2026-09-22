@@ -11,6 +11,8 @@ Scénarios couverts :
 """
 
 import pytest
+
+from tests.conftest import connecter
 from django.test import Client
 from django.urls import reverse
 
@@ -25,7 +27,7 @@ def _creer_puits(nom):
 
 
 def _authentifier(client, utilisateur):
-    client.force_login(utilisateur)
+    connecter(client, utilisateur)
     session = client.session
     session["_2fa_verifie"] = True
     session.save()
@@ -271,18 +273,18 @@ class TestIntegrationAccueil:
         self.puits = puits_a
 
     def test_accueil_sans_favoris(self):
-        resp = self.client.get(reverse("puits:accueil"))
+        resp = self.client.get(reverse("accueil"))
         assert resp.status_code == 200
 
     def test_accueil_avec_favoris(self):
         FavoriPuits.objects.create(utilisateur=self.admin, puits=self.puits)
-        resp = self.client.get(reverse("puits:accueil"))
+        resp = self.client.get(reverse("accueil"))
         assert resp.status_code == 200
         assert b"PUITS-A" in resp.content
 
     def test_accueil_widget_visible_si_favoris(self):
         FavoriPuits.objects.create(utilisateur=self.admin, puits=self.puits)
-        resp = self.client.get(reverse("puits:accueil"))
+        resp = self.client.get(reverse("accueil"))
         assert resp.status_code == 200
         contenu = resp.content.decode("utf-8")
         assert "Mes favoris" in contenu

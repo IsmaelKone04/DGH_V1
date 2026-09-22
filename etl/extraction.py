@@ -302,15 +302,18 @@ def _lire_feuille_deux_entetes(
         wb.close()
 
     ligne_bas = _detecter_ligne_entete(propagee, marqueurs_bas, feuille)
-    if ligne_bas < 2:
-        raise ValueError(
-            f"Feuille « {feuille} » : en-tête sur 2 lignes attendu, mais la "
-            f"ligne basse détectée ({ligne_bas}) n'a pas de ligne haute."
-        )
-    haut = propagee[ligne_bas - 2]
-    if reporter_etiquettes_hautes:
-        haut = _propager_a_droite(haut)
-    en_tetes = _combiner_entetes(haut, propagee[ligne_bas - 1])
+    bas = propagee[ligne_bas - 1]
+    if ligne_bas == 1:
+        # Pas de ligne de regroupement au-dessus : en-tête sur une seule
+        # ligne, les libellés détectés sont déjà les noms de colonnes
+        # (constaté sur le fichier réel, où « Puits par blocs » n'a plus
+        # la ligne de regroupement fusionnée d'une version antérieure).
+        en_tetes = _entetes_uniques(bas)
+    else:
+        haut = propagee[ligne_bas - 2]
+        if reporter_etiquettes_hautes:
+            haut = _propager_a_droite(haut)
+        en_tetes = _combiner_entetes(haut, bas)
 
     lignes, nb_vides = [], 0
     for indice in range(ligne_bas, len(brute)):

@@ -145,9 +145,16 @@ def _champs_puits(entite, referentiels, quarantaine):
         )
 
     td_ft = contraint(entite["td_ft"], 2, "td_ft", True)
-    # R6 : si les pieds sont rejetés (TD à 0), les mètres recalculés le
-    # sont aussi — jamais de couple incohérent.
-    td_m = contraint(entite["td_m"], 2, "td_m", True) if td_ft is not None else None
+    # R6 : si le TD pieds était présent en source mais rejeté (<=0), le
+    # mètre dérivé de cette même valeur invalide l'est aussi — jamais de
+    # couple incohérent. Mais quand le TD pieds est simplement absent de
+    # la source (puits renseigné en mètres uniquement, cas réel des
+    # feuilles « 1956 »/« Par blocs »), le mètre est une valeur
+    # indépendante et doit être conservé, pas annulé.
+    if entite["td_ft"] is not None and td_ft is None:
+        td_m = None
+    else:
+        td_m = contraint(entite["td_m"], 2, "td_m", True)
     return {
         "nom": entite["nom"],
         "bloc": referentiels["blocs"].get(entite["bloc"]),

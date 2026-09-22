@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """Tests de la carte interactive Leaflet.js des puits (#7)."""
 
-import json
-
 import pytest
+
+from tests.conftest import connecter
 from django.urls import reverse
 
 from apps.comptes.models import RoleUtilisateur, Utilisateur
@@ -46,18 +46,17 @@ def puits_sans_coords(db):
 
 
 def test_carte_accessible_lecteur(client, lecteur, puits_gps, puits_sans_coords):
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     reponse = client.get(reverse("puits:carte"))
     assert reponse.status_code == 200
 
 
 def test_carte_contient_json_points(client, lecteur, puits_gps, puits_sans_coords):
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     reponse = client.get(reverse("puits:carte"))
-    assert b"json_points" not in reponse.content  # le contexte est injecté via |safe
+    assert b'id="donnees-points"' in reponse.content  # injecté via json_script
     # Vérifie le contexte Django
-    points = reponse.context["json_points"]
-    data = json.loads(points)
+    data = reponse.context["points"]
     noms = [p["nom"] for p in data]
     assert "FOXTROT-1" in noms
     # Le puits sans coordonnées ne doit pas apparaître
@@ -65,16 +64,16 @@ def test_carte_contient_json_points(client, lecteur, puits_gps, puits_sans_coord
 
 
 def test_carte_nb_sans_coords(client, lecteur, puits_gps, puits_sans_coords):
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     reponse = client.get(reverse("puits:carte"))
     assert reponse.context["nb_sans_coords"] == 1
     assert reponse.context["nb_points"] == 1
 
 
 def test_carte_point_contient_champs_requis(client, lecteur, puits_gps):
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     reponse = client.get(reverse("puits:carte"))
-    points = json.loads(reponse.context["json_points"])
+    points = reponse.context["points"]
     assert len(points) >= 1
     p = next(x for x in points if x["nom"] == "FOXTROT-1")
     assert p["lat"] == pytest.approx(4.5)

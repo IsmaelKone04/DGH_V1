@@ -1,0 +1,9 @@
+{# Chrome de modale Bootstrap : rendu uniquement pour les requêtes HTMX,
+   remplace l'intégralité de #modale-form-contenu (= .modal-content). #}
+<div class="modal-header">
+    <h5 class="modal-title">{{ action }} un forage{% if forage %} ({{ forage }}){% endif %} — {{ puits.nom }}</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+</div>
+<div class="modal-body">
+    {% include "puits/_forage_form_champs.html" %}
+</div>

@@ -3,7 +3,7 @@
 
 {% block contenu %}
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3">Journal d'audit</h1>
+    <h4 class="fw-bold mb-0" style="color:var(--sg-navy)">Journal d'audit</h4>
     <div class="d-flex gap-2">
         <a href="{% url 'audit:journal' %}?{{ filtres_querystring }}&format=csv"
            class="btn btn-success btn-sm">Exporter CSV</a>
@@ -13,7 +13,7 @@
 </div>
 
 {# Formulaire de filtres #}
-<form method="get" class="card card-body mb-4">
+<form method="get" class="form-filtres mb-3">
     <div class="row g-2">
         <div class="col-md-3">
             <label class="form-label small fw-semibold">Utilisateur</label>
@@ -71,8 +71,8 @@
 <p class="text-muted small">{{ total }} entrée{{ total|pluralize }} au total.</p>
 
 <div class="table-responsive">
-    <table class="table table-sm table-bordered table-hover">
-        <thead class="table-dark">
+    <table class="table table-sm table-bordered table-hover table-sigfor">
+        <thead>
             <tr>
                 <th>Date / Heure</th>
                 <th>Table</th>

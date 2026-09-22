@@ -11,6 +11,8 @@ Couvre :
 """
 
 import pytest
+
+from tests.conftest import connecter
 from django.core import mail
 from django.test import override_settings
 from django.urls import reverse
@@ -249,7 +251,8 @@ class TestVueConfirmerNotification:
 
         # Créer un fichier temporaire minimal
         import os
-        dossier = os.path.join("D:\\", "sigfor", "tmp", "imports")
+        from django.conf import settings
+        dossier = os.path.join(settings.MEDIA_ROOT, "imports_tmp")
         os.makedirs(dossier, exist_ok=True)
         chemin_tmp = os.path.join(dossier, "test_notif_confirmer.xlsx")
         wb = openpyxl.Workbook()
@@ -271,7 +274,7 @@ class TestVueConfirmerNotification:
             rapport_json={"nb_lus": 0, "feuilles_importees": None},
         )
 
-        client.force_login(admin_notif)
+        connecter(client, admin_notif)
         session = client.session
         session[f"import_{entree.pk}_chemin"] = chemin_tmp
         session[f"import_{entree.pk}_feuilles"] = None

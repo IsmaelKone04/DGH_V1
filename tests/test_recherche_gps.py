@@ -6,6 +6,8 @@ Centre de recherche = PUITS-GPS-A.
 """
 
 import pytest
+
+from tests.conftest import connecter
 from django.urls import reverse
 
 from apps.comptes.models import RoleUtilisateur, Utilisateur
@@ -92,7 +94,7 @@ def test_recherche_gps_redirige_non_authentifie(client):
 
 def test_recherche_gps_page_vide_accessible(client, lecteur):
     """Sans paramètres, la page s'affiche sans erreur."""
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     rep = client.get(reverse(URL))
     assert rep.status_code == 200
     assert rep.context["recherche_effectuee"] is False
@@ -103,7 +105,7 @@ def test_recherche_gps_page_vide_accessible(client, lecteur):
 # ---------------------------------------------------------------------------
 
 def test_lat_invalide_affiche_erreur(client, lecteur):
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     rep = client.get(reverse(URL) + "?lat=pas-un-nb&lon=-4.5&rayon_km=50")
     assert rep.status_code == 200
     assert "lat" in rep.context["erreurs"]
@@ -111,21 +113,21 @@ def test_lat_invalide_affiche_erreur(client, lecteur):
 
 
 def test_lon_hors_bornes_affiche_erreur(client, lecteur):
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     rep = client.get(reverse(URL) + "?lat=4.5&lon=10.0&rayon_km=50")
     assert rep.status_code == 200
     assert "lon" in rep.context["erreurs"]
 
 
 def test_rayon_negatif_affiche_erreur(client, lecteur):
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     rep = client.get(reverse(URL) + "?lat=4.5&lon=-4.5&rayon_km=-10")
     assert rep.status_code == 200
     assert "rayon_km" in rep.context["erreurs"]
 
 
 def test_rayon_trop_grand_affiche_erreur(client, lecteur):
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     rep = client.get(reverse(URL) + "?lat=4.5&lon=-4.5&rayon_km=9999")
     assert rep.status_code == 200
     assert "rayon_km" in rep.context["erreurs"]
@@ -133,7 +135,7 @@ def test_rayon_trop_grand_affiche_erreur(client, lecteur):
 
 def test_lat_hors_bornes_affiche_erreur(client, lecteur):
     """Latitude = 0.5 est hors de la zone CI [1.0, 8.0]."""
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     rep = client.get(reverse(URL) + "?lat=0.5&lon=-4.5&rayon_km=50")
     assert rep.status_code == 200
     assert "lat" in rep.context["erreurs"]
@@ -147,7 +149,7 @@ def test_recherche_rayon_20km_trouve_puits_proches(
     client, lecteur, puits_gps_a, puits_gps_b, puits_gps_c
 ):
     """Rayon 20 km autour de A : A et B dedans, C dehors (~165 km)."""
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     rep = client.get(reverse(URL) + "?lat=4.5&lon=-4.5&rayon_km=20")
     assert rep.status_code == 200
     assert rep.context["recherche_effectuee"] is True
@@ -161,7 +163,7 @@ def test_recherche_rayon_200km_trouve_tous(
     client, lecteur, puits_gps_a, puits_gps_b, puits_gps_c
 ):
     """Rayon 200 km autour de A : les trois puits sont inclus."""
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     rep = client.get(reverse(URL) + "?lat=4.5&lon=-4.5&rayon_km=200")
     noms = [p.nom for p in rep.context["resultats"]]
     assert "PUITS-GPS-A" in noms
@@ -173,7 +175,7 @@ def test_recherche_puits_sans_coordonnees_exclus(
     client, lecteur, puits_gps_a, puits_sans_coordonnees
 ):
     """Les puits sans coordonnées GPS ne doivent jamais apparaître."""
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     rep = client.get(reverse(URL) + "?lat=4.5&lon=-4.5&rayon_km=500")
     noms = [p.nom for p in rep.context["resultats"]]
     assert "PUITS-GPS-NOCOORD" not in noms
@@ -183,7 +185,7 @@ def test_resultats_tries_par_distance(
     client, lecteur, puits_gps_a, puits_gps_b, puits_gps_c
 ):
     """Les résultats doivent être triés par distance croissante."""
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     rep = client.get(reverse(URL) + "?lat=4.5&lon=-4.5&rayon_km=200")
     resultats = rep.context["resultats"]
     distances = [p.distance_km for p in resultats]
@@ -192,7 +194,7 @@ def test_resultats_tries_par_distance(
 
 def test_distance_annotee_raisonnable(client, lecteur, puits_gps_a, puits_gps_b):
     """La distance annotée entre A et B doit être entre 10 et 25 km."""
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     rep = client.get(reverse(URL) + "?lat=4.5&lon=-4.5&rayon_km=50")
     resultats = {p.nom: p.distance_km for p in rep.context["resultats"]}
     # A est au point d'origine (distance ≈ 0)
@@ -203,7 +205,7 @@ def test_distance_annotee_raisonnable(client, lecteur, puits_gps_a, puits_gps_b)
 
 def test_rayon_0_exclut_tout_sauf_origine(client, lecteur, puits_gps_a, puits_gps_b):
     """Rayon 1 km : seul le puits à l'origine exacte est inclus."""
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     rep = client.get(reverse(URL) + "?lat=4.5&lon=-4.5&rayon_km=1")
     noms = [p.nom for p in rep.context["resultats"]]
     assert "PUITS-GPS-A" in noms
@@ -212,7 +214,7 @@ def test_rayon_0_exclut_tout_sauf_origine(client, lecteur, puits_gps_a, puits_gp
 
 def test_champs_formulaire_repopules(client, lecteur):
     """Les valeurs lat/lon/rayon sont reprises dans le formulaire après soumission."""
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     rep = client.get(reverse(URL) + "?lat=4.5000&lon=-4.5000&rayon_km=50")
     assert b'value="4.5000"' in rep.content
     assert b'value="-4.5000"' in rep.content
@@ -221,7 +223,7 @@ def test_champs_formulaire_repopules(client, lecteur):
 
 def test_page_affiche_lien_detail_puits(client, lecteur, puits_gps_a):
     """Le lien « Voir » mène à la fiche détail du puits."""
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     rep = client.get(reverse(URL) + "?lat=4.5&lon=-4.5&rayon_km=10")
     url_detail = reverse("puits:detail", kwargs={"pk": puits_gps_a.pk})
     assert url_detail.encode() in rep.content

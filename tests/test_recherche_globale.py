@@ -2,6 +2,8 @@
 """Tests de la recherche globale unifiée (#10)."""
 
 import pytest
+
+from tests.conftest import connecter
 from django.urls import reverse
 
 from apps.comptes.models import RoleUtilisateur, Utilisateur
@@ -55,7 +57,7 @@ def test_recherche_redirige_non_authentifie(client):
 
 def test_recherche_sans_terme_affiche_page(client, lecteur):
     """Sans terme, la page s'affiche vide (pas d'erreur)."""
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     rep = client.get(reverse(URL))
     assert rep.status_code == 200
     assert rep.context["nb_total"] == 0
@@ -64,14 +66,14 @@ def test_recherche_sans_terme_affiche_page(client, lecteur):
 
 def test_recherche_terme_court_renvoie_zero(client, lecteur, puits_ivco):
     """Un terme d'un seul caractère ne déclenche pas la recherche."""
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     rep = client.get(reverse(URL) + "?q=I")
     assert rep.status_code == 200
     assert rep.context["nb_total"] == 0
 
 
 def test_recherche_trouve_puits_par_nom(client, lecteur, puits_ivco):
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     rep = client.get(reverse(URL) + "?q=IVCO-TEST")
     assert rep.status_code == 200
     assert rep.context["nb_total"] >= 1
@@ -80,14 +82,14 @@ def test_recherche_trouve_puits_par_nom(client, lecteur, puits_ivco):
 
 
 def test_recherche_insensible_casse(client, lecteur, puits_ivco):
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     rep = client.get(reverse(URL) + "?q=ivco-test")
     noms = [p.nom for p in rep.context["resultats_puits"]]
     assert "IVCO-TEST-RG" in noms
 
 
 def test_recherche_trouve_bloc(client, lecteur, bloc_ci520):
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     rep = client.get(reverse(URL) + "?q=CI-5")
     assert rep.status_code == 200
     codes = [b.code for b in rep.context["resultats_blocs"]]
@@ -99,7 +101,7 @@ def test_recherche_forages_separement_si_puits_absent(client, lecteur, puits_alp
     Forages dont le puits ne figure pas dans resultats_puits apparaissent
     dans resultats_forages.
     """
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     # Recherche sur "IVCO-TEST" : puits_ivco sera dans resultats_puits
     # => le forage_ivco NE doit PAS apparaître dans resultats_forages (doublon évité)
     rep = client.get(reverse(URL) + "?q=IVCO-TEST")
@@ -109,7 +111,7 @@ def test_recherche_forages_separement_si_puits_absent(client, lecteur, puits_alp
 
 
 def test_recherche_terme_inexistant(client, lecteur):
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     rep = client.get(reverse(URL) + "?q=ZZZZINEXISTANT")
     assert rep.context["nb_total"] == 0
     assert b"Aucun r\xc3\xa9sultat" in rep.content
@@ -117,8 +119,8 @@ def test_recherche_terme_inexistant(client, lecteur):
 
 def test_recherche_navbar_present_dans_base(client, lecteur):
     """La barre de recherche est présente dans toutes les pages (base.html)."""
-    client.force_login(lecteur)
-    rep = client.get(reverse("puits:accueil"))
+    connecter(client, lecteur)
+    rep = client.get(reverse("accueil"))
     assert b'name="q"' in rep.content
     assert b"recherche" in rep.content
 
@@ -126,7 +128,7 @@ def test_recherche_navbar_present_dans_base(client, lecteur):
 def test_recherche_puits_supprimes_exclus(client, lecteur):
     """Les puits supprimés logiquement n'apparaissent pas dans les résultats."""
     Puits.objects.create(nom="DELETED-1", est_supprime=True)
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     rep = client.get(reverse(URL) + "?q=DELETED")
     noms = [p.nom for p in rep.context["resultats_puits"]]
     assert "DELETED-1" not in noms

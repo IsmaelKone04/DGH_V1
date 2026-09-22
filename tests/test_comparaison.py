@@ -17,6 +17,8 @@ Scénarios couverts :
 """
 
 import pytest
+
+from tests.conftest import connecter
 from django.test import Client
 from django.urls import reverse
 
@@ -32,7 +34,7 @@ def _creer_puits(nom, **kwargs):
 
 
 def _authentifier(client, utilisateur):
-    client.force_login(utilisateur)
+    connecter(client, utilisateur)
     session = client.session
     session["_2fa_verifie"] = True
     session.save()
@@ -133,7 +135,14 @@ class TestValidationParametres:
         resp = self._get(str(self.puits_a.pk))
         assert resp.status_code == 200
         assert b"2" in resp.content  # message "au moins 2"
-        assert not resp.context["puits_liste"]
+        assert resp.context["erreur"]
+        # La sélection partielle (1 puits) reste exposée dans le contexte —
+        # c'est ce qui permet au JS d'ajout d'accumuler au lieu d'écraser la
+        # sélection en cours (correction #35 bis) — mais le tableau de
+        # comparaison, lui, ne doit pas se rendre.
+        assert len(resp.context["puits_liste"]) == 1
+        assert resp.context["pks_valides"] == [self.puits_a.pk]
+        assert not resp.context["lignes"]
 
     def test_deux_puits_ok(self):
         resp = self._get(f"{self.puits_a.pk},{self.puits_b.pk}")

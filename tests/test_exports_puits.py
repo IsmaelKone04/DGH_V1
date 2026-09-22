@@ -5,6 +5,8 @@ import csv
 import io
 
 import pytest
+
+from tests.conftest import connecter
 from django.urls import reverse
 
 from apps.comptes.models import RoleUtilisateur, Utilisateur
@@ -60,19 +62,19 @@ class TestExportExcel:
 
     @pytest.mark.django_db
     def test_lecteur_acces(self, client, lecteur, jeu_puits):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL_EXCEL)
         assert r.status_code == 200
 
     @pytest.mark.django_db
     def test_content_type_xlsx(self, client, lecteur, jeu_puits):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL_EXCEL)
         assert "spreadsheetml" in r["Content-Type"]
 
     @pytest.mark.django_db
     def test_content_disposition_xlsx(self, client, lecteur, jeu_puits):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL_EXCEL)
         assert r["Content-Disposition"].startswith("attachment")
         assert ".xlsx" in r["Content-Disposition"]
@@ -80,7 +82,7 @@ class TestExportExcel:
     @pytest.mark.django_db
     def test_contenu_lisible_openpyxl(self, client, lecteur, jeu_puits):
         import openpyxl
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL_EXCEL)
         wb = openpyxl.load_workbook(io.BytesIO(r.content))
         ws = wb.active
@@ -92,7 +94,7 @@ class TestExportExcel:
     @pytest.mark.django_db
     def test_puits_presents_dans_excel(self, client, lecteur, jeu_puits):
         import openpyxl
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL_EXCEL)
         wb = openpyxl.load_workbook(io.BytesIO(r.content))
         ws = wb.active
@@ -103,7 +105,7 @@ class TestExportExcel:
     @pytest.mark.django_db
     def test_supprimes_exclus_par_defaut(self, client, lecteur, jeu_puits):
         import openpyxl
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL_EXCEL)
         wb = openpyxl.load_workbook(io.BytesIO(r.content))
         ws = wb.active
@@ -113,7 +115,7 @@ class TestExportExcel:
     @pytest.mark.django_db
     def test_filtre_statut_excel(self, client, lecteur, jeu_puits):
         import openpyxl
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL_EXCEL + "?statut=GAZ")
         wb = openpyxl.load_workbook(io.BytesIO(r.content))
         ws = wb.active
@@ -124,7 +126,7 @@ class TestExportExcel:
     @pytest.mark.django_db
     def test_td_numerique_dans_excel(self, client, lecteur, jeu_puits):
         import openpyxl
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL_EXCEL + "?q=EXP-GAZ-1")
         wb = openpyxl.load_workbook(io.BytesIO(r.content))
         ws = wb.active
@@ -146,25 +148,25 @@ class TestExportCSV:
 
     @pytest.mark.django_db
     def test_lecteur_acces(self, client, lecteur, jeu_puits):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL_CSV)
         assert r.status_code == 200
 
     @pytest.mark.django_db
     def test_content_type_csv(self, client, lecteur, jeu_puits):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL_CSV)
         assert "text/csv" in r["Content-Type"]
 
     @pytest.mark.django_db
     def test_content_disposition_csv(self, client, lecteur, jeu_puits):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL_CSV)
         assert ".csv" in r["Content-Disposition"]
 
     @pytest.mark.django_db
     def test_en_tetes_csv(self, client, lecteur, jeu_puits):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL_CSV)
         contenu = r.content.decode("utf-8-sig")
         reader = csv.reader(io.StringIO(contenu), delimiter=";")
@@ -175,7 +177,7 @@ class TestExportCSV:
 
     @pytest.mark.django_db
     def test_puits_presents_dans_csv(self, client, lecteur, jeu_puits):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL_CSV)
         contenu = r.content.decode("utf-8-sig")
         assert "EXP-GAZ-1" in contenu
@@ -183,14 +185,14 @@ class TestExportCSV:
 
     @pytest.mark.django_db
     def test_supprimes_exclus_par_defaut(self, client, lecteur, jeu_puits):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL_CSV)
         contenu = r.content.decode("utf-8-sig")
         assert "EXP-SUPPRIME" not in contenu
 
     @pytest.mark.django_db
     def test_filtre_statut_csv(self, client, lecteur, jeu_puits):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL_CSV + "?statut=HUILE")
         contenu = r.content.decode("utf-8-sig")
         assert "EXP-HUILE-1" in contenu
@@ -198,7 +200,7 @@ class TestExportCSV:
 
     @pytest.mark.django_db
     def test_separateur_point_virgule(self, client, lecteur, jeu_puits):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL_CSV)
         contenu = r.content.decode("utf-8-sig")
         assert ";" in contenu

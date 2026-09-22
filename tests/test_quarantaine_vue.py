@@ -5,6 +5,8 @@ Couvre : accès (rôles), filtres (feuille, règle, texte), stats, template.
 """
 
 import pytest
+
+from tests.conftest import connecter
 from django.template.loader import render_to_string
 from django.urls import reverse
 
@@ -88,19 +90,19 @@ class TestAccesQuarantaine:
 
     @pytest.mark.django_db
     def test_gestionnaire_refuse(self, client, gestionnaire_q, entree_quarantaine):
-        client.force_login(gestionnaire_q)
+        connecter(client, gestionnaire_q)
         r = client.get(reverse(URL, kwargs={"pk": entree_quarantaine.pk}))
         assert r.status_code == 403
 
     @pytest.mark.django_db
     def test_admin_acces_200(self, client, admin_q, entree_quarantaine):
-        client.force_login(admin_q)
+        connecter(client, admin_q)
         r = client.get(reverse(URL, kwargs={"pk": entree_quarantaine.pk}))
         assert r.status_code == 200
 
     @pytest.mark.django_db
     def test_404_si_import_inexistant(self, client, admin_q):
-        client.force_login(admin_q)
+        connecter(client, admin_q)
         r = client.get(reverse(URL, kwargs={"pk": 99999}))
         assert r.status_code == 404
 
@@ -113,7 +115,7 @@ class TestContexteQuarantaine:
 
     @pytest.mark.django_db
     def test_cles_contexte_presentes(self, client, admin_q, entree_quarantaine):
-        client.force_login(admin_q)
+        connecter(client, admin_q)
         r = client.get(reverse(URL, kwargs={"pk": entree_quarantaine.pk}))
         for cle in ("entree", "lignes", "nb_total", "nb_affiches",
                     "feuilles_dispo", "regles_dispo", "stats_regle", "stats_feuille"):
@@ -121,19 +123,19 @@ class TestContexteQuarantaine:
 
     @pytest.mark.django_db
     def test_nb_total_correct(self, client, admin_q, entree_quarantaine):
-        client.force_login(admin_q)
+        connecter(client, admin_q)
         r = client.get(reverse(URL, kwargs={"pk": entree_quarantaine.pk}))
         assert r.context["nb_total"] == 4
 
     @pytest.mark.django_db
     def test_sans_filtre_toutes_lignes_affichees(self, client, admin_q, entree_quarantaine):
-        client.force_login(admin_q)
+        connecter(client, admin_q)
         r = client.get(reverse(URL, kwargs={"pk": entree_quarantaine.pk}))
         assert r.context["nb_affiches"] == 4
 
     @pytest.mark.django_db
     def test_feuilles_dispo_correctes(self, client, admin_q, entree_quarantaine):
-        client.force_login(admin_q)
+        connecter(client, admin_q)
         r = client.get(reverse(URL, kwargs={"pk": entree_quarantaine.pk}))
         feuilles = r.context["feuilles_dispo"]
         assert "Puits Chrono" in feuilles
@@ -141,7 +143,7 @@ class TestContexteQuarantaine:
 
     @pytest.mark.django_db
     def test_regles_dispo_correctes(self, client, admin_q, entree_quarantaine):
-        client.force_login(admin_q)
+        connecter(client, admin_q)
         r = client.get(reverse(URL, kwargs={"pk": entree_quarantaine.pk}))
         regles = r.context["regles_dispo"]
         assert "R2" in regles
@@ -150,7 +152,7 @@ class TestContexteQuarantaine:
 
     @pytest.mark.django_db
     def test_stats_regle_comptees(self, client, admin_q, entree_quarantaine):
-        client.force_login(admin_q)
+        connecter(client, admin_q)
         r = client.get(reverse(URL, kwargs={"pk": entree_quarantaine.pk}))
         stats = r.context["stats_regle"]
         assert stats.get("R2") == 2
@@ -159,7 +161,7 @@ class TestContexteQuarantaine:
 
     @pytest.mark.django_db
     def test_stats_feuille_comptees(self, client, admin_q, entree_quarantaine):
-        client.force_login(admin_q)
+        connecter(client, admin_q)
         r = client.get(reverse(URL, kwargs={"pk": entree_quarantaine.pk}))
         stats = r.context["stats_feuille"]
         assert stats.get("Puits Chrono") == 2
@@ -167,7 +169,7 @@ class TestContexteQuarantaine:
 
     @pytest.mark.django_db
     def test_quarantaine_vide_200(self, client, admin_q, entree_vide):
-        client.force_login(admin_q)
+        connecter(client, admin_q)
         r = client.get(reverse(URL, kwargs={"pk": entree_vide.pk}))
         assert r.status_code == 200
         assert r.context["nb_total"] == 0
@@ -181,7 +183,7 @@ class TestFiltresQuarantaine:
 
     @pytest.mark.django_db
     def test_filtre_feuille(self, client, admin_q, entree_quarantaine):
-        client.force_login(admin_q)
+        connecter(client, admin_q)
         r = client.get(
             reverse(URL, kwargs={"pk": entree_quarantaine.pk}),
             {"feuille": "Puits Chrono"},
@@ -192,7 +194,7 @@ class TestFiltresQuarantaine:
 
     @pytest.mark.django_db
     def test_filtre_regle(self, client, admin_q, entree_quarantaine):
-        client.force_login(admin_q)
+        connecter(client, admin_q)
         r = client.get(
             reverse(URL, kwargs={"pk": entree_quarantaine.pk}),
             {"regle": "R2"},
@@ -203,7 +205,7 @@ class TestFiltresQuarantaine:
 
     @pytest.mark.django_db
     def test_filtre_texte_motif(self, client, admin_q, entree_quarantaine):
-        client.force_login(admin_q)
+        connecter(client, admin_q)
         r = client.get(
             reverse(URL, kwargs={"pk": entree_quarantaine.pk}),
             {"q": "Bloc non reconnu"},
@@ -213,7 +215,7 @@ class TestFiltresQuarantaine:
 
     @pytest.mark.django_db
     def test_filtre_texte_valeur(self, client, admin_q, entree_quarantaine):
-        client.force_login(admin_q)
+        connecter(client, admin_q)
         r = client.get(
             reverse(URL, kwargs={"pk": entree_quarantaine.pk}),
             {"q": "CI ZZZ"},
@@ -222,7 +224,7 @@ class TestFiltresQuarantaine:
 
     @pytest.mark.django_db
     def test_filtre_texte_insensible_casse(self, client, admin_q, entree_quarantaine):
-        client.force_login(admin_q)
+        connecter(client, admin_q)
         r = client.get(
             reverse(URL, kwargs={"pk": entree_quarantaine.pk}),
             {"q": "statut inconnu"},
@@ -231,7 +233,7 @@ class TestFiltresQuarantaine:
 
     @pytest.mark.django_db
     def test_filtres_cumules_feuille_et_regle(self, client, admin_q, entree_quarantaine):
-        client.force_login(admin_q)
+        connecter(client, admin_q)
         r = client.get(
             reverse(URL, kwargs={"pk": entree_quarantaine.pk}),
             {"feuille": "Puits Chrono", "regle": "R2"},
@@ -240,7 +242,7 @@ class TestFiltresQuarantaine:
 
     @pytest.mark.django_db
     def test_filtre_sans_resultats(self, client, admin_q, entree_quarantaine):
-        client.force_login(admin_q)
+        connecter(client, admin_q)
         r = client.get(
             reverse(URL, kwargs={"pk": entree_quarantaine.pk}),
             {"q": "inexistant_xyz_999"},
@@ -251,7 +253,7 @@ class TestFiltresQuarantaine:
     @pytest.mark.django_db
     def test_stats_inchangees_apres_filtre(self, client, admin_q, entree_quarantaine):
         """Les stats globales ne doivent pas être affectées par les filtres."""
-        client.force_login(admin_q)
+        connecter(client, admin_q)
         r = client.get(
             reverse(URL, kwargs={"pk": entree_quarantaine.pk}),
             {"regle": "R2"},

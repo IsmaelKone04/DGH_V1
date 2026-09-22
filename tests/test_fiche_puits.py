@@ -10,6 +10,8 @@ Couvre :
 """
 
 import pytest
+
+from tests.conftest import connecter
 from django.urls import reverse
 
 from apps.comptes.models import RoleUtilisateur, Utilisateur
@@ -143,19 +145,19 @@ class TestFichePuitsAcces:
 
     @pytest.mark.django_db
     def test_lecteur_peut_voir(self, client, lecteur, puits_avec_forage):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(reverse("puits:detail", kwargs={"pk": puits_avec_forage.pk}))
         assert r.status_code == 200
 
     @pytest.mark.django_db
     def test_gestionnaire_peut_voir(self, client, gestionnaire, puits_avec_forage):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.get(reverse("puits:detail", kwargs={"pk": puits_avec_forage.pk}))
         assert r.status_code == 200
 
     @pytest.mark.django_db
     def test_pk_inexistant_404(self, client, lecteur):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(reverse("puits:detail", kwargs={"pk": 99999}))
         assert r.status_code == 404
 
@@ -163,7 +165,7 @@ class TestFichePuitsAcces:
 class TestFichePuitsContenu:
     @pytest.mark.django_db
     def test_forages_dans_contexte(self, client, lecteur, puits_avec_forage):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(reverse("puits:detail", kwargs={"pk": puits_avec_forage.pk}))
         assert "forages" in r.context
         forages = list(r.context["forages"])
@@ -172,7 +174,7 @@ class TestFichePuitsContenu:
 
     @pytest.mark.django_db
     def test_horizons_prefetches(self, client, lecteur, puits_avec_forage, formation):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(reverse("puits:detail", kwargs={"pk": puits_avec_forage.pk}))
         forages = list(r.context["forages"])
         horizons = list(forages[0].horizons.all())
@@ -188,20 +190,20 @@ class TestFichePuitsContenu:
 class TestJournalAudit:
     @pytest.mark.django_db
     def test_lecteur_ne_voit_pas_audit(self, client, lecteur, puits_avec_forage):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(reverse("puits:detail", kwargs={"pk": puits_avec_forage.pk}))
         assert r.context["peut_voir_audit"] is False
 
     @pytest.mark.django_db
     def test_gestionnaire_voit_audit(self, client, gestionnaire, puits_avec_forage):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.get(reverse("puits:detail", kwargs={"pk": puits_avec_forage.pk}))
         assert r.context["peut_voir_audit"] is True
         assert "historique_audit" in r.context
 
     @pytest.mark.django_db
     def test_admin_voit_audit(self, client, admin, puits_avec_forage):
-        client.force_login(admin)
+        connecter(client, admin)
         r = client.get(reverse("puits:detail", kwargs={"pk": puits_avec_forage.pk}))
         assert r.context["peut_voir_audit"] is True
         # Au moins l'entrée de création doit être présente
@@ -210,7 +212,7 @@ class TestJournalAudit:
     @pytest.mark.django_db
     def test_historique_contient_entree_creation(self, client, admin, puits_avec_forage):
         """La création du puits doit apparaître dans l'historique."""
-        client.force_login(admin)
+        connecter(client, admin)
         r = client.get(reverse("puits:detail", kwargs={"pk": puits_avec_forage.pk}))
         types = [e["type"] for e in r.context["historique_audit"]]
         # simple-history renvoie "Créé" (fr) ou "Created" (en) selon la locale
@@ -232,14 +234,14 @@ class TestListeChronologique:
 
     @pytest.mark.django_db
     def test_lecteur_acces(self, client, lecteur, jeu_puits_blocs):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(self.URL)
         assert r.status_code == 200
 
     @pytest.mark.django_db
     def test_ordre_chronologique(self, client, lecteur, jeu_puits_blocs):
         """Les puits doivent être triés par date_fin_forage ascendante."""
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(self.URL)
         dates = [p.date_fin_forage for p in r.context["page_obj"] if p.date_fin_forage]
         assert dates == sorted(dates)
@@ -250,7 +252,7 @@ class TestListeChronologique:
         puits_sup = Puits.objects.create(
             nom="CHRONO-SUPPRIME", est_supprime=True, date_fin_forage="1990-01-01"
         )
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(self.URL)
         noms = [p.nom for p in r.context["page_obj"]]
         assert "CHRONO-SUPPRIME" not in noms
@@ -258,7 +260,7 @@ class TestListeChronologique:
     @pytest.mark.django_db
     def test_premier_puits_est_le_plus_ancien(self, client, lecteur, jeu_puits_blocs):
         """CHRONO-A (2000) doit apparaître avant CHRONO-C (2020)."""
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(self.URL)
         noms = [p.nom for p in r.context["page_obj"]]
         assert noms.index("CHRONO-A") < noms.index("CHRONO-C")
@@ -279,20 +281,20 @@ class TestListeParBloc:
 
     @pytest.mark.django_db
     def test_lecteur_acces(self, client, lecteur, jeu_puits_blocs):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(self.URL)
         assert r.status_code == 200
 
     @pytest.mark.django_db
     def test_groupes_dans_contexte(self, client, lecteur, jeu_puits_blocs):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(self.URL)
         assert "groupes" in r.context
         assert len(r.context["groupes"]) >= 1
 
     @pytest.mark.django_db
     def test_puits_dans_bon_groupe(self, client, lecteur, jeu_puits_blocs, bloc_ci101):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(self.URL)
         groupes = {g["code_bloc"]: [p.nom for p in g["puits"]] for g in r.context["groupes"]}
         assert "CHRONO-A" in groupes.get("CI-101", [])
@@ -301,14 +303,14 @@ class TestListeParBloc:
 
     @pytest.mark.django_db
     def test_puits_sans_bloc_groupe_separe(self, client, lecteur, jeu_puits_blocs):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(self.URL)
         groupes = {g["code_bloc"]: [p.nom for p in g["puits"]] for g in r.context["groupes"]}
         assert "CHRONO-SANS-BLOC" in groupes.get("Sans bloc", [])
 
     @pytest.mark.django_db
     def test_total_correct(self, client, lecteur, jeu_puits_blocs):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(self.URL)
         total_groupes = sum(len(g["puits"]) for g in r.context["groupes"])
         assert r.context["total"] == total_groupes
@@ -316,7 +318,7 @@ class TestListeParBloc:
     @pytest.mark.django_db
     def test_puits_supprimes_exclus(self, client, lecteur, jeu_puits_blocs, bloc_ci101):
         Puits.objects.create(nom="BLOC-SUPPRIME", bloc=bloc_ci101, est_supprime=True)
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(self.URL)
         tous_noms = [p.nom for g in r.context["groupes"] for p in g["puits"]]
         assert "BLOC-SUPPRIME" not in tous_noms

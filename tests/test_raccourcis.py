@@ -13,6 +13,8 @@ Scénarios couverts :
 from pathlib import Path
 
 import pytest
+
+from tests.conftest import connecter
 from django.test import Client
 
 from apps.comptes.models import RoleUtilisateur, Utilisateur
@@ -165,7 +167,7 @@ class TestRenduRaccourcis:
             password="TestPass123!",
             role=RoleUtilisateur.ADMIN,
         )
-        self.client.force_login(self.admin)
+        connecter(self.client, self.admin)
         session = self.client.session
         session["_2fa_verifie"] = True
         session.save()

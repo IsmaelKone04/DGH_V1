@@ -1,13 +1,11 @@
 {% extends "base.html" %}
+{% load icones %}
+{% load navigation %}
 {% block titre %}{{ puits.nom }}{% endblock %}
 
 {% block contenu %}
-<nav aria-label="breadcrumb" class="mb-2">
-    <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a href="{% url 'puits:liste' %}">Puits</a></li>
-        <li class="breadcrumb-item active">{{ puits.nom }}</li>
-    </ol>
-</nav>
+{% url 'puits:liste' as url_puits %}
+{% fil_ariane "Puits" url_puits puits.nom %}
 <div class="d-flex justify-content-between align-items-start mb-3 en-tete-page">
     <div>
         <h4 class="fw-bold mb-1" style="color:var(--sg-navy)">
@@ -23,6 +21,12 @@
         <a href="{% url 'puits:export_pdf' pk=puits.pk %}" class="btn btn-outline-secondary btn-sm">↓ PDF</a>
         <a href="{% url 'puits:comparer' %}?puits={{ puits.pk }}"
            class="btn btn-outline-info btn-sm" title="Comparer ce puits avec un autre">⇄ Comparer</a>
+        {% if puits.latitude_dd and puits.longitude_dd %}
+        <a href="{% url 'puits:carte' %}?puits={{ puits.nom|urlencode }}"
+           class="btn btn-outline-primary btn-sm" title="Voir ce puits sur la carte">
+            {% icone "carte" taille=14 %} Carte
+        </a>
+        {% endif %}
         <form method="post" action="{% url 'puits:basculer_favori' pk=puits.pk %}" class="d-inline">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ request.path }}">
@@ -33,7 +37,8 @@
             </button>
         </form>
         {% if peut_modifier and not puits.est_supprime %}
-        <a href="{% url 'puits:modifier' pk=puits.pk %}" class="btn btn-outline-primary">Modifier</a>
+        <a href="{% url 'puits:modifier' pk=puits.pk %}" hx-get="{% url 'puits:modifier' pk=puits.pk %}" hx-target="#modale-form-contenu"
+           class="btn btn-outline-primary">Modifier</a>
         {% endif %}
         {% if peut_supprimer %}
             {% if puits.est_supprime %}
@@ -152,7 +157,8 @@
             <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
                 <span>Forages associés ({{ forages|length }})</span>
                 {% if peut_modifier and not puits.est_supprime %}
-                <a href="{% url 'puits:forage_creer' puits_pk=puits.pk %}" class="btn btn-sm btn-outline-primary">+ Nouveau forage</a>
+                <a href="{% url 'puits:forage_creer' puits_pk=puits.pk %}" hx-get="{% url 'puits:forage_creer' puits_pk=puits.pk %}" hx-target="#modale-form-contenu"
+                   class="btn btn-sm btn-outline-primary">+ Nouveau forage</a>
                 {% endif %}
             </div>
             {% if forages %}
@@ -240,7 +246,8 @@
                             <div class="d-flex gap-2 mt-1">
                                 <a href="{% url 'puits:forage_detail' puits_pk=puits.pk pk=f.pk %}" class="btn btn-sm btn-outline-secondary">Fiche complète</a>
                                 {% if peut_modifier %}
-                                <a href="{% url 'puits:forage_modifier' puits_pk=puits.pk pk=f.pk %}" class="btn btn-sm btn-outline-primary">Modifier</a>
+                                <a href="{% url 'puits:forage_modifier' puits_pk=puits.pk pk=f.pk %}" hx-get="{% url 'puits:forage_modifier' puits_pk=puits.pk pk=f.pk %}" hx-target="#modale-form-contenu"
+                                   class="btn btn-sm btn-outline-primary">Modifier</a>
                                 {% endif %}
                             </div>
                         </div>

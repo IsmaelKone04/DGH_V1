@@ -6,6 +6,8 @@ affichage dans le template, comportement si aucun nouveau puits.
 """
 
 import pytest
+
+from tests.conftest import connecter
 from django.template.loader import render_to_string
 from django.urls import reverse
 
@@ -155,20 +157,20 @@ class TestVuePrevisualisationNouveauxPuits:
 
     @pytest.mark.django_db
     def test_previsu_200_avec_nouveaux(self, client, admin_p20, entree_avec_nouveaux):
-        client.force_login(admin_p20)
+        connecter(client, admin_p20)
         r = client.get(reverse(URL_PREVISU, kwargs={"pk": entree_avec_nouveaux.pk}))
         assert r.status_code == 200
 
     @pytest.mark.django_db
     def test_previsu_200_sans_nouveaux(self, client, admin_p20, entree_sans_nouveaux):
-        client.force_login(admin_p20)
+        connecter(client, admin_p20)
         r = client.get(reverse(URL_PREVISU, kwargs={"pk": entree_sans_nouveaux.pk}))
         assert r.status_code == 200
 
     @pytest.mark.django_db
     def test_previsu_200_sans_cle(self, client, admin_p20, entree_sans_cle):
         """Rétro-compatibilité : un rapport sans nouveaux_puits_details ne doit pas planter."""
-        client.force_login(admin_p20)
+        connecter(client, admin_p20)
         r = client.get(reverse(URL_PREVISU, kwargs={"pk": entree_sans_cle.pk}))
         assert r.status_code == 200
 

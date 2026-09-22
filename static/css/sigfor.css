@@ -5,14 +5,85 @@
 
 /* --- Variables globales ----------------------------------- */
 :root {
-  --sg-navy:       #1b3a5c;
-  --sg-navy-light: #1e4976;
-  --sg-amber:      #b45309;
-  --sg-amber-bg:   #fffbf2;
+  /* Charte SIGFOR — bleu corporate + orange vif, sur fond blanc. */
+  --sg-navy:       #0f5fa6;  /* bleu de marque — fonds (navbar, boutons, dégradés) */
+  --sg-navy-light: #1670c2;  /* bleu clair — dégradés, survol, bordures */
+  --sg-blue-bg:    #eaf3fb;  /* teinte bleue très claire — fonds légers, survol tableau */
+  --sg-amber:      #f97316;  /* orange vif — accents, badges, focus */
+  --sg-amber-dark: #c2410c;  /* orange soutenu — texte sur fond clair, boutons pleins */
+  --sg-amber-bg:   #fff4ec;  /* teinte orange très claire — fonds légers */
   --sg-border:     #e5e7eb;
   --sg-radius:     .5rem;
   --sg-shadow:     0 1px 3px rgba(0,0,0,.06);
   --sg-shadow-md:  0 4px 16px rgba(0,0,0,.08);
+}
+
+/* --- Harmonisation des composants Bootstrap avec la charte ---
+   Bootstrap fige ses couleurs de bouton en dur dans le CSS compilé
+   (pas de retemage possible via --bs-primary seul) : on réaligne donc
+   .btn-primary / .btn-outline-primary et les liens sur le bleu de
+   marque via leurs propres variables --bs-btn-*, pour éviter d'avoir
+   deux bleus différents à l'écran (navbar vs boutons "Filtrer"). */
+.btn-primary {
+  --bs-btn-bg: var(--sg-navy);
+  --bs-btn-border-color: var(--sg-navy);
+  --bs-btn-hover-bg: var(--sg-navy-light);
+  --bs-btn-hover-border-color: var(--sg-navy-light);
+  --bs-btn-active-bg: var(--sg-navy-light);
+  --bs-btn-active-border-color: var(--sg-navy-light);
+  --bs-btn-disabled-bg: var(--sg-navy);
+  --bs-btn-disabled-border-color: var(--sg-navy);
+}
+.btn-outline-primary {
+  --bs-btn-color: var(--sg-navy);
+  --bs-btn-border-color: var(--sg-navy);
+  --bs-btn-hover-bg: var(--sg-navy);
+  --bs-btn-hover-border-color: var(--sg-navy);
+  --bs-btn-active-bg: var(--sg-navy);
+  --bs-btn-active-border-color: var(--sg-navy);
+}
+a { color: var(--sg-navy); }
+a:hover { color: var(--sg-navy-light); }
+
+/* --- Lien d'évitement (accessibilité clavier) -------------- */
+.sg-skip-link {
+  position: absolute;
+  top: -3rem;
+  left: .75rem;
+  z-index: 2000;
+  background: var(--sg-navy);
+  color: #fff;
+  padding: .5rem 1rem;
+  border-radius: 0 0 .4rem .4rem;
+  font-size: .82rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: top .15s ease;
+}
+.sg-skip-link:focus {
+  top: 0;
+  color: #fff;
+}
+
+/* --- Focus clavier visible partout -------------------------- */
+:focus-visible {
+  outline: 2px solid var(--sg-amber-dark);
+  outline-offset: 2px;
+}
+
+/* --- Icônes SVG en ligne ------------------------------------ */
+.sg-icone { vertical-align: -3px; flex-shrink: 0; }
+
+/* --- Transition douce d'apparition du contenu ---------------- */
+main.container {
+  animation: sg-fade-in .28s ease both;
+}
+@keyframes sg-fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  main.container { animation: none; }
 }
 
 /* --- Barre de navigation ---------------------------------- */
@@ -20,7 +91,39 @@
   background: var(--sg-navy) !important;
   border-bottom: 2px solid rgba(180,83,9,.5);
   box-shadow: var(--sg-shadow-md);
+  padding-top: .55rem;
+  padding-bottom: .55rem;
+  z-index: 1030;
 }
+.sg-search-form { max-width: 240px; }
+.sg-search-input {
+  background: rgba(255,255,255,.12);
+  border-color: rgba(255,255,255,.3);
+  color: #fff;
+  font-size: .8rem;
+}
+.sg-search-input::placeholder { color: rgba(255,255,255,.6); }
+.sg-search-input:focus {
+  background: rgba(255,255,255,.18);
+  border-color: rgba(255,255,255,.5);
+  color: #fff;
+  box-shadow: none;
+}
+.sg-search-btn {
+  background: rgba(255,255,255,.15);
+  border: 1px solid rgba(255,255,255,.3);
+  color: #fff;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  transition: background .15s ease;
+}
+.sg-search-btn:hover { background: rgba(255,255,255,.28); color: #fff; }
+.sg-user-name { color: #fff; font-weight: 600; font-size: .82rem; line-height: 1.2; }
+.sg-user-info .badge { font-size: .65rem; }
+.sg-help-btn, .sg-logout-btn { font-size: .78rem; display: inline-flex; align-items: center; }
+.sg-help-btn { opacity: .75; transition: opacity .15s ease; }
+.sg-help-btn:hover { opacity: 1; }
 .navbar-sigfor .navbar-brand {
   font-size: 1.2rem;
   font-weight: 700;
@@ -91,6 +194,35 @@ main.container { padding-bottom: 3rem; }
   border: none;
 }
 
+/* --- Tableaux repliables (rapports statistiques) ------------ */
+.sg-tableau-toggle {
+  cursor: pointer;
+  user-select: none;
+}
+.sg-tableau-toggle .sg-chevron {
+  transition: transform .2s ease;
+  color: var(--sg-navy);
+  flex-shrink: 0;
+}
+.sg-tableau-toggle.collapsed .sg-chevron { transform: rotate(-90deg); }
+.sg-tableau-toggle:hover { color: var(--sg-navy); }
+
+/* --- Indicateurs HTMX (listes filtrées, tri, pagination) ----- */
+.htmx-indicator {
+  opacity: 0;
+  transition: opacity .15s ease;
+  color: #fff;
+}
+.htmx-request.htmx-indicator,
+.htmx-request .htmx-indicator {
+  opacity: 1;
+}
+#resultats.htmx-request,
+#comparaison.htmx-request {
+  opacity: .5;
+  transition: opacity .15s ease;
+}
+
 /* --- Tableaux --------------------------------------------- */
 .table thead th {
   font-size: .73rem;
@@ -106,7 +238,7 @@ main.container { padding-bottom: 3rem; }
 .table tbody td { vertical-align: middle; color: #334155; }
 .table-hover tbody tr:hover { background: #f8fafc; }
 .table-sigfor thead { background: var(--sg-navy); }
-.table-sigfor thead th { color: rgba(255,255,255,.85); border-color: rgba(255,255,255,.15); }
+.table-sigfor thead th { background: transparent; color: rgba(255,255,255,.85); border-color: rgba(255,255,255,.15); }
 
 /* --- Badges statut (sobres, bordure fine) ------------------ */
 .badge-statut { font-size: .7rem; font-weight: 600; padding: .25em .6em; border-radius: 20px; letter-spacing: .02em; border: 1px solid transparent; }
@@ -137,6 +269,20 @@ main.container { padding-bottom: 3rem; }
 .badge-role-ADMIN        { background:#fff1f2; color:#9f1239; border:1px solid #fecdd3; border-radius:20px; font-size:.65rem; padding:.2em .55em; }
 .badge-role-GESTIONNAIRE { background:#faf5ff; color:#6d28d9; border:1px solid #ddd6fe; border-radius:20px; font-size:.65rem; padding:.2em .55em; }
 .badge-role-LECTEUR      { background:#f8fafc; color:#475569; border:1px solid #cbd5e1; border-radius:20px; font-size:.65rem; padding:.2em .55em; }
+
+/* --- Onglets de navigation entre référentiels connexes ----- */
+.sg-ref-onglets { gap: .35rem; }
+.sg-ref-onglets .nav-link {
+  color: #475569;
+  font-size: .82rem;
+  font-weight: 600;
+  padding: .4rem .9rem;
+  border-radius: 999px;
+  border: 1px solid var(--sg-border);
+  background: #fff;
+}
+.sg-ref-onglets .nav-link:hover { color: var(--sg-navy); border-color: var(--sg-navy-light); }
+.sg-ref-onglets .nav-link.active { background: var(--sg-navy); color: #fff; border-color: var(--sg-navy); }
 
 /* --- Formulaires filtre ----------------------------------- */
 .form-filtres {
@@ -176,10 +322,41 @@ main.container { padding-bottom: 3rem; }
 .kpi-card .kpi-value { font-size: 1.75rem; font-weight: 700; line-height: 1; color: var(--sg-navy); }
 .kpi-card .kpi-label { font-size: .78rem; color: #6c757d; text-transform: uppercase; letter-spacing: .05em; margin-top: .15rem; }
 
-.kpi-icon-puits     { background: #eff6ff; color: #1d4ed8; }
-.kpi-icon-forages   { background: #f0fdf4; color: #166534; }
-.kpi-icon-blocs     { background: #fefce8; color: #854d0e; }
-.kpi-icon-operateurs{ background: #faf5ff; color: #6d28d9; }
+.kpi-icon-puits     { background: var(--sg-blue-bg); color: var(--sg-navy); }
+.kpi-icon-forages   { background: var(--sg-amber-bg); color: var(--sg-amber-dark); }
+.kpi-icon-blocs     { background: #dbeafe; color: #1d4ed8; }
+.kpi-icon-operateurs{ background: #ffe4d1; color: #c2410c; }
+
+/* --- Cartes d'accès rapide (dashboard) --------------------- */
+.sg-action-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  height: 100%;
+  min-height: 84px;
+  background: #fff;
+  border: 1px solid var(--sg-border);
+  border-radius: var(--sg-radius);
+  box-shadow: var(--sg-shadow);
+  color: #475569;
+  text-decoration: none;
+  font-size: .76rem;
+  font-weight: 600;
+  text-align: center;
+  padding: .9rem .5rem;
+  transition: box-shadow .2s ease, transform .2s ease, color .15s ease, border-color .15s ease;
+}
+.sg-action-card:hover {
+  box-shadow: 0 8px 24px rgba(0,0,0,.10);
+  transform: translateY(-3px);
+  color: var(--sg-navy);
+  border-color: var(--sg-navy-light);
+  text-decoration: none;
+}
+.sg-action-card-accent { border-color: rgba(249,115,22,.4); color: var(--sg-amber-dark); }
+.sg-action-card-accent:hover { border-color: var(--sg-amber); color: var(--sg-amber-dark); }
 
 /* --- Stat bar (distribution visuelle) -------------------- */
 .stat-bar-wrap { background: #f1f5f9; border-radius: 20px; height: 8px; overflow: hidden; display:flex; }
@@ -195,16 +372,16 @@ main.container { padding-bottom: 3rem; }
 }
 .bandeau-puits .bp-label { font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: rgba(255,255,255,.6); margin-bottom: .1rem; }
 .bandeau-puits .bp-value { font-size: .9rem; font-weight: 600; color: #fff; }
-.bandeau-puits .bp-link  { font-size: 1.1rem; font-weight: 700; color: #f5a623; text-decoration: none; }
-.bandeau-puits .bp-link:hover { color: #fcd34d; text-decoration: underline; }
+.bandeau-puits .bp-link  { font-size: 1.1rem; font-weight: 700; color: #fcd34d; text-decoration: none; }
+.bandeau-puits .bp-link:hover { color: #fff; text-decoration: underline; }
 .bandeau-puits .sep { border-left: 1px solid rgba(255,255,255,.2); }
 
 /* --- Page de connexion ------------------------------------ */
-.login-page { min-height: 100vh; background: linear-gradient(135deg, var(--sg-navy) 0%, #1e4a7a 100%); display:flex; align-items:center; justify-content:center; }
+.login-page { min-height: 100vh; background: linear-gradient(135deg, var(--sg-navy) 0%, var(--sg-navy-light) 100%); display:flex; align-items:center; justify-content:center; }
 .login-card { background: #fff; border-radius: 1rem; box-shadow: 0 20px 60px rgba(0,0,0,.25); overflow:hidden; width: 100%; max-width: 400px; }
 .login-header { background: var(--sg-navy); padding: 2rem; text-align:center; }
 .login-header .logo-text { font-size: 2rem; font-weight: 800; color: #fff; letter-spacing: .06em; }
-.login-header .logo-text span { color: #f5a623; }
+.login-header .logo-text span { color: #fcd34d; }
 .login-header p { color: rgba(255,255,255,.65); font-size: .82rem; margin-bottom:0; }
 .login-body { padding: 2rem; }
 
@@ -328,90 +505,129 @@ main.container { padding-bottom: 3rem; }
 
 [data-bs-theme="dark"] {
   --sg-amber-bg:  #281a00;
-  --sg-border:    #243044;
+  --sg-border:    #2a3a52;
   --sg-shadow:    0 1px 3px rgba(0,0,0,.4);
   --sg-shadow-md: 0 4px 16px rgba(0,0,0,.55);
 }
 
 [data-bs-theme="dark"] body {
-  background: #0b1220;
+  background: #101a2c;
   color: #e2e8f0;
   font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
 /* Cartes */
-[data-bs-theme="dark"] .card              { background: #162032; border-color: #243044; }
+[data-bs-theme="dark"] .card              { background: #1b2740; border-color: #2a3a52; }
 [data-bs-theme="dark"] .card:hover        { box-shadow: 0 6px 24px rgba(0,0,0,.45); }
-[data-bs-theme="dark"] .card-header       { background: #162032; color: #7c92ad; border-color: #243044; }
+[data-bs-theme="dark"] .card-header       { background: #1b2740; color: #7c92ad; border-color: #2a3a52; }
 [data-bs-theme="dark"] .card-header.accent{ background: var(--sg-navy); color: #fff; }
-[data-bs-theme="dark"] .card-body         { background: #162032; }
-[data-bs-theme="dark"] .kpi-card          { background: #162032; border-color: #243044; }
+[data-bs-theme="dark"] .card-body         { background: #1b2740; }
+[data-bs-theme="dark"] .kpi-card          { background: #1b2740; border-color: #2a3a52; }
 [data-bs-theme="dark"] .kpi-card:hover    { box-shadow: 0 8px 28px rgba(0,0,0,.55); }
+[data-bs-theme="dark"] .sg-action-card    { background: #1b2740; border-color: #2a3a52; color: #94a3b8; }
+[data-bs-theme="dark"] .sg-action-card:hover { color: #e2e8f0; border-color: var(--sg-navy-light); box-shadow: 0 8px 24px rgba(0,0,0,.4); }
 
 /* Tableaux */
-[data-bs-theme="dark"] .table thead th    { background: #0f1a28; color: #7c92ad; border-color: #243044; }
+[data-bs-theme="dark"] .table thead th    { background: #16233a; color: #7c92ad; border-color: #2a3a52; }
 [data-bs-theme="dark"] .table tbody td    { color: #cbd5e1; }
 [data-bs-theme="dark"] .table-hover tbody tr:hover { background: rgba(255,255,255,.04); }
 [data-bs-theme="dark"] .table-sigfor thead          { background: var(--sg-navy); }
+[data-bs-theme="dark"] .table-sigfor thead th       { background: transparent; }
 
 /* Badges statut mode sombre */
-[data-bs-theme="dark"] .badge-statut-GAZ           { background:#052e16; color:#6ee7b7; border-color:#064e3b; }
-[data-bs-theme="dark"] .badge-statut-HUILE         { background:#2d1a00; color:#fcd34d; border-color:#451f00; }
-[data-bs-theme="dark"] .badge-statut-GAZ_HUILE     { background:#0c1d4e; color:#93c5fd; border-color:#1e3a8a; }
-[data-bs-theme="dark"] .badge-statut-GAZ_CONDENSAT { background:#022c22; color:#5eead4; border-color:#0f4c3a; }
-[data-bs-theme="dark"] .badge-statut-SEC           { background:#1e293b; color:#94a3b8; border-color:#334155; }
-[data-bs-theme="dark"] .badge-statut-EN_SERVICE    { background:#1e1b4b; color:#a5b4fc; border-color:#312e81; }
-[data-bs-theme="dark"] .badge-statut-INCONNU       { background:#1e293b; color:#64748b; border-color:#2d3748; }
+[data-bs-theme="dark"] .badge-statut-GAZ           { background:#0d3d22; color:#7cae95; border-color:#064e3b; }
+[data-bs-theme="dark"] .badge-statut-HUILE         { background:#3d2600; color:#c9a86a; border-color:#451f00; }
+[data-bs-theme="dark"] .badge-statut-GAZ_HUILE     { background:#163166; color:#82a0c4; border-color:#1e3a8a; }
+[data-bs-theme="dark"] .badge-statut-GAZ_CONDENSAT { background:#0b3f33; color:#6cab9f; border-color:#0f4c3a; }
+[data-bs-theme="dark"] .badge-statut-SEC           { background:#263449; color:#94a3b8; border-color:#334155; }
+[data-bs-theme="dark"] .badge-statut-EN_SERVICE    { background:#2a2569; color:#9295c4; border-color:#312e81; }
+[data-bs-theme="dark"] .badge-statut-INCONNU       { background:#263449; color:#64748b; border-color:#2d3748; }
 
 /* Badges type mode sombre */
-[data-bs-theme="dark"] .badge-type-EXPLORATION   { background:#1e0a3c; color:#c4b5fd; border-color:#4c1d95; }
-[data-bs-theme="dark"] .badge-type-DEVELOPPEMENT { background:#0c1d4e; color:#93c5fd; border-color:#1e3a8a; }
-[data-bs-theme="dark"] .badge-type-EVALUATION    { background:#012b30; color:#67e8f9; border-color:#0e4f5e; }
-[data-bs-theme="dark"] .badge-type-PRODUCTION    { background:#052e16; color:#86efac; border-color:#064e3b; }
-[data-bs-theme="dark"] .badge-type-INJECTION     { background:#2c0f00; color:#fdba74; border-color:#431407; }
+[data-bs-theme="dark"] .badge-type-EXPLORATION   { background:#2c1354; color:#a99fc4; border-color:#4c1d95; }
+[data-bs-theme="dark"] .badge-type-DEVELOPPEMENT { background:#163166; color:#82a0c4; border-color:#1e3a8a; }
+[data-bs-theme="dark"] .badge-type-EVALUATION    { background:#0a3d44; color:#6ba8b0; border-color:#0e4f5e; }
+[data-bs-theme="dark"] .badge-type-PRODUCTION    { background:#0d3d22; color:#7cae95; border-color:#064e3b; }
+[data-bs-theme="dark"] .badge-type-INJECTION     { background:#3c1806; color:#c99a6c; border-color:#431407; }
 
 /* Badges env mode sombre */
-[data-bs-theme="dark"] .badge-env-ONSHORE  { background:#2d1a00; color:#fcd34d; border-color:#451f00; }
-[data-bs-theme="dark"] .badge-env-OFFSHORE { background:#0c2340; color:#7dd3fc; border-color:#164e63; }
+[data-bs-theme="dark"] .badge-env-ONSHORE  { background:#3d2600; color:#c9a86a; border-color:#451f00; }
+[data-bs-theme="dark"] .badge-env-OFFSHORE { background:#163a63; color:#7aa0bd; border-color:#164e63; }
 
 /* Badges rôle mode sombre */
-[data-bs-theme="dark"] .badge-role-ADMIN        { background:#2d0a14; color:#fda4af; border-color:#881337; }
-[data-bs-theme="dark"] .badge-role-GESTIONNAIRE { background:#1e0a3c; color:#c4b5fd; border-color:#4c1d95; }
-[data-bs-theme="dark"] .badge-role-LECTEUR      { background:#1e293b; color:#94a3b8; border-color:#334155; }
+[data-bs-theme="dark"] .badge-role-ADMIN        { background:#3d121f; color:#c48f95; border-color:#881337; }
+[data-bs-theme="dark"] .badge-role-GESTIONNAIRE { background:#2c1354; color:#a99fc4; border-color:#4c1d95; }
+[data-bs-theme="dark"] .badge-role-LECTEUR      { background:#263449; color:#94a3b8; border-color:#334155; }
+
+/* Onglets référentiels connexes */
+[data-bs-theme="dark"] .sg-ref-onglets .nav-link { background: #1b2740; border-color: #2a3a52; color: #94a3b8; }
+[data-bs-theme="dark"] .sg-ref-onglets .nav-link:hover { color: #e2e8f0; border-color: var(--sg-navy-light); }
+[data-bs-theme="dark"] .sg-ref-onglets .nav-link.active { background: var(--sg-navy-light); color: #fff; border-color: var(--sg-navy-light); }
 
 /* Formulaires filtre */
-[data-bs-theme="dark"] .form-filtres      { background: #162032; border-color: #243044; }
+[data-bs-theme="dark"] .form-filtres      { background: #1b2740; border-color: #2a3a52; }
 [data-bs-theme="dark"] .form-filtres .form-label { color: #7c92ad; }
 
 /* KPI dashboard */
 [data-bs-theme="dark"] .kpi-card .kpi-value { color: #e2e8f0; }
 [data-bs-theme="dark"] .kpi-card .kpi-label { color: #7c92ad; }
 
-[data-bs-theme="dark"] .kpi-icon-puits     { background: #0c1d4e; color: #93c5fd; }
-[data-bs-theme="dark"] .kpi-icon-forages   { background: #052e16; color: #86efac; }
-[data-bs-theme="dark"] .kpi-icon-blocs     { background: #2d1a00; color: #fcd34d; }
-[data-bs-theme="dark"] .kpi-icon-operateurs{ background: #1e0a3c; color: #c4b5fd; }
+[data-bs-theme="dark"] .kpi-icon-puits     { background: #163166; color: #82a0c4; }
+[data-bs-theme="dark"] .kpi-icon-forages   { background: #3d1c00; color: #c99a6c; }
+[data-bs-theme="dark"] .kpi-icon-blocs     { background: #17407a; color: #7096c2; }
+[data-bs-theme="dark"] .kpi-icon-operateurs{ background: #4a1e00; color: #c68a55; }
 
 /* Barre de progression */
-[data-bs-theme="dark"] .stat-bar-wrap  { background: #243044; }
-[data-bs-theme="dark"] .mini-progress  { background: #243044; }
+[data-bs-theme="dark"] .stat-bar-wrap  { background: #2a3a52; }
+[data-bs-theme="dark"] .mini-progress  { background: #2a3a52; }
 
 /* DL descriptif */
 [data-bs-theme="dark"] .dl-sigfor dt  { color: #475569; }
 [data-bs-theme="dark"] .dl-sigfor dd  { color: #e2e8f0; }
 
 /* Breadcrumb */
-[data-bs-theme="dark"] .breadcrumb-item a      { color: #7dd3fc; }
+[data-bs-theme="dark"] .breadcrumb-item a      { color: #7aa0bd; }
 [data-bs-theme="dark"] .breadcrumb-item.active { color: #475569; }
 
 /* Dropdown navbar */
-[data-bs-theme="dark"] .navbar-sigfor .dropdown-menu  { background: #162032; border: 1px solid #243044; }
+[data-bs-theme="dark"] .navbar-sigfor .dropdown-menu  { background: #1b2740; border: 1px solid #2a3a52; }
 [data-bs-theme="dark"] .navbar-sigfor .dropdown-item  { color: #e2e8f0; }
-[data-bs-theme="dark"] .navbar-sigfor .dropdown-item:hover { background: #1e293b; }
+[data-bs-theme="dark"] .navbar-sigfor .dropdown-item:hover { background: #263449; }
 
 /* Page connexion */
-[data-bs-theme="dark"] .login-card   { background: #162032; }
-[data-bs-theme="dark"] .login-body   { background: #162032; }
+[data-bs-theme="dark"] .login-card   { background: #1b2740; }
+[data-bs-theme="dark"] .login-body   { background: #1b2740; }
+
+/* Couleurs sémantiques Bootstrap (text-*, btn-outline-*) : les teintes par
+   défaut (#ffc107, #0dcaf0, #0d6efd...) sont calibrées pour un fond clair et
+   « flashent » sur fond sombre. On les remplace par les mêmes teintes
+   assourdies que les badges/KPI ci-dessus, pour un rendu cohérent. */
+[data-bs-theme="dark"] .text-primary { color: #82a0c4 !important; }
+[data-bs-theme="dark"] .text-info    { color: #6ba8b0 !important; }
+[data-bs-theme="dark"] .text-success { color: #7cae95 !important; }
+[data-bs-theme="dark"] .text-warning { color: #c9a86a !important; }
+[data-bs-theme="dark"] .text-danger  { color: #c17b7b !important; }
+
+[data-bs-theme="dark"] .btn-outline-info {
+  --bs-btn-color: #6ba8b0; --bs-btn-border-color: #6ba8b0;
+  --bs-btn-hover-bg: #6ba8b0; --bs-btn-hover-border-color: #6ba8b0; --bs-btn-hover-color: #101a2c;
+  --bs-btn-active-bg: #6ba8b0; --bs-btn-active-border-color: #6ba8b0; --bs-btn-active-color: #101a2c;
+}
+[data-bs-theme="dark"] .btn-outline-success {
+  --bs-btn-color: #7cae95; --bs-btn-border-color: #7cae95;
+  --bs-btn-hover-bg: #7cae95; --bs-btn-hover-border-color: #7cae95; --bs-btn-hover-color: #101a2c;
+  --bs-btn-active-bg: #7cae95; --bs-btn-active-border-color: #7cae95; --bs-btn-active-color: #101a2c;
+}
+[data-bs-theme="dark"] .btn-outline-warning {
+  --bs-btn-color: #c9a86a; --bs-btn-border-color: #c9a86a;
+  --bs-btn-hover-bg: #c9a86a; --bs-btn-hover-border-color: #c9a86a; --bs-btn-hover-color: #101a2c;
+  --bs-btn-active-bg: #c9a86a; --bs-btn-active-border-color: #c9a86a; --bs-btn-active-color: #101a2c;
+}
+[data-bs-theme="dark"] .btn-outline-danger {
+  --bs-btn-color: #c17b7b; --bs-btn-border-color: #c17b7b;
+  --bs-btn-hover-bg: #c17b7b; --bs-btn-hover-border-color: #c17b7b; --bs-btn-hover-color: #101a2c;
+  --bs-btn-active-bg: #c17b7b; --bs-btn-active-border-color: #c17b7b; --bs-btn-active-color: #101a2c;
+}
 
 /* Bouton de bascule jour/nuit */
 .btn-theme-toggle {
@@ -455,7 +671,18 @@ main.container { padding-bottom: 3rem; }
   transition: transform .12s ease, color .12s ease;
 }
 .sg-btn-favori:hover { transform: scale(1.25); }
-.sg-btn-favori.actif { color: #b45309; border-color: #b45309; }
+/* Le rendu Bootstrap .btn-warning (jaune) masquait l'étoile — fond orange
+   plein + texte blanc, lisible et cohérent avec la charte. */
+.sg-btn-favori.actif {
+  background: var(--sg-amber-dark);
+  border-color: var(--sg-amber-dark);
+  color: #fff;
+}
+.sg-btn-favori.actif:hover {
+  background: #9a3409;
+  border-color: #9a3409;
+  color: #fff;
+}
 
 /* Tableau comparaison de puits — correction #35 */
 .sg-comparer-table th:first-child { background: #fafbfc; }
@@ -469,6 +696,6 @@ main.container { padding-bottom: 3rem; }
   vertical-align: middle;
 }
 
-[data-bs-theme="dark"] .sg-comparer-table th:first-child { background: #0f1a28; }
+[data-bs-theme="dark"] .sg-comparer-table th:first-child { background: #16233a; }
 [data-bs-theme="dark"] .sg-compare-diff { background: rgba(251, 191, 36, .06); }
 [data-bs-theme="dark"] .sg-compare-diff th:first-child { background: rgba(251, 191, 36, .1); }

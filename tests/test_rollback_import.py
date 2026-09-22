@@ -2,6 +2,8 @@
 """Tests du rollback d'import (correction #23)."""
 
 import pytest
+
+from tests.conftest import connecter
 from django.urls import reverse
 from django.utils import timezone
 
@@ -129,7 +131,7 @@ class TestVueRollback:
 
     def test_get_affiche_confirmation(self, client, admin_user, entree_confirmee):
         """GET sur /rollback/ affiche la page de confirmation."""
-        client.force_login(admin_user)
+        connecter(client, admin_user)
         url = reverse("imports:rollback", kwargs={"pk": entree_confirmee.pk})
         response = client.get(url)
         assert response.status_code == 200
@@ -142,14 +144,14 @@ class TestVueRollback:
             nom_fichier="dry.xlsx",
             statut=StatutImport.DRY_RUN,
         )
-        client.force_login(admin_user)
+        connecter(client, admin_user)
         url = reverse("imports:rollback", kwargs={"pk": entree.pk})
         response = client.get(url)
         assert response.status_code == 302
 
     def test_post_execute_rollback_et_redirige(self, client, admin_user, entree_confirmee):
         """POST sur /rollback/ exécute le rollback et redirige vers résultat."""
-        client.force_login(admin_user)
+        connecter(client, admin_user)
         url = reverse("imports:rollback", kwargs={"pk": entree_confirmee.pk})
         response = client.post(url)
         assert response.status_code == 302
@@ -157,7 +159,7 @@ class TestVueRollback:
 
     def test_post_passe_statut_annule(self, client, admin_user, entree_confirmee):
         """Après POST rollback, le statut devient ANNULE."""
-        client.force_login(admin_user)
+        connecter(client, admin_user)
         url = reverse("imports:rollback", kwargs={"pk": entree_confirmee.pk})
         client.post(url)
         entree_confirmee.refresh_from_db()
@@ -165,7 +167,7 @@ class TestVueRollback:
 
     def test_post_enregistre_utilisateur_annulation(self, client, admin_user, entree_confirmee):
         """Après rollback, utilisateur_annulation et date_annulation sont renseignés."""
-        client.force_login(admin_user)
+        connecter(client, admin_user)
         url = reverse("imports:rollback", kwargs={"pk": entree_confirmee.pk})
         client.post(url)
         entree_confirmee.refresh_from_db()
@@ -174,7 +176,7 @@ class TestVueRollback:
 
     def test_lecteur_interdit(self, client, lecteur_user, entree_confirmee):
         """Un Lecteur ne peut pas accéder au rollback (403)."""
-        client.force_login(lecteur_user)
+        connecter(client, lecteur_user)
         url = reverse("imports:rollback", kwargs={"pk": entree_confirmee.pk})
         response = client.get(url)
         assert response.status_code == 403
@@ -189,7 +191,7 @@ class TestVueRollback:
     def test_double_rollback_redirige_sans_action(self, client, admin_user, entree_confirmee):
         """Un second rollback sur un import déjà ANNULE redirige sans modifier les données."""
         # Premier rollback
-        client.force_login(admin_user)
+        connecter(client, admin_user)
         url = reverse("imports:rollback", kwargs={"pk": entree_confirmee.pk})
         client.post(url)
         entree_confirmee.refresh_from_db()

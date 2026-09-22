@@ -4,6 +4,8 @@
 from decimal import Decimal
 
 import pytest
+
+from tests.conftest import connecter
 from django.urls import reverse
 
 from apps.comptes.models import RoleUtilisateur, Utilisateur
@@ -70,8 +72,8 @@ def forage_sans_finances(db, puits_sec):
 
 def test_accueil_contient_taux_succes(client, lecteur, puits_gaz, puits_sec):
     """Le contexte expose taux_succes et nb_succes."""
-    client.force_login(lecteur)
-    rep = client.get(reverse("puits:accueil"))
+    connecter(client, lecteur)
+    rep = client.get(reverse("accueil"))
     assert rep.status_code == 200
     assert rep.context["taux_succes"] is not None
     assert rep.context["nb_succes"] >= 1
@@ -80,8 +82,8 @@ def test_accueil_contient_taux_succes(client, lecteur, puits_gaz, puits_sec):
 
 def test_taux_succes_calcul_correct(client, lecteur, puits_gaz, puits_sec, puits_inconnu):
     """taux_succes = nb_succes / nb_avec_statut * 100 (INCONNU exclu du dénominateur)."""
-    client.force_login(lecteur)
-    rep = client.get(reverse("puits:accueil"))
+    connecter(client, lecteur)
+    rep = client.get(reverse("accueil"))
     # 1 GAZ (succès) / 2 classés (GAZ + SEC, INCONNU exclu) → 50 %
     assert rep.context["nb_avec_statut"] == 2
     assert rep.context["nb_succes"] == 1
@@ -90,8 +92,8 @@ def test_taux_succes_calcul_correct(client, lecteur, puits_gaz, puits_sec, puits
 
 def test_accueil_duree_moy_presente(client, lecteur, forage_complet, forage_sans_finances):
     """duree_moy est la moyenne des duree_jours renseignées."""
-    client.force_login(lecteur)
-    rep = client.get(reverse("puits:accueil"))
+    connecter(client, lecteur)
+    rep = client.get(reverse("accueil"))
     assert rep.context["duree_moy"] is not None
     # (45 + 30) / 2 = 37.5
     assert abs(rep.context["duree_moy"] - 37.5) < 0.1
@@ -99,8 +101,8 @@ def test_accueil_duree_moy_presente(client, lecteur, forage_complet, forage_sans
 
 def test_accueil_finances_visibles_gestionnaire(client, gestionnaire, forage_complet):
     """Un gestionnaire voit les données financières (somme_afe_fmt, somme_cout_fmt)."""
-    client.force_login(gestionnaire)
-    rep = client.get(reverse("puits:accueil"))
+    connecter(client, gestionnaire)
+    rep = client.get(reverse("accueil"))
     assert rep.context["somme_afe_fmt"] is not None
     assert rep.context["somme_cout_fmt"] is not None
     assert rep.context["ratio_cout_afe"] is not None
@@ -110,8 +112,8 @@ def test_accueil_finances_visibles_gestionnaire(client, gestionnaire, forage_com
 
 def test_accueil_finances_masquees_lecteur_html(client, lecteur, forage_complet):
     """Le HTML du tableau de bord ne montre pas les montants réels à un Lecteur."""
-    client.force_login(lecteur)
-    rep = client.get(reverse("puits:accueil"))
+    connecter(client, lecteur)
+    rep = client.get(reverse("accueil"))
     contenu = rep.content.decode()
     # Le montant formaté ne doit pas apparaître en clair dans la page
     assert "1.1 M$" not in contenu
@@ -122,8 +124,8 @@ def test_accueil_finances_masquees_lecteur_html(client, lecteur, forage_complet)
 
 def test_accueil_sans_forages(client, lecteur):
     """Sans forage, duree_moy est None et taux_succes est None si aucun puits."""
-    client.force_login(lecteur)
-    rep = client.get(reverse("puits:accueil"))
+    connecter(client, lecteur)
+    rep = client.get(reverse("accueil"))
     assert rep.context["duree_moy"] is None
     assert rep.context["taux_succes"] is None
 

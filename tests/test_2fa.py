@@ -119,14 +119,14 @@ class TestMiddleware2FA:
     def test_lecteur_non_bloque(self, client, lecteur_user):
         """Un Lecteur accède aux pages sans être bloqué par la 2FA."""
         client.force_login(lecteur_user)
-        response = client.get("/puits/accueil/", follow=False)
+        response = client.get("/", follow=False)
         # Pas de redirection vers 2fa/
         assert "/2fa/" not in response.get("Location", "")
 
     def test_admin_sans_dispositif_redirige_vers_setup(self, client, admin_user):
         """Un Admin sans dispositif 2FA est redirigé vers le setup."""
         client.force_login(admin_user)
-        response = client.get("/puits/accueil/")
+        response = client.get("/")
         assert response.status_code == 302
         assert "/2fa/setup/" in response["Location"]
 
@@ -135,7 +135,7 @@ class TestMiddleware2FA:
     ):
         """Un Admin avec dispositif actif mais session non vérifiée → verifier."""
         client.force_login(admin_user)
-        response = client.get("/puits/accueil/")
+        response = client.get("/")
         assert response.status_code == 302
         assert "/2fa/verifier/" in response["Location"]
 
@@ -145,7 +145,7 @@ class TestMiddleware2FA:
         session = client.session
         session["_2fa_verifie"] = True
         session.save()
-        response = client.get("/puits/accueil/")
+        response = client.get("/")
         # Ne redirige pas vers 2fa/
         assert "/2fa/" not in response.get("Location", "")
 

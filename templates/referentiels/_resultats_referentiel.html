@@ -1,0 +1,86 @@
+{# Tableau #}
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover table-sm mb-0 table-sigfor">
+            <thead>
+                <tr>
+                    <th>{{ conf.label }}</th>
+                    {% if type_ref == "blocs" %}<th>Zone</th>{% endif %}
+                    {% if type_ref == "rigs" %}<th>Type de rig</th>{% endif %}
+                    <th class="text-center">Statut</th>
+                    {% if peut_modifier or peut_desactiver %}<th class="text-end">Actions</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+            {% for obj in page_obj %}
+                <tr class="{% if not obj.actif %}table-secondary text-muted{% endif %}">
+                    <td>{{ obj }}</td>
+                    {% if type_ref == "blocs" %}<td>{{ obj.get_zone_display|default:"—" }}</td>{% endif %}
+                    {% if type_ref == "rigs" %}<td>{{ obj.type_rig|default:"—" }}</td>{% endif %}
+                    <td class="text-center">
+                        {% if obj.actif %}
+                            <span class="badge" style="background:#dcfce7;color:#166534;font-size:.7rem">Actif</span>
+                        {% else %}
+                            <span class="badge" style="background:#f3f4f6;color:#6b7280;font-size:.7rem">Inactif</span>
+                        {% endif %}
+                    </td>
+                    {% if peut_modifier or peut_desactiver %}
+                    <td class="text-end">
+                        {% if peut_modifier %}
+                        <a href="{% url 'referentiels:modifier' type_ref=type_ref pk=obj.pk %}"
+                           hx-get="{% url 'referentiels:modifier' type_ref=type_ref pk=obj.pk %}" hx-target="#modale-form-contenu"
+                           class="btn btn-outline-primary btn-sm">Modifier</a>
+                        {% endif %}
+                        {% if peut_desactiver %}
+                        <form method="post"
+                              action="{% url 'referentiels:basculer_actif' type_ref=type_ref pk=obj.pk %}"
+                              class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm
+                                {% if obj.actif %}btn-outline-warning{% else %}btn-outline-success{% endif %}"
+                                onclick="return confirm('Confirmer ?')">
+                                {% if obj.actif %}Désactiver{% else %}Réactiver{% endif %}
+                            </button>
+                        </form>
+                        {% endif %}
+                    </td>
+                    {% endif %}
+                </tr>
+            {% empty %}
+                <tr><td colspan="10" class="text-center text-muted py-4">Aucun enregistrement trouvé.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{# Pagination #}
+{% if page_obj.has_other_pages %}
+<nav class="mt-3">
+    <ul class="pagination pagination-sm justify-content-center">
+        {% if page_obj.has_previous %}
+        <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ recherche }}{% if afficher_inactifs %}&inactifs=1{% endif %}"
+               hx-get="?page={{ page_obj.previous_page_number }}&q={{ recherche }}{% if afficher_inactifs %}&inactifs=1{% endif %}"
+               hx-target="#resultats" hx-push-url="true">«</a>
+        </li>
+        {% endif %}
+        {% for num in page_obj.paginator.page_range %}
+        <li class="page-item {% if num == page_obj.number %}active{% endif %}">
+            <a class="page-link" href="?page={{ num }}&q={{ recherche }}{% if afficher_inactifs %}&inactifs=1{% endif %}"
+               hx-get="?page={{ num }}&q={{ recherche }}{% if afficher_inactifs %}&inactifs=1{% endif %}"
+               hx-target="#resultats" hx-push-url="true">{{ num }}</a>
+        </li>
+        {% endfor %}
+        {% if page_obj.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ recherche }}{% if afficher_inactifs %}&inactifs=1{% endif %}"
+               hx-get="?page={{ page_obj.next_page_number }}&q={{ recherche }}{% if afficher_inactifs %}&inactifs=1{% endif %}"
+               hx-target="#resultats" hx-push-url="true">»</a>
+        </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+
+<p class="text-muted small mt-2">{{ page_obj.paginator.count }} enregistrement(s) au total.</p>

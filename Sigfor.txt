@@ -1,0 +1,95 @@
+# CONTEXTE ARCHITECTURALE & UI/UX (PROJET SAAS INDUSTRIEL)
+L'application actuelle souffre d'un "effet projet étudiant" : design daté, icônes mal choisies, boutons mal positionnés, formulaires lourds, animations superflues et couleurs incohérentes. Le projet a déjà subi un audit UI/UX, mais le résultat n'est pas optimal.
+
+En tant qu'expert UI/UX et Développeur Senior Django/HTMX/Bootstrap 5, tu dois effectuer une **refonte visuelle et ergonomique complète**. L'objectif est d'obtenir une interface **moderne, épurée, professionnelle** et adaptée à une grande entreprise du secteur pétrolier.
+
+---
+
+# 1. PHILOSOPHIE UI/UX : SIMPLICITÉ & RECONNAISSANCE TRACE
+* **Loi de Hick & Moins d'actions :** Minimise drastiquement le nombre de clics pour chaque tâche. Regroupe les actions logiques, utilise des formulaires en ligne (inline) ou des modaux via HTMX pour éviter les rechargements de page inutiles.
+* **Design System Épuré :** Uniformise la palette de couleurs (tons industriels, professionnels, sobres), modernise les formes (radius légers, ombres subtiles) et remplace les icônes actuelles par une bibliothèque moderne (ex: Lucide Icons ou Bootstrap Icons configurés proprement).
+* **Formulaires Modernes :** Supprime les structures de formulaires lourdes. Utilise des placeholders clairs, des validations asynchrones en temps réel avec HTMX, et un espacement aéré.
+
+---
+
+# 2. SYSTÈME DE NAVIGATION ET MAILLAGE INTER-PAGES
+La navigation actuelle oblige l'utilisateur à repasser par l'accueil ou la barre principale, ce qui nuit à la productivité.
+* **Barre de Navigation (Sidebar/Navbar) :** Elle doit être parfaitement structurée, fixe ou rétractable, et visible sur chaque écran.
+* **Navigation Contextuelle (Maillage) :** Implémente des raccourcis et liens logiques entre les pages. 
+  * *Exemple :* Depuis la fiche d'un forage ou de la carte, on doit pouvoir sauter instantanément vers son rapport ou sa comparaison sans retourner sur le menu principal ou modifier l'URL à la main.
+* **Fils d'Ariane (Breadcrumbs) :** Ajoute un fil d'ariane dynamique sur chaque page pour une localisation immédiate dans l'application.
+
+---
+
+# 3. ANALYSE DU STACK TECHNIQUE & DIRECTIVES D'IMPLÉMENTATION
+Notre stack actuel est : **Python 3.12 (Django 5) + HTMX + Bootstrap 5 + WeasyPrint**. 
+*Ne bascule pas le projet sur React*, optimise plutôt la puissance du couple **HTMX + Bootstrap 5** pour égaler la fluidité d'une Single Page Application (SPA).
+
+### 🛠️ Ce que tu dois faire techniquement :
+1. **Refonte Bootstrap 5 :** Évite l'utilisation abusive des classes Bootstrap de base sans customisation. Crée ou surcharge un fichier CSS principal (`main.scss` ou `custom.css`) pour imposer une charte graphique premium (SaaS haut de gamme).
+2. **Dynamisme HTMX :** Utilise pleinement HTMX (`hx-get`, `hx-post`, `hx-target`) pour fluidifier les transitions, rafraîchir les tableaux d'en-têtes et mettre à jour la carte en arrière-plan sans recharger la page.
+3. **Cartographie (PostGIS) :** Vérifie pourquoi les données PostGIS ne se projettent pas sur la carte (Leaflet/Mapbox en frontend via template Django) et corrige le pipeline de sérialisation.
+4. **Export PDF (WeasyPrint) :** Utilise les fonctionnalités CSS paged media de WeasyPrint pour forcer la mise en page en paysage :
+   ```css
+   @page { size: A4 landscape; margin: 10mm; }
+   table { width: 100%; table-layout: fixed; word-wrap: break-word; }
+   ```
+
+---
+
+# MISSION DE L'AGENT
+1. Audite l'arborescence des templates Django (`templates/`).
+2. Réécris les layouts principaux (`base.html`, `navigation.html`) pour la nouvelle structure globale.
+3. Modernise les composants visuels (boutons, formulaires, graphiques, tableaux avec entêtes).
+4. Assure-toi que l'expérience utilisateur soit fluide et digne d'un outil d'aide à la décision pour ingénieurs pétroliers.
+-------------------------------------------------------------------------------------------------------------------
+# CONTEXTE & OBJECTIF
+Tu agis en tant qu'Ingénieur Full-Stack Senior et Expert QA. Tu dois analyser, auditer et corriger notre application de gestion de forages pétroliers. 
+
+En plus de résoudre les bugs critiques listés ci-dessous, tu as pour mission de mener une analyse critique du code pour identifier et corriger la moindre anomalie (visuelle, logique ou structurelle), aussi minime soit-elle. Les correctifs doivent être appliqués à la source (backend/modèles/services d'import) et pas seulement en surface (frontend).
+
+---
+
+# 1. CORRECTIONS CRITIQUES (UI & LOGIQUE)
+
+### 📊 Problème global : Tableaux et Rapports
+* **Symptôme :** Aucun tableau de l'application (notamment sur la page "Rapport par blocs" et les autres vues de reporting) ne possède d'en-têtes de colonnes claires. Les graphiques manquent aussi de clarté.
+* **Action requise :** Ajoute des en-têtes explicites et structurés sur tous les tableaux du projet. Repense la page Rapport avec un œil critique d'expert UX/UI pour améliorer la lisibilité des graphiques et des fonctionnalités.
+
+
+### 🔄 Page "Comparaison"
+* **Symptôme :** La page est totalement dysfonctionnelle. Il est impossible de sélectionner les deux éléments requis pour lancer la comparaison.
+* **Action requise :** Analyse le composant de sélection, corrige le state/binding et rend la fonctionnalité de comparaison opérationnelle.
+
+### 🗺️ Page "Carte"
+* **Symptôme :** La page indique "Carte des puits 297 - 297 puits géolocalisés — 93 sans coordonnées GPS", mais **aucun puits ne s'affiche visuellement sur la carte**.
+* **Action requise :** Vérifie le flux de données entre la base de données et le composant cartographique. Assure-toi que les coordonnées valides (les 204 puits restants) soient correctement parsées et projetées sur la carte.
+
+---
+
+# 2. GESTION DES DONNÉES & IMPORT EXCEL (Le problème à la source)
+
+### 📥 Incohérences des données (Fichier Excel vs Base de données)
+* **Symptôme :** Le fichier Excel importé depuis la plateforme contient des données incomplètes ou corrompues (ex: forages sans dates de début ou de fin, coordonnées GPS manquantes, champs vides). Cela crée des bugs d'affichage et des incohérences en base.
+* **Action requise :** 
+  1. Inspecte le script d'import/parsing du fichier Excel et la structure de la base de données.
+  2. Implémente des valeurs par défaut Grid/Fallback ou un système de nettoyage des données (data cleaning) à l'import.
+  3. Résous le problème à la source pour que l'application gère proprement les données manquantes sans casser l'UI.
+
+---
+
+# 3. AMÉLIORATION DE L'EXPORT (PDF & EXCEL)
+
+### 📄 Correction de l'Export PDF
+* **Symptôme :** Lors de l'export en PDF, les données débordent des cellules et des champs textuels, rendant le document illisible.
+* **Action requise :** 
+  1. Modifie la configuration de l'export PDF pour **passer la feuille en mode Paysage (Landscape)** afin d'offrir un espace plus large.
+  2. Ajuste la largeur des colonnes (auto-fit) et active le retour à la ligne automatique (*word-wrap*) dans les cellules pour empêcher tout débordement.
+
+---
+
+# CONSIGNES D'EXÉCUTION
+1. Analyse le code source lié à ces modules.
+2. Propose ou applique les corrections directement à la racine du code.
+3. Reste à l'affût des effets de bord (side-effects) et traque les micro-bugs invisibles au premier abord.
+

@@ -2,6 +2,8 @@
 """Tests du filtre profondeur TD (td_m) sur la liste forages (#12)."""
 
 import pytest
+
+from tests.conftest import connecter
 from django.urls import reverse
 
 from apps.comptes.models import RoleUtilisateur, Utilisateur
@@ -70,7 +72,7 @@ def forage_4500m(db, puits_profond):
 
 def test_filtre_td_min_exclut_puits_peu_profonds(client, lecteur, forage_1200m, forage_4500m):
     """td_min=2000 exclut le forage à 1 200 m."""
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     rep = client.get(reverse(URL) + "?td_min=2000")
     assert rep.status_code == 200
     noms = [f.puits.nom for f in rep.context["page_obj"].object_list]
@@ -80,7 +82,7 @@ def test_filtre_td_min_exclut_puits_peu_profonds(client, lecteur, forage_1200m, 
 
 def test_filtre_td_max_exclut_puits_profonds(client, lecteur, forage_1200m, forage_4500m):
     """td_max=3000 exclut le forage à 4 500 m."""
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     rep = client.get(reverse(URL) + "?td_max=3000")
     assert rep.status_code == 200
     noms = [f.puits.nom for f in rep.context["page_obj"].object_list]
@@ -90,7 +92,7 @@ def test_filtre_td_max_exclut_puits_profonds(client, lecteur, forage_1200m, fora
 
 def test_filtre_td_plage_exacte(client, lecteur, forage_1200m, forage_4500m):
     """td_min=1000&td_max=2000 ne garde que le forage à 1 200 m."""
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     rep = client.get(reverse(URL) + "?td_min=1000&td_max=2000")
     noms = [f.puits.nom for f in rep.context["page_obj"].object_list]
     assert "FOXTROT-TEST-TD" in noms
@@ -99,7 +101,7 @@ def test_filtre_td_plage_exacte(client, lecteur, forage_1200m, forage_4500m):
 
 def test_filtre_td_plage_sans_resultats(client, lecteur, forage_1200m, forage_4500m):
     """td_min=6000 ne retourne aucun de nos deux forages."""
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     rep = client.get(reverse(URL) + "?td_min=6000")
     noms = [f.puits.nom for f in rep.context["page_obj"].object_list]
     assert "FOXTROT-TEST-TD" not in noms
@@ -108,7 +110,7 @@ def test_filtre_td_plage_sans_resultats(client, lecteur, forage_1200m, forage_45
 
 def test_filtre_td_invalide_ignore_silencieusement(client, lecteur, forage_1200m):
     """Une valeur non numérique n'entraîne pas d'erreur 500."""
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     rep = client.get(reverse(URL) + "?td_min=pas-un-nombre")
     assert rep.status_code == 200
     assert rep.context["filtres"]["td_min"] == ""
@@ -116,7 +118,7 @@ def test_filtre_td_invalide_ignore_silencieusement(client, lecteur, forage_1200m
 
 def test_filtres_td_dans_contexte(client, lecteur):
     """Les valeurs td_min/td_max sont bien propagées dans le contexte."""
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     rep = client.get(reverse(URL) + "?td_min=500&td_max=3000")
     assert rep.context["filtres"]["td_min"] == "500"
     assert rep.context["filtres"]["td_max"] == "3000"
@@ -124,7 +126,7 @@ def test_filtres_td_dans_contexte(client, lecteur):
 
 def test_champs_td_presents_dans_template(client, lecteur):
     """Les champs HTML td_min et td_max sont présents dans la page."""
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     rep = client.get(reverse(URL))
     assert b'name="td_min"' in rep.content
     assert b'name="td_max"' in rep.content
@@ -132,7 +134,7 @@ def test_champs_td_presents_dans_template(client, lecteur):
 
 def test_filtre_td_cumule_avec_filtre_puits(client, lecteur, forage_1200m, forage_4500m):
     """td_max + filtre puits restreignent les deux dimensions simultanément."""
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     rep = client.get(reverse(URL) + "?puits=FOXTROT-TEST&td_max=2000")
     assert rep.status_code == 200
     noms = [f.puits.nom for f in rep.context["page_obj"].object_list]
@@ -142,7 +144,7 @@ def test_filtre_td_cumule_avec_filtre_puits(client, lecteur, forage_1200m, forag
 
 def test_filtre_td_cumule_avec_filtre_date(client, lecteur, forage_1200m, forage_4500m):
     """td_min + date_debut_min fonctionnent ensemble sans interférence."""
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     rep = client.get(reverse(URL) + "?td_min=3000&date_debut_min=2010-01-01")
     assert rep.status_code == 200
     noms = [f.puits.nom for f in rep.context["page_obj"].object_list]

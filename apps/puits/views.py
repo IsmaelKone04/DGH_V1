@@ -24,6 +24,7 @@ from django.db.models.functions import ACos, Cos, Radians, Replace, Sin
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
+from django.urls import reverse
 from django.utils import timezone
 
 import openpyxl
@@ -342,6 +343,29 @@ _CHAMPS_TRI = {
     "-date": "-date_fin_forage",
 }
 
+def _ajuster_largeurs_colonnes(feuille, largeur_max=60):
+    """Ajuste la largeur de chaque colonne au contenu le plus long (borné),
+    plutôt qu'à la seule longueur de l'en-tête — sinon une donnée plus
+    longue que son titre de colonne reste tronquée à l'ouverture.
+
+    Configure aussi la mise en page à l'impression en paysage, ajustée à
+    la largeur de la page — un tableau de 15+ colonnes imprimé en portrait
+    par défaut est rétréci automatiquement par Excel, donnant l'impression
+    que les colonnes n'ont pas été élargies malgré leur largeur réelle."""
+    for colonne in feuille.columns:
+        plus_long = max(
+            (len(str(c.value)) for c in colonne if c.value is not None), default=0
+        )
+        feuille.column_dimensions[colonne[0].column_letter].width = min(
+            max(plus_long + 2, 12), largeur_max
+        )
+    feuille.page_setup.orientation = feuille.ORIENTATION_LANDSCAPE
+    feuille.page_setup.fitToWidth = 1
+    feuille.page_setup.fitToHeight = 0
+    feuille.sheet_properties.pageSetUpPr.fitToPage = True
+    feuille.freeze_panes = "A2"
+
+
 # Colonnes export — correspondance avec les feuilles Excel source (4.3.1.1)
 _EN_TETES_EXPORT = [
     "Nom",
@@ -512,9 +536,15 @@ def liste(request):
         .values_list("puits_id", flat=True)
     )
 
+    gabarit = (
+        "puits/_resultats_puits.html"
+        if request.headers.get("HX-Request") == "true"
+        else "puits/liste.html"
+    )
+
     return render(
         request,
-        "puits/liste.html",
+        gabarit,
         {
             "page_obj": page_obj,
             "recherche": recherche,
@@ -677,12 +707,7 @@ def exporter_excel(request):
         for col_idx, valeur in enumerate(_ligne_puits(p), start=1):
             feuille.cell(row=row_idx, column=col_idx, value=valeur)
 
-    # Largeur automatique approximative
-    largeurs = [max(len(str(h)), 12) for h in _EN_TETES_EXPORT]
-    for col_idx, largeur in enumerate(largeurs, start=1):
-        feuille.column_dimensions[
-            openpyxl.utils.get_column_letter(col_idx)
-        ].width = largeur
+    _ajuster_largeurs_colonnes(feuille)
 
     date_export = timezone.now().strftime("%Y%m%d_%H%M")
     nom_fichier = f"sigfor_puits_{date_export}.xlsx"
@@ -765,10 +790,19 @@ def creer(request):
         obj._history_user = request.user
         obj.save()
         messages.success(request, f"Puits « {obj} » créé avec succès.")
+        if request.headers.get("HX-Request") == "true":
+            return HttpResponse(
+                headers={"HX-Redirect": reverse("puits:detail", args=[obj.pk])}
+            )
         return redirect("puits:detail", pk=obj.pk)
+    gabarit = (
+        "puits/_form_modal.html"
+        if request.headers.get("HX-Request") == "true"
+        else "puits/form.html"
+    )
     return render(
         request,
-        "puits/form.html",
+        gabarit,
         {"formulaire": formulaire, "action": "Créer"},
     )
 
@@ -785,10 +819,19 @@ def modifier(request, pk):
         obj._history_user = request.user
         obj.save()
         messages.success(request, f"Puits « {obj} » modifié avec succès.")
+        if request.headers.get("HX-Request") == "true":
+            return HttpResponse(
+                headers={"HX-Redirect": reverse("puits:detail", args=[obj.pk])}
+            )
         return redirect("puits:detail", pk=obj.pk)
+    gabarit = (
+        "puits/_form_modal.html"
+        if request.headers.get("HX-Request") == "true"
+        else "puits/form.html"
+    )
     return render(
         request,
-        "puits/form.html",
+        gabarit,
         {"formulaire": formulaire, "action": "Modifier", "puits": puits},
     )
 
@@ -993,7 +1036,13 @@ def liste_forages(request):
         .order_by("-annee")
     )
 
-    return render(request, "puits/forage_liste.html", {
+    gabarit = (
+        "puits/_resultats_forages.html"
+        if request.headers.get("HX-Request") == "true"
+        else "puits/forage_liste.html"
+    )
+
+    return render(request, gabarit, {
         "page_obj": page,
         "blocs": Bloc.objects.filter(actif=True).order_by("code"),
         "operateurs": Operateur.objects.filter(actif=True).order_by("nom"),
@@ -1031,9 +1080,7 @@ def exporter_excel_forages(request):
         for col_idx, valeur in enumerate(_ligne_forage(f), start=1):
             feuille.cell(row=row_idx, column=col_idx, value=valeur)
 
-    largeurs = [max(len(str(h)), 12) for h in _EN_TETES_EXPORT_FORAGES]
-    for col_idx, largeur in enumerate(largeurs, start=1):
-        feuille.column_dimensions[openpyxl.utils.get_column_letter(col_idx)].width = largeur
+    _ajuster_largeurs_colonnes(feuille)
 
     date_export = timezone.now().strftime("%Y%m%d_%H%M")
     nom_fichier = f"sigfor_forages_{date_export}.xlsx"
@@ -1141,6 +1188,7 @@ def forage_detail(request, puits_pk, pk):
             "horizons": forage.horizons.select_related("formation").order_by("rang"),
             "peut_modifier": request.user.has_perm("puits.change_forage"),
             "peut_supprimer": request.user.has_perm("puits.delete_forage"),
+            "forage_label": f"Forage {forage.annee}" if forage.annee else "Forage",
         },
     )
 
@@ -1166,10 +1214,23 @@ def forage_creer(request, puits_pk):
         for h in formset.deleted_objects:
             h.delete()
         messages.success(request, f"Forage créé pour le puits « {puits} ».")
+        if request.headers.get("HX-Request") == "true":
+            return HttpResponse(
+                headers={
+                    "HX-Redirect": reverse(
+                        "puits:forage_detail", args=[puits.pk, forage.pk]
+                    )
+                }
+            )
         return redirect("puits:forage_detail", puits_pk=puits.pk, pk=forage.pk)
+    gabarit = (
+        "puits/_forage_form_modal.html"
+        if request.headers.get("HX-Request") == "true"
+        else "puits/forage_form.html"
+    )
     return render(
         request,
-        "puits/forage_form.html",
+        gabarit,
         {
             "puits": puits,
             "formulaire": formulaire,
@@ -1199,10 +1260,23 @@ def forage_modifier(request, puits_pk, pk):
         for h in formset.deleted_objects:
             h.delete()
         messages.success(request, "Forage modifié.")
+        if request.headers.get("HX-Request") == "true":
+            return HttpResponse(
+                headers={
+                    "HX-Redirect": reverse(
+                        "puits:forage_detail", args=[puits.pk, forage.pk]
+                    )
+                }
+            )
         return redirect("puits:forage_detail", puits_pk=puits.pk, pk=forage.pk)
+    gabarit = (
+        "puits/_forage_form_modal.html"
+        if request.headers.get("HX-Request") == "true"
+        else "puits/forage_form.html"
+    )
     return render(
         request,
-        "puits/forage_form.html",
+        gabarit,
         {
             "puits": puits,
             "forage": forage,
@@ -1465,11 +1539,16 @@ def carte_puits(request):
         for k, v in statuts_map.items()
     ]
 
+    blocs = sorted({p["bloc"] for p in points if p["bloc"] != "—"})
+    operateurs = sorted({p["operateur"] for p in points if p["operateur"] != "—"})
+
     return render(request, "puits/carte.html", {
-        "json_points": json.dumps(points),
+        "points": points,
         "nb_points": len(points),
         "nb_sans_coords": Puits.objects.filter(est_supprime=False).count() - len(points),
         "legende": legende,
+        "blocs": blocs,
+        "operateurs": operateurs,
     })
 
 
@@ -1791,13 +1870,11 @@ def comparer(request):
             erreur = "Identifiants de puits invalides."
             pks = []
 
-        if not erreur:
-            if len(pks) < 2:
-                erreur = "Sélectionnez au moins 2 puits pour effectuer une comparaison."
-            elif len(pks) > 4:
-                erreur = "La comparaison est limitée à 4 puits maximum."
+        if not erreur and len(pks) > 4:
+            erreur = "La comparaison est limitée à 4 puits maximum."
+            pks = pks[:4]  # tronquer plutôt que perdre toute la sélection en cours
 
-        if not erreur:
+        if pks:
             puits_qs = list(
                 Puits.objects.filter(pk__in=pks)
                 .select_related("bloc", "operateur", "formation_td")
@@ -1808,12 +1885,18 @@ def comparer(request):
             for p in puits_qs:
                 p._nb_forages = p.forages.count()
             puits_liste = puits_qs
+            # Toujours exposer la sélection valide, même sous le seuil de 2 —
+            # c'est ce qui alimente le state JS lors d'un ajout puits par puits
+            # (sinon chaque ajout écrase le précédent au lieu de s'y cumuler).
             pks_valides = [p.pk for p in puits_liste]
 
-            if len(puits_liste) < 2:
-                erreur = "Certains puits sélectionnés sont introuvables."
-            else:
-                lignes = _construire_lignes_comparaison(puits_liste)
+            if not erreur:
+                if len(pks) < 2:
+                    erreur = "Sélectionnez au moins 2 puits pour effectuer une comparaison."
+                elif len(puits_liste) < 2:
+                    erreur = "Certains puits sélectionnés sont introuvables."
+                else:
+                    lignes = _construire_lignes_comparaison(puits_liste)
 
     tous_puits = (
         Puits.objects.filter(est_supprime=False)
@@ -1821,7 +1904,13 @@ def comparer(request):
         .order_by("nom")
     )
 
-    return render(request, "puits/comparer.html", {
+    gabarit = (
+        "puits/_comparaison_resultat.html"
+        if request.headers.get("HX-Request") == "true"
+        else "puits/comparer.html"
+    )
+
+    return render(request, gabarit, {
         "puits_liste": puits_liste,
         "lignes": lignes,
         "erreur": erreur,

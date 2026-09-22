@@ -53,6 +53,29 @@ COLONNES_CONTROLE_CHRONO = (
 )
 
 
+def _ajuster_largeurs_colonnes(feuille, largeur_max=60):
+    """Ajuste la largeur de chaque colonne au contenu le plus long (borné) —
+    sinon les livrables Excel s'ouvrent avec la largeur par défaut d'openpyxl,
+    trop étroite pour les valeurs réelles.
+
+    Configure aussi la mise en page à l'impression en paysage, ajustée à
+    la largeur de la page — sinon Excel rétrécit un tableau large imprimé
+    en portrait par défaut, donnant l'impression que les colonnes n'ont
+    pas été élargies malgré leur largeur réelle."""
+    for colonne in feuille.columns:
+        plus_long = max(
+            (len(str(c.value)) for c in colonne if c.value is not None), default=0
+        )
+        feuille.column_dimensions[colonne[0].column_letter].width = min(
+            max(plus_long + 2, 12), largeur_max
+        )
+    feuille.page_setup.orientation = feuille.ORIENTATION_LANDSCAPE
+    feuille.page_setup.fitToWidth = 1
+    feuille.page_setup.fitToHeight = 0
+    feuille.sheet_properties.pageSetUpPr.fitToPage = True
+    feuille.freeze_panes = "A2"
+
+
 def _tableau_markdown(lignes, en_tetes):
     """Petit générateur de tableau Markdown (sans dépendance)."""
     rendu = [
@@ -294,6 +317,8 @@ def generer_rapports(transformation, chargement, dossier):
         construire_df_arbitrage(transformation).to_excel(
             classeur, sheet_name="Arbitrage", index=False
         )
+        for feuille in classeur.sheets.values():
+            _ajuster_largeurs_colonnes(feuille)
 
     with pd.ExcelWriter(chemins["controle"], engine="openpyxl") as classeur:
         construire_df_controle_puits().to_excel(
@@ -302,4 +327,6 @@ def generer_rapports(transformation, chargement, dossier):
         construire_df_controle_forages().to_excel(
             classeur, sheet_name="Forages (format Doc 2011)", index=False
         )
+        for feuille in classeur.sheets.values():
+            _ajuster_largeurs_colonnes(feuille)
     return chemins

@@ -4,6 +4,8 @@
 from decimal import Decimal
 
 import pytest
+
+from tests.conftest import connecter
 from django.urls import reverse
 
 from apps.comptes.models import RoleUtilisateur, Utilisateur
@@ -72,19 +74,19 @@ class TestAccesRapportFinancier:
 
     @pytest.mark.django_db
     def test_lecteur_interdit_403(self, client, lecteur):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL)
         assert r.status_code == 403
 
     @pytest.mark.django_db
     def test_gestionnaire_acces_200(self, client, gestionnaire):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.get(URL)
         assert r.status_code == 200
 
     @pytest.mark.django_db
     def test_template_utilise(self, client, gestionnaire):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.get(URL)
         assert "puits/rapport_financier.html" in [t.name for t in r.templates]
 
@@ -97,14 +99,14 @@ class TestDonneesFinancieres:
 
     @pytest.mark.django_db
     def test_nb_forages_exclut_sans_finances(self, client, gestionnaire, forages_financiers):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.get(URL)
         # 2 forages avec données ; 1 sans données → exclu
         assert r.context["nb_forages"] == 2
 
     @pytest.mark.django_db
     def test_base_vide_affiche_message(self, client, gestionnaire, db):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.get(URL)
         assert r.context["nb_forages"] == 0
         assert "Aucun forage" in r.content.decode()
@@ -112,7 +114,7 @@ class TestDonneesFinancieres:
     @pytest.mark.django_db
     def test_ecart_depassement_positif(self, client, gestionnaire, forages_financiers):
         """AFE=10M, Réel=12M → écart=+2M (dépassement)."""
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.get(URL)
         lignes = r.context["lignes"]
         l2015 = next(l for l in lignes if l["annee"] == 2015)
@@ -122,7 +124,7 @@ class TestDonneesFinancieres:
     @pytest.mark.django_db
     def test_ecart_economie_negatif(self, client, gestionnaire, forages_financiers):
         """AFE=8M, Réel=7.5M → écart=-500K (économie)."""
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.get(URL)
         lignes = r.context["lignes"]
         l2018 = next(l for l in lignes if l["annee"] == 2018)
@@ -132,7 +134,7 @@ class TestDonneesFinancieres:
     @pytest.mark.django_db
     def test_totaux_calcules(self, client, gestionnaire, forages_financiers):
         """Total AFE=18M, Total Réel=19.5M, Écart=+1.5M."""
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.get(URL)
         assert r.context["total_afe"] == Decimal("18000000.00")
         assert r.context["total_reel"] == Decimal("19500000.00")
@@ -145,7 +147,7 @@ class TestDonneesFinancieres:
             puits=puits_base, annee=2022,
             budget_afe_usd=Decimal("5000000.00"),
         )
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.get(URL)
         lignes = r.context["lignes"]
         l = next((l for l in lignes if l["annee"] == 2022), None)
@@ -161,7 +163,7 @@ class TestDonneesFinancieres:
             puits=puits_base, annee=2023,
             cout_reel_usd=Decimal("3000000.00"),
         )
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.get(URL)
         lignes = r.context["lignes"]
         l = next((l for l in lignes if l["annee"] == 2023), None)
@@ -179,13 +181,13 @@ class TestRenduHTML:
 
     @pytest.mark.django_db
     def test_titre_rapport_financier(self, client, gestionnaire):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.get(URL)
         assert "Rapport financier" in r.content.decode()
 
     @pytest.mark.django_db
     def test_colonnes_afe_reel_presentes(self, client, gestionnaire, forages_financiers):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.get(URL)
         contenu = r.content.decode()
         assert "AFE" in contenu
@@ -193,6 +195,6 @@ class TestRenduHTML:
 
     @pytest.mark.django_db
     def test_lien_retour_liste(self, client, gestionnaire):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.get(URL)
         assert "/puits/" in r.content.decode()

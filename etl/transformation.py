@@ -224,9 +224,10 @@ def _profondeur_eau(lignes, quarantaine):
 
 
 def _coordonnees_tete(lignes, quarantaine):
-    """R5 — coordonnées de tête depuis le pivot « Puits Chrono »
-    (latitude/longitude DMS + X/Y métriques + contrôle croisé)."""
-    ligne = lignes.get(FEUILLE_CHRONO)
+    """R5 — coordonnées de tête : pivot « Puits Chrono » (DMS + X/Y
+    métriques + contrôle croisé) ; à défaut, repli sur les coordonnées
+    de tête de « Puits forés depuis 1956 » (colonnes « COOR. TETES DE
+    PUITS » — mêmes puits, pas de X/Y à croiser sur cette feuille)."""
     coords = {
         "latitude_dd": None,
         "longitude_dd": None,
@@ -234,43 +235,70 @@ def _coordonnees_tete(lignes, quarantaine):
         "y_m": None,
         "croisement_conforme": None,
     }
-    if ligne is None:
+    ligne = lignes.get(FEUILLE_CHRONO)
+    if ligne is not None:
+        lectures = (
+            ("latitude_dd", "LATITUDE", lambda b: parser_coordonnee(b, "latitude")),
+            ("longitude_dd", "LONGITUDE", lambda b: parser_coordonnee(b, "longitude")),
+            ("x_m", "X (m)", parser_metrique),
+            ("y_m", "Y (m)", parser_metrique),
+        )
+        for champ, colonne, parseur in lectures:
+            brut = normaliser_vide(ligne[colonne])
+            if brut is None:
+                continue
+            resultat = _absorber(
+                quarantaine, parseur(brut), FEUILLE_CHRONO, ligne, colonne, "R5"
+            )
+            coords[champ] = resultat.valeur
+        if all(
+            coords[champ] is not None
+            for champ in ("latitude_dd", "longitude_dd", "x_m", "y_m")
+        ):
+            ecart = ecart_croisement_m(
+                coords["latitude_dd"], coords["longitude_dd"], coords["x_m"], coords["y_m"]
+            )
+            coords["croisement_conforme"] = ecart <= TOLERANCE_CROISEMENT_M
+            if not coords["croisement_conforme"]:
+                quarantaine.ajouter(
+                    feuille=FEUILLE_CHRONO,
+                    ligne_excel=int(ligne["ligne_excel"]),
+                    colonne="croisement DMS-XY",
+                    regle="R5",
+                    motif=(
+                        f"écart de {ecart:.0f} m entre la position DMS projetée "
+                        f"(TM 5 NW) et les X/Y du fichier (tolérance 500 m)"
+                    ),
+                    valeur_brute=f"lat={ligne['LATITUDE']!r} lon={ligne['LONGITUDE']!r} "
+                    f"x={ligne['X (m)']!r} y={ligne['Y (m)']!r}",
+                )
+        if coords["latitude_dd"] is not None or coords["longitude_dd"] is not None:
+            return coords
+
+    # Repli « Puits forés depuis 1956 » : puits absent du pivot, ou
+    # présent mais sans DMS exploitable sur Chrono.
+    ligne_1956 = lignes.get(FEUILLE_1956)
+    if ligne_1956 is None:
         return coords
-    lectures = (
-        ("latitude_dd", "LATITUDE", lambda b: parser_coordonnee(b, "latitude")),
-        ("longitude_dd", "LONGITUDE", lambda b: parser_coordonnee(b, "longitude")),
-        ("x_m", "X (m)", parser_metrique),
-        ("y_m", "Y (m)", parser_metrique),
+    lectures_1956 = (
+        ("latitude_dd", "COOR. TETES DE PUITS Latitude", "latitude"),
+        ("longitude_dd", "COOR. TETES DE PUITS Longitude", "longitude"),
     )
-    for champ, colonne, parseur in lectures:
-        brut = normaliser_vide(ligne[colonne])
+    for champ, colonne, axe in lectures_1956:
+        if colonne not in ligne_1956.index:
+            continue
+        brut = normaliser_vide(ligne_1956[colonne])
         if brut is None:
             continue
         resultat = _absorber(
-            quarantaine, parseur(brut), FEUILLE_CHRONO, ligne, colonne, "R5"
+            quarantaine,
+            parser_coordonnee(brut, axe),
+            FEUILLE_1956,
+            ligne_1956,
+            colonne,
+            "R5",
         )
         coords[champ] = resultat.valeur
-    if all(
-        coords[champ] is not None
-        for champ in ("latitude_dd", "longitude_dd", "x_m", "y_m")
-    ):
-        ecart = ecart_croisement_m(
-            coords["latitude_dd"], coords["longitude_dd"], coords["x_m"], coords["y_m"]
-        )
-        coords["croisement_conforme"] = ecart <= TOLERANCE_CROISEMENT_M
-        if not coords["croisement_conforme"]:
-            quarantaine.ajouter(
-                feuille=FEUILLE_CHRONO,
-                ligne_excel=int(ligne["ligne_excel"]),
-                colonne="croisement DMS-XY",
-                regle="R5",
-                motif=(
-                    f"écart de {ecart:.0f} m entre la position DMS projetée "
-                    f"(TM 5 NW) et les X/Y du fichier (tolérance 500 m)"
-                ),
-                valeur_brute=f"lat={ligne['LATITUDE']!r} lon={ligne['LONGITUDE']!r} "
-                f"x={ligne['X (m)']!r} y={ligne['Y (m)']!r}",
-            )
     return coords
 
 
@@ -283,16 +311,16 @@ def _coordonnees_fond(lignes, quarantaine):
     lectures = (
         (
             "latitude_dd",
-            "COORDONNEES FONDS DE PUITS LATITUDE",
+            "LATITUDE",
             lambda b: parser_coordonnee(b, "latitude"),
         ),
         (
             "longitude_dd",
-            "COORDONNEES FONDS DE PUITS LONGITUDE",
+            "LONGITUDE",
             lambda b: parser_coordonnee(b, "longitude"),
         ),
-        ("x_m", "COORDONNEES FONDS DE PUITS X", parser_metrique),
-        ("y_m", "COORDONNEES FONDS DE PUITS Y", parser_metrique),
+        ("x_m", "X", parser_metrique),
+        ("y_m", "Y", parser_metrique),
     )
     for champ, colonne, parseur in lectures:
         brut = normaliser_vide(ligne[colonne])

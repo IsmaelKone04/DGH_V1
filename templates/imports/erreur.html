@@ -1,7 +1,10 @@
 {% extends "base.html" %}
+{% load navigation %}
 {% block titre %}Erreur import{% endblock %}
 
 {% block contenu %}
+{% url 'imports:index' as url_import %}
+{% fil_ariane "Import Excel" url_import "Erreur" %}
 <h2>Erreur lors du traitement du fichier</h2>
 <div class="alert alert-danger mt-3">
     <strong>Message :</strong> {{ erreur }}

@@ -2,6 +2,8 @@
 """Tests du journal de connexions par utilisateur (correction #25)."""
 
 import pytest
+
+from tests.conftest import connecter
 from django.contrib.auth.signals import user_logged_in, user_login_failed, user_logged_out
 from django.test import RequestFactory
 from django.urls import reverse
@@ -199,7 +201,7 @@ class TestVueJournalConnexions:
 
     def test_acces_admin_ok(self, client, admin_user):
         """Un Admin accède au journal."""
-        client.force_login(admin_user)
+        connecter(client, admin_user)
         session = client.session
         session["_2fa_verifie"] = True
         session.save()
@@ -209,14 +211,14 @@ class TestVueJournalConnexions:
 
     def test_acces_lecteur_interdit(self, client, lecteur_user):
         """Un Lecteur est redirigé (403 → login)."""
-        client.force_login(lecteur_user)
+        connecter(client, lecteur_user)
         response = client.get(reverse("comptes:journal_connexions"))
         assert response.status_code in (302, 403)
 
     def test_filtre_utilisateur(self, client, admin_user, lecteur_user):
         """Le filtre utilisateur_id filtre les résultats."""
         self._creer_entrees(admin_user, lecteur_user)
-        client.force_login(admin_user)
+        connecter(client, admin_user)
         session = client.session
         session["_2fa_verifie"] = True
         session.save()
@@ -231,7 +233,7 @@ class TestVueJournalConnexions:
     def test_filtre_action(self, client, admin_user, lecteur_user):
         """Le filtre action retourne uniquement les entrées du type demandé."""
         self._creer_entrees(admin_user, lecteur_user)
-        client.force_login(admin_user)
+        connecter(client, admin_user)
         session = client.session
         session["_2fa_verifie"] = True
         session.save()
@@ -245,7 +247,7 @@ class TestVueJournalConnexions:
     def test_sans_filtres_affiche_tout(self, client, admin_user, lecteur_user):
         """La vue sans filtre affiche toutes les entrées (template rendu correctement)."""
         self._creer_entrees(admin_user, lecteur_user)
-        client.force_login(admin_user)
+        connecter(client, admin_user)
         session = client.session
         session["_2fa_verifie"] = True
         session.save()

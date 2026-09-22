@@ -5,6 +5,8 @@ Couvre : vue rapport_rig (HTTP + données) + template rapport_rig.html.
 """
 
 import pytest
+
+from tests.conftest import connecter
 from django.template.loader import render_to_string
 from django.urls import reverse
 
@@ -78,13 +80,13 @@ class TestRapportRigHTTP:
 
     @pytest.mark.django_db
     def test_lecteur_acces_200(self, client, lecteur_rig, donnees_rig):
-        client.force_login(lecteur_rig)
+        connecter(client, lecteur_rig)
         r = client.get(reverse(URL))
         assert r.status_code == 200
 
     @pytest.mark.django_db
     def test_context_cles_presentes(self, client, lecteur_rig, donnees_rig):
-        client.force_login(lecteur_rig)
+        connecter(client, lecteur_rig)
         r = client.get(reverse(URL))
         assert "lignes" in r.context
         assert "totaux" in r.context
@@ -93,7 +95,7 @@ class TestRapportRigHTTP:
 
     @pytest.mark.django_db
     def test_deux_rigs_dans_lignes(self, client, lecteur_rig, donnees_rig):
-        client.force_login(lecteur_rig)
+        connecter(client, lecteur_rig)
         r = client.get(reverse(URL))
         noms = [l["rig"] for l in r.context["lignes"]]
         assert "RIG-ALPHA-18" in noms
@@ -101,7 +103,7 @@ class TestRapportRigHTTP:
 
     @pytest.mark.django_db
     def test_nb_forages_par_rig_correct(self, client, lecteur_rig, donnees_rig):
-        client.force_login(lecteur_rig)
+        connecter(client, lecteur_rig)
         r = client.get(reverse(URL))
         par_nom = {l["rig"]: l for l in r.context["lignes"]}
         assert par_nom["RIG-ALPHA-18"]["nb_forages"] == 2
@@ -109,7 +111,7 @@ class TestRapportRigHTTP:
 
     @pytest.mark.django_db
     def test_nb_puits_distincts_correct(self, client, lecteur_rig, donnees_rig):
-        client.force_login(lecteur_rig)
+        connecter(client, lecteur_rig)
         r = client.get(reverse(URL))
         par_nom = {l["rig"]: l for l in r.context["lignes"]}
         assert par_nom["RIG-ALPHA-18"]["nb_puits"] == 2
@@ -117,7 +119,7 @@ class TestRapportRigHTTP:
 
     @pytest.mark.django_db
     def test_duree_totale_agregee(self, client, lecteur_rig, donnees_rig):
-        client.force_login(lecteur_rig)
+        connecter(client, lecteur_rig)
         r = client.get(reverse(URL))
         par_nom = {l["rig"]: l for l in r.context["lignes"]}
         assert par_nom["RIG-ALPHA-18"]["duree_totale"] == 105  # 60 + 45
@@ -125,7 +127,7 @@ class TestRapportRigHTTP:
 
     @pytest.mark.django_db
     def test_premiere_derniere_annee(self, client, lecteur_rig, donnees_rig):
-        client.force_login(lecteur_rig)
+        connecter(client, lecteur_rig)
         r = client.get(reverse(URL))
         par_nom = {l["rig"]: l for l in r.context["lignes"]}
         assert par_nom["RIG-ALPHA-18"]["premiere_annee"] == 2010
@@ -133,7 +135,7 @@ class TestRapportRigHTTP:
 
     @pytest.mark.django_db
     def test_nb_annees_actif_calcule(self, client, lecteur_rig, donnees_rig):
-        client.force_login(lecteur_rig)
+        connecter(client, lecteur_rig)
         r = client.get(reverse(URL))
         par_nom = {l["rig"]: l for l in r.context["lignes"]}
         # 2015 - 2010 + 1 = 6
@@ -143,7 +145,7 @@ class TestRapportRigHTTP:
 
     @pytest.mark.django_db
     def test_totaux_coherents(self, client, lecteur_rig, donnees_rig):
-        client.force_login(lecteur_rig)
+        connecter(client, lecteur_rig)
         r = client.get(reverse(URL))
         totaux = r.context["totaux"]
         assert totaux["nb_forages"] == 3
@@ -151,7 +153,7 @@ class TestRapportRigHTTP:
 
     @pytest.mark.django_db
     def test_detail_par_rig_present(self, client, lecteur_rig, donnees_rig):
-        client.force_login(lecteur_rig)
+        connecter(client, lecteur_rig)
         r = client.get(reverse(URL))
         detail = r.context["detail_par_rig"]
         assert "RIG-ALPHA-18" in detail
@@ -162,14 +164,14 @@ class TestRapportRigHTTP:
     @pytest.mark.django_db
     def test_base_vide_200(self, client, lecteur_rig):
         """Rapport sans données : 200 sans erreur."""
-        client.force_login(lecteur_rig)
+        connecter(client, lecteur_rig)
         r = client.get(reverse(URL))
         assert r.status_code == 200
 
     @pytest.mark.django_db
     def test_tri_decroissant_nb_forages(self, client, lecteur_rig, donnees_rig):
         """Le rig avec le plus de forages apparaît en premier."""
-        client.force_login(lecteur_rig)
+        connecter(client, lecteur_rig)
         r = client.get(reverse(URL))
         lignes = r.context["lignes"]
         nos = [l for l in lignes if l["rig"] in ("RIG-ALPHA-18", "RIG-BETA-18")]

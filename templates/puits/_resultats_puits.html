@@ -1,0 +1,184 @@
+{% if page_obj.object_list %}
+<div class="table-responsive">
+    <table class="table table-hover table-sm align-middle table-sigfor">
+        <thead>
+            <tr>
+                {# Case à cocher — sélection pour comparaison (#35) #}
+                <th style="width:1.8rem">
+                    <input type="checkbox" id="chk-tout-comparer" class="form-check-input"
+                           title="Tout sélectionner / désélectionner"
+                           onchange="sigforToutCocher(this)">
+                </th>
+                {# Nom — toujours visible #}
+                <th>
+                    {% if tri == "nom" %}
+                    <a href="?{{ params_filtres }}&tri=-nom" hx-get="?{{ params_filtres }}&tri=-nom" hx-target="#resultats" hx-push-url="true">Nom ▲</a>
+                    {% elif tri == "-nom" %}
+                    <a href="?{{ params_filtres }}&tri=nom" hx-get="?{{ params_filtres }}&tri=nom" hx-target="#resultats" hx-push-url="true">Nom ▼</a>
+                    {% else %}
+                    <a href="?{{ params_filtres }}&tri=nom" hx-get="?{{ params_filtres }}&tri=nom" hx-target="#resultats" hx-push-url="true">Nom</a>
+                    {% endif %}
+                </th>
+                {% if "bloc" in colonnes_visibles %}
+                <th>
+                    {% if tri == "bloc" %}
+                    <a href="?{{ params_filtres }}&tri=-bloc" hx-get="?{{ params_filtres }}&tri=-bloc" hx-target="#resultats" hx-push-url="true">Bloc ▲</a>
+                    {% elif tri == "-bloc" %}
+                    <a href="?{{ params_filtres }}&tri=bloc" hx-get="?{{ params_filtres }}&tri=bloc" hx-target="#resultats" hx-push-url="true">Bloc ▼</a>
+                    {% else %}
+                    <a href="?{{ params_filtres }}&tri=bloc" hx-get="?{{ params_filtres }}&tri=bloc" hx-target="#resultats" hx-push-url="true">Bloc</a>
+                    {% endif %}
+                </th>
+                {% endif %}
+                {% if "statut" in colonnes_visibles %}
+                <th>
+                    {% if tri == "statut" %}
+                    <a href="?{{ params_filtres }}&tri=-statut" hx-get="?{{ params_filtres }}&tri=-statut" hx-target="#resultats" hx-push-url="true">Statut ▲</a>
+                    {% elif tri == "-statut" %}
+                    <a href="?{{ params_filtres }}&tri=statut" hx-get="?{{ params_filtres }}&tri=statut" hx-target="#resultats" hx-push-url="true">Statut ▼</a>
+                    {% else %}
+                    <a href="?{{ params_filtres }}&tri=statut" hx-get="?{{ params_filtres }}&tri=statut" hx-target="#resultats" hx-push-url="true">Statut</a>
+                    {% endif %}
+                </th>
+                {% endif %}
+                {% if "type_puits" in colonnes_visibles %}<th>Type</th>{% endif %}
+                {% if "environnement" in colonnes_visibles %}<th>Env.</th>{% endif %}
+                {% if "td_m" in colonnes_visibles %}
+                <th>
+                    {% if tri == "td_m" %}
+                    <a href="?{{ params_filtres }}&tri=-td_m" hx-get="?{{ params_filtres }}&tri=-td_m" hx-target="#resultats" hx-push-url="true">TD (m) ▲</a>
+                    {% elif tri == "-td_m" %}
+                    <a href="?{{ params_filtres }}&tri=td_m" hx-get="?{{ params_filtres }}&tri=td_m" hx-target="#resultats" hx-push-url="true">TD (m) ▼</a>
+                    {% else %}
+                    <a href="?{{ params_filtres }}&tri=td_m" hx-get="?{{ params_filtres }}&tri=td_m" hx-target="#resultats" hx-push-url="true">TD (m)</a>
+                    {% endif %}
+                </th>
+                {% endif %}
+                {% if "date_fin_forage" in colonnes_visibles %}
+                <th>
+                    {% if tri == "date" %}
+                    <a href="?{{ params_filtres }}&tri=-date" hx-get="?{{ params_filtres }}&tri=-date" hx-target="#resultats" hx-push-url="true">Date fin ▲</a>
+                    {% elif tri == "-date" %}
+                    <a href="?{{ params_filtres }}&tri=date" hx-get="?{{ params_filtres }}&tri=date" hx-target="#resultats" hx-push-url="true">Date fin ▼</a>
+                    {% else %}
+                    <a href="?{{ params_filtres }}&tri=date" hx-get="?{{ params_filtres }}&tri=date" hx-target="#resultats" hx-push-url="true">Date fin</a>
+                    {% endif %}
+                </th>
+                {% endif %}
+                {% if "etat" in colonnes_visibles %}<th>État</th>{% endif %}
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in page_obj %}
+            <tr {% if p.est_supprime %}class="text-muted"{% endif %}>
+                <td>
+                    <input type="checkbox" class="form-check-input chk-puits-comparer"
+                           value="{{ p.pk }}" onchange="sigforMajBoutonComparer()">
+                </td>
+                <td><a href="{% url 'puits:detail' pk=p.pk %}">{{ p.nom }}</a></td>
+                {% if "bloc" in colonnes_visibles %}
+                <td>
+                    {% if p.bloc %}
+                    <span class="badge bg-light text-dark border" style="font-size:.72rem">{{ p.bloc.code }}</span>
+                    {% else %}—{% endif %}
+                </td>
+                {% endif %}
+                {% if "statut" in colonnes_visibles %}
+                <td>
+                    {% if p.statut %}
+                    <span class="badge-statut badge-statut-{{ p.statut }}">{{ p.get_statut_display }}</span>
+                    {% else %}<span class="text-muted">—</span>{% endif %}
+                </td>
+                {% endif %}
+                {% if "type_puits" in colonnes_visibles %}
+                <td>
+                    {% if p.type_puits %}
+                    <span class="badge-type badge-type-{{ p.type_puits }}">{{ p.get_type_puits_display }}</span>
+                    {% else %}<span class="text-muted">—</span>{% endif %}
+                </td>
+                {% endif %}
+                {% if "environnement" in colonnes_visibles %}
+                <td>
+                    {% if p.environnement %}
+                    <span class="badge-env badge-env-{{ p.environnement }}">{{ p.get_environnement_display }}</span>
+                    {% else %}<span class="text-muted">—</span>{% endif %}
+                </td>
+                {% endif %}
+                {% if "td_m" in colonnes_visibles %}
+                <td>{{ p.td_m|default:"—" }}</td>
+                {% endif %}
+                {% if "date_fin_forage" in colonnes_visibles %}
+                <td>{{ p.date_fin_forage|default:"—" }}</td>
+                {% endif %}
+                {% if "etat" in colonnes_visibles %}
+                <td>
+                    {% if p.est_supprime %}
+                    <span class="badge" style="background:#fee2e2;color:#991b1b;font-size:.7rem">Supprimé</span>
+                    {% else %}
+                    <span class="badge" style="background:#dcfce7;color:#166534;font-size:.7rem">Actif</span>
+                    {% endif %}
+                </td>
+                {% endif %}
+                <td class="text-nowrap">
+                    <form method="post" action="{% url 'puits:basculer_favori' pk=p.pk %}" class="d-inline me-1">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.path }}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}">
+                        <button type="submit"
+                                class="btn btn-table sg-btn-favori {% if p.pk in puits_favoris_ids %}actif btn-warning{% else %}btn-outline-secondary{% endif %}"
+                                title="{% if p.pk in puits_favoris_ids %}Retirer des favoris{% else %}Épingler{% endif %}">
+                            {% if p.pk in puits_favoris_ids %}★{% else %}☆{% endif %}
+                        </button>
+                    </form>
+                    <a href="{% url 'puits:detail' pk=p.pk %}" class="btn btn-table btn-outline-secondary me-1">Voir</a>
+                    {% if peut_modifier and not p.est_supprime %}
+                    <a href="{% url 'puits:modifier' pk=p.pk %}" hx-get="{% url 'puits:modifier' pk=p.pk %}" hx-target="#modale-form-contenu"
+                       class="btn btn-table btn-outline-primary">Modifier</a>
+                    {% endif %}
+                    {% if peut_supprimer %}
+                        {% if p.est_supprime %}
+                        <form method="post" action="{% url 'puits:restaurer' pk=p.pk %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-table btn-outline-success">Restaurer</button>
+                        </form>
+                        {% else %}
+                        <form method="post" action="{% url 'puits:supprimer' pk=p.pk %}" class="d-inline"
+                              onsubmit="return confirm('Confirmer la suppression de « {{ p.nom }} » ?')">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-table btn-outline-danger">Suppr.</button>
+                        </form>
+                        {% endif %}
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{# Pagination #}
+{% if page_obj.has_other_pages %}
+<nav>
+    <ul class="pagination pagination-sm">
+        {% if page_obj.has_previous %}
+        <li class="page-item">
+            <a class="page-link" href="?{{ params_filtres }}&page={{ page_obj.previous_page_number }}"
+               hx-get="?{{ params_filtres }}&page={{ page_obj.previous_page_number }}" hx-target="#resultats" hx-push-url="true">«</a>
+        </li>
+        {% endif %}
+        <li class="page-item disabled">
+            <span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+        </li>
+        {% if page_obj.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="?{{ params_filtres }}&page={{ page_obj.next_page_number }}"
+               hx-get="?{{ params_filtres }}&page={{ page_obj.next_page_number }}" hx-target="#resultats" hx-push-url="true">»</a>
+        </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+
+{% else %}
+<div class="alert alert-info">Aucun puits ne correspond aux critères de recherche.</div>
+{% endif %}

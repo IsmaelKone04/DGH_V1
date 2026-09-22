@@ -13,6 +13,8 @@ Couverture :
 """
 
 import pytest
+
+from tests.conftest import connecter
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import check_password
 
@@ -86,18 +88,18 @@ def lecteur(db):
 @pytest.mark.django_db
 class TestListeUtilisateurs:
     def test_admin_acces_ok(self, client, admin1):
-        client.force_login(admin1)
+        connecter(client, admin1)
         response = client.get(URL_LISTE)
         assert response.status_code == 200
         assert "utilisateurs" in response.context
 
     def test_lecteur_acces_refuse(self, client, lecteur):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         response = client.get(URL_LISTE)
         assert response.status_code == 403
 
     def test_gestionnaire_acces_refuse(self, client, gestionnaire):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         response = client.get(URL_LISTE)
         assert response.status_code == 403
 
@@ -115,13 +117,13 @@ class TestListeUtilisateurs:
 @pytest.mark.django_db
 class TestCreerUtilisateur:
     def test_affiche_formulaire(self, client, admin1):
-        client.force_login(admin1)
+        connecter(client, admin1)
         response = client.get(URL_CREER)
         assert response.status_code == 200
         assert "formulaire" in response.context
 
     def test_creation_valide(self, client, admin1):
-        client.force_login(admin1)
+        connecter(client, admin1)
         response = client.post(
             URL_CREER,
             {
@@ -138,7 +140,7 @@ class TestCreerUtilisateur:
         assert Utilisateur.objects.filter(username="nouveau").exists()
 
     def test_mdp_trop_court_rejete(self, client, admin1):
-        client.force_login(admin1)
+        connecter(client, admin1)
         response = client.post(
             URL_CREER,
             {
@@ -153,7 +155,7 @@ class TestCreerUtilisateur:
         assert response.context["formulaire"].errors
 
     def test_mdp_non_confirme_rejete(self, client, admin1):
-        client.force_login(admin1)
+        connecter(client, admin1)
         response = client.post(
             URL_CREER,
             {
@@ -168,7 +170,7 @@ class TestCreerUtilisateur:
         assert response.context["formulaire"].errors
 
     def test_username_deja_pris_rejete(self, client, admin1, lecteur):
-        client.force_login(admin1)
+        connecter(client, admin1)
         response = client.post(
             URL_CREER,
             {
@@ -183,7 +185,7 @@ class TestCreerUtilisateur:
         assert response.context["formulaire"].errors
 
     def test_lecteur_acces_refuse(self, client, lecteur):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         response = client.get(URL_CREER)
         assert response.status_code == 403
 
@@ -196,14 +198,14 @@ class TestCreerUtilisateur:
 @pytest.mark.django_db
 class TestModifierUtilisateur:
     def test_affiche_formulaire(self, client, admin1, lecteur):
-        client.force_login(admin1)
+        connecter(client, admin1)
         response = client.get(_url_modifier(lecteur.pk))
         assert response.status_code == 200
         assert "formulaire" in response.context
         assert "utilisateur_cible" in response.context
 
     def test_modification_nom_valide(self, client, admin1, lecteur):
-        client.force_login(admin1)
+        connecter(client, admin1)
         response = client.post(
             _url_modifier(lecteur.pk),
             {
@@ -221,7 +223,7 @@ class TestModifierUtilisateur:
         self, client, admin1, admin2, admin3
     ):
         """Avec 3 admins actifs, on peut ramener admin3 → Gestionnaire (reste 2 admins)."""
-        client.force_login(admin1)
+        connecter(client, admin1)
         response = client.post(
             _url_modifier(admin3.pk),
             {
@@ -239,7 +241,7 @@ class TestModifierUtilisateur:
         self, client, admin1, admin2
     ):
         """Avec exactement 2 admins actifs, changer l'un → Gestionnaire laisserait 1 admin → refusé."""
-        client.force_login(admin1)
+        connecter(client, admin1)
         response = client.post(
             _url_modifier(admin2.pk),
             {
@@ -255,7 +257,7 @@ class TestModifierUtilisateur:
         assert admin2.role == RoleUtilisateur.ADMIN  # inchangé
 
     def test_lecteur_acces_refuse(self, client, lecteur, admin1):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         response = client.get(_url_modifier(admin1.pk))
         assert response.status_code == 403
 
@@ -268,7 +270,7 @@ class TestModifierUtilisateur:
 @pytest.mark.django_db
 class TestBasculerActivation:
     def test_desactivation_lecteur_ok(self, client, admin1, lecteur):
-        client.force_login(admin1)
+        connecter(client, admin1)
         response = client.post(_url_activation(lecteur.pk))
         assert response.status_code == 302
         lecteur.refresh_from_db()
@@ -277,14 +279,14 @@ class TestBasculerActivation:
     def test_activation_compte_desactive(self, client, admin1, lecteur):
         lecteur.is_active = False
         lecteur.save()
-        client.force_login(admin1)
+        connecter(client, admin1)
         response = client.post(_url_activation(lecteur.pk))
         assert response.status_code == 302
         lecteur.refresh_from_db()
         assert lecteur.is_active
 
     def test_refus_desactiver_son_propre_compte(self, client, admin1):
-        client.force_login(admin1)
+        connecter(client, admin1)
         response = client.post(_url_activation(admin1.pk))
         assert response.status_code == 302
         admin1.refresh_from_db()
@@ -292,7 +294,7 @@ class TestBasculerActivation:
 
     def test_refus_desactiver_admin_si_2_admins_seulement(self, client, admin1, admin2):
         """Seulement 2 admins actifs : désactiver admin2 laisserait 1 → interdit."""
-        client.force_login(admin1)
+        connecter(client, admin1)
         response = client.post(_url_activation(admin2.pk))
         assert response.status_code == 302
         admin2.refresh_from_db()
@@ -300,7 +302,7 @@ class TestBasculerActivation:
 
     def test_desactivation_admin_ok_si_3_admins(self, client, admin1, admin2, admin3):
         """3 admins actifs : désactiver admin3 laisse 2 admins → autorisé."""
-        client.force_login(admin1)
+        connecter(client, admin1)
         response = client.post(_url_activation(admin3.pk))
         assert response.status_code == 302
         admin3.refresh_from_db()
@@ -308,14 +310,14 @@ class TestBasculerActivation:
 
     def test_get_redirige_sans_action(self, client, admin1, lecteur):
         """Un GET sur l'URL d'activation ne doit rien modifier."""
-        client.force_login(admin1)
+        connecter(client, admin1)
         response = client.get(_url_activation(lecteur.pk))
         assert response.status_code == 302
         lecteur.refresh_from_db()
         assert lecteur.is_active  # inchangé
 
     def test_lecteur_acces_refuse(self, client, lecteur, gestionnaire):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         response = client.post(_url_activation(gestionnaire.pk))
         assert response.status_code == 403
 
@@ -328,14 +330,14 @@ class TestBasculerActivation:
 @pytest.mark.django_db
 class TestReinitialiserMDP:
     def test_affiche_formulaire(self, client, admin1, lecteur):
-        client.force_login(admin1)
+        connecter(client, admin1)
         response = client.get(_url_reinit_mdp(lecteur.pk))
         assert response.status_code == 200
         assert "formulaire" in response.context
 
     def test_reinitialisation_valide(self, client, admin1, lecteur):
         nouveau = "NouveauMdp#8888"
-        client.force_login(admin1)
+        connecter(client, admin1)
         response = client.post(
             _url_reinit_mdp(lecteur.pk),
             {"new_password1": nouveau, "new_password2": nouveau},
@@ -345,7 +347,7 @@ class TestReinitialiserMDP:
         assert check_password(nouveau, lecteur.password)
 
     def test_mdp_trop_court_rejete(self, client, admin1, lecteur):
-        client.force_login(admin1)
+        connecter(client, admin1)
         response = client.post(
             _url_reinit_mdp(lecteur.pk),
             {"new_password1": "court", "new_password2": "court"},
@@ -354,7 +356,7 @@ class TestReinitialiserMDP:
         assert response.context["formulaire"].errors
 
     def test_mdp_non_confirme_rejete(self, client, admin1, lecteur):
-        client.force_login(admin1)
+        connecter(client, admin1)
         response = client.post(
             _url_reinit_mdp(lecteur.pk),
             {"new_password1": "NouveauMdp#8888", "new_password2": "Autre#9999"},
@@ -363,6 +365,6 @@ class TestReinitialiserMDP:
         assert response.context["formulaire"].errors
 
     def test_lecteur_acces_refuse(self, client, lecteur, gestionnaire):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         response = client.get(_url_reinit_mdp(gestionnaire.pk))
         assert response.status_code == 403

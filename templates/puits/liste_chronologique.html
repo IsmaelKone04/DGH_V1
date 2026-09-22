@@ -3,17 +3,17 @@
 
 {% block contenu %}
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Puits — vue chronologique ({{ page_obj.paginator.count }})</h2>
+    <h4 class="fw-bold mb-0" style="color:var(--sg-navy)">Puits — vue chronologique ({{ page_obj.paginator.count }})</h4>
     <div class="d-flex gap-2">
-        <a href="{% url 'puits:par_bloc' %}" class="btn btn-outline-secondary">Vue par bloc</a>
-        <a href="{% url 'puits:liste' %}" class="btn btn-outline-secondary">Vue filtrée</a>
+        <a href="{% url 'puits:par_bloc' %}" class="btn btn-outline-secondary btn-sm">Vue par bloc</a>
+        <a href="{% url 'puits:liste' %}" class="btn btn-outline-secondary btn-sm">Vue filtrée</a>
     </div>
 </div>
 
 {% if page_obj.object_list %}
 <div class="table-responsive">
-    <table class="table table-hover table-sm align-middle">
-        <thead class="table-light">
+    <table class="table table-hover table-sm align-middle table-sigfor">
+        <thead>
             <tr>
                 <th>Nom</th>
                 <th>Bloc</th>
@@ -33,11 +33,19 @@
                 <td>{{ p.operateur.nom|default:"—" }}</td>
                 <td>
                     {% if p.statut %}
-                    <span class="badge bg-secondary">{{ p.get_statut_display }}</span>
+                    <span class="badge-statut badge-statut-{{ p.statut }}">{{ p.get_statut_display }}</span>
                     {% else %}—{% endif %}
                 </td>
-                <td>{{ p.get_type_puits_display|default:"—" }}</td>
-                <td>{{ p.get_environnement_display|default:"—" }}</td>
+                <td>
+                    {% if p.type_puits %}
+                    <span class="badge-type badge-type-{{ p.type_puits }}">{{ p.get_type_puits_display }}</span>
+                    {% else %}—{% endif %}
+                </td>
+                <td>
+                    {% if p.environnement %}
+                    <span class="badge-env badge-env-{{ p.environnement }}">{{ p.get_environnement_display }}</span>
+                    {% else %}—{% endif %}
+                </td>
                 <td>{{ p.td_m|default:"—" }}</td>
                 <td>{{ p.date_fin_forage|default:"—" }}</td>
             </tr>

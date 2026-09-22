@@ -1,14 +1,16 @@
 {% extends "base.html" %}
+{% load navigation %}
 {% block titre %}Import Excel{% endblock %}
 
 {% block contenu %}
+{% fil_ariane "Import Excel" %}
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Import Excel récurrent</h2>
+    <h4 class="fw-bold mb-0" style="color:var(--sg-navy)">Import Excel récurrent</h4>
     <span class="badge bg-warning text-dark">Réservé Administrateur</span>
 </div>
 
 {# Formulaire de téléversement #}
-<div class="card mb-4">
+<div class="card shadow-sm mb-4">
     <div class="card-header">Téléverser un fichier Excel</div>
     <div class="card-body">
         <form method="post" action="{% url 'imports:televerser' %}" enctype="multipart/form-data">
@@ -51,11 +53,11 @@
 </div>
 
 {# Historique des imports #}
-<h4>Historique des imports</h4>
+<h4 class="fw-bold" style="color:var(--sg-navy)">Historique des imports</h4>
 {% if historique %}
 <div class="table-responsive">
-    <table class="table table-sm table-hover">
-        <thead class="table-light">
+    <table class="table table-sm table-hover table-sigfor">
+        <thead>
             <tr>
                 <th>Date</th>
                 <th>Fichier</th>

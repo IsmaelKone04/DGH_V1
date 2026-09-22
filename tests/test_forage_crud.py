@@ -9,6 +9,8 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
+
+from tests.conftest import connecter
 from django.urls import reverse
 
 from apps.comptes.models import RoleUtilisateur, Utilisateur
@@ -74,7 +76,7 @@ def formation(db):
 class TestForageDetail:
     @pytest.mark.django_db
     def test_lecteur_peut_voir(self, client, lecteur, forage, puits):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(
             reverse(
                 "puits:forage_detail", kwargs={"puits_pk": puits.pk, "pk": forage.pk}
@@ -93,7 +95,7 @@ class TestForageDetail:
 
     @pytest.mark.django_db
     def test_forage_inexistant_404(self, client, lecteur, puits):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(
             reverse("puits:forage_detail", kwargs={"puits_pk": puits.pk, "pk": 99999})
         )
@@ -102,7 +104,7 @@ class TestForageDetail:
     @pytest.mark.django_db
     def test_forage_autre_puits_404(self, client, lecteur, forage):
         autre_puits = Puits.objects.create(nom="AUTRE-PUITS-XYZ")
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(
             reverse(
                 "puits:forage_detail",
@@ -134,13 +136,13 @@ def _donnees_forage_valides():
 class TestForageCreer:
     @pytest.mark.django_db
     def test_lecteur_ne_peut_pas_creer(self, client, lecteur, puits):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(reverse("puits:forage_creer", kwargs={"puits_pk": puits.pk}))
         assert r.status_code == 403
 
     @pytest.mark.django_db
     def test_gestionnaire_peut_creer(self, client, gestionnaire, puits):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.post(
             reverse("puits:forage_creer", kwargs={"puits_pk": puits.pk}),
             _donnees_forage_valides(),
@@ -150,7 +152,7 @@ class TestForageCreer:
 
     @pytest.mark.django_db
     def test_admin_peut_creer(self, client, admin, puits):
-        client.force_login(admin)
+        connecter(client, admin)
         r = client.post(
             reverse("puits:forage_creer", kwargs={"puits_pk": puits.pk}),
             _donnees_forage_valides(),
@@ -162,7 +164,7 @@ class TestForageCreer:
         """td_m = td_ft × 0,3048 (règle R6)."""
         data = _donnees_forage_valides()
         data["td_ft"] = "10000"
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         client.post(reverse("puits:forage_creer", kwargs={"puits_pk": puits.pk}), data)
         f = Forage.objects.get(puits=puits, td_ft=Decimal("10000"))
         assert f.td_m == round(Decimal("10000") * Decimal("0.3048"), 2)
@@ -173,7 +175,7 @@ class TestForageCreer:
         data = _donnees_forage_valides()
         data["date_debut"] = "2020-01-01"
         data["date_fin"] = "2020-04-10"
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         client.post(reverse("puits:forage_creer", kwargs={"puits_pk": puits.pk}), data)
         f = Forage.objects.get(puits=puits, date_debut=date(2020, 1, 1))
         assert f.duree_jours == Decimal((date(2020, 4, 10) - date(2020, 1, 1)).days)
@@ -183,7 +185,7 @@ class TestForageCreer:
         data = _donnees_forage_valides()
         data["date_debut"] = "2020-06-01"
         data["date_fin"] = "2020-01-01"
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.post(
             reverse("puits:forage_creer", kwargs={"puits_pk": puits.pk}), data
         )
@@ -196,7 +198,7 @@ class TestForageCreer:
     def test_date_debut_future_rejetee(self, client, gestionnaire, puits):
         data = _donnees_forage_valides()
         data["date_debut"] = str(date.today() + timedelta(days=5))
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.post(
             reverse("puits:forage_creer", kwargs={"puits_pk": puits.pk}), data
         )
@@ -205,13 +207,13 @@ class TestForageCreer:
     @pytest.mark.django_db
     def test_puits_supprime_interdit(self, client, gestionnaire):
         puits_sup = Puits.objects.create(nom="PUITS-SUP-TEST", est_supprime=True)
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.get(reverse("puits:forage_creer", kwargs={"puits_pk": puits_sup.pk}))
         assert r.status_code == 404
 
     @pytest.mark.django_db
     def test_get_formulaire(self, client, gestionnaire, puits):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.get(reverse("puits:forage_creer", kwargs={"puits_pk": puits.pk}))
         assert r.status_code == 200
 
@@ -224,7 +226,7 @@ class TestForageCreer:
 class TestForageModifier:
     @pytest.mark.django_db
     def test_lecteur_ne_peut_pas_modifier(self, client, lecteur, forage, puits):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(
             reverse(
                 "puits:forage_modifier", kwargs={"puits_pk": puits.pk, "pk": forage.pk}
@@ -236,7 +238,7 @@ class TestForageModifier:
     def test_gestionnaire_peut_modifier(self, client, gestionnaire, forage, puits):
         data = _donnees_forage_valides()
         data["annee"] = "2022"
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.post(
             reverse(
                 "puits:forage_modifier", kwargs={"puits_pk": puits.pk, "pk": forage.pk}
@@ -251,7 +253,7 @@ class TestForageModifier:
     def test_td_m_recalcule_sur_modif(self, client, gestionnaire, forage, puits):
         data = _donnees_forage_valides()
         data["td_ft"] = "5000"
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         client.post(
             reverse(
                 "puits:forage_modifier", kwargs={"puits_pk": puits.pk, "pk": forage.pk}
@@ -263,7 +265,7 @@ class TestForageModifier:
 
     @pytest.mark.django_db
     def test_inexistant_404(self, client, gestionnaire, puits):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.get(
             reverse("puits:forage_modifier", kwargs={"puits_pk": puits.pk, "pk": 99999})
         )
@@ -278,7 +280,7 @@ class TestForageModifier:
 class TestForageSupprimer:
     @pytest.mark.django_db
     def test_lecteur_ne_peut_pas_supprimer(self, client, lecteur, forage, puits):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.post(
             reverse(
                 "puits:forage_supprimer", kwargs={"puits_pk": puits.pk, "pk": forage.pk}
@@ -290,7 +292,7 @@ class TestForageSupprimer:
     def test_gestionnaire_ne_peut_pas_supprimer(
         self, client, gestionnaire, forage, puits
     ):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.post(
             reverse(
                 "puits:forage_supprimer", kwargs={"puits_pk": puits.pk, "pk": forage.pk}
@@ -301,7 +303,7 @@ class TestForageSupprimer:
     @pytest.mark.django_db
     def test_admin_peut_supprimer(self, client, admin, forage, puits):
         forage_pk = forage.pk
-        client.force_login(admin)
+        connecter(client, admin)
         r = client.post(
             reverse(
                 "puits:forage_supprimer", kwargs={"puits_pk": puits.pk, "pk": forage.pk}
@@ -312,7 +314,7 @@ class TestForageSupprimer:
 
     @pytest.mark.django_db
     def test_get_refuse(self, client, admin, forage, puits):
-        client.force_login(admin)
+        connecter(client, admin)
         r = client.get(
             reverse(
                 "puits:forage_supprimer", kwargs={"puits_pk": puits.pk, "pk": forage.pk}
@@ -322,7 +324,7 @@ class TestForageSupprimer:
 
     @pytest.mark.django_db
     def test_inexistant_404(self, client, admin, puits):
-        client.force_login(admin)
+        connecter(client, admin)
         r = client.post(
             reverse(
                 "puits:forage_supprimer", kwargs={"puits_pk": puits.pk, "pk": 99999}

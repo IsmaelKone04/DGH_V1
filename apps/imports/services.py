@@ -34,7 +34,7 @@ def _rapport_depuis_resultat(resultat, transformation):
                 "motif": e.motif,
                 "valeur": str(e.valeur_brute) if e.valeur_brute is not None else "",
             }
-            for e in transformation.quarantaine.entrees[:200]
+            for e in transformation.quarantaine.entrees
         ],
     }
 

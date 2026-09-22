@@ -7,6 +7,8 @@ pagination, permissions par rôle.
 """
 
 import pytest
+
+from tests.conftest import connecter
 from django.urls import reverse
 
 from apps.comptes.models import RoleUtilisateur, Utilisateur
@@ -122,7 +124,7 @@ class TestPermissions:
 
     @pytest.mark.django_db
     def test_lecteur_acces(self, client, lecteur, jeu_puits):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL)
         assert r.status_code == 200
 
@@ -136,7 +138,7 @@ class TestRechercheNom:
     @pytest.mark.django_db
     def test_casse_insensible(self, client, lecteur, jeu_puits):
         """« alpha » trouve ALPHA-1 et ALPHA 1 BIS."""
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL, {"q": "alpha"})
         noms = [p.nom for p in r.context["page_obj"]]
         assert "ALPHA-1" in noms
@@ -146,7 +148,7 @@ class TestRechercheNom:
     @pytest.mark.django_db
     def test_espaces_insensible(self, client, lecteur, jeu_puits):
         """« ALPHA1BIS » (sans espaces) trouve « ALPHA 1 BIS » (espaces supprimés)."""
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL, {"q": "ALPHA1BIS"})
         noms = [p.nom for p in r.context["page_obj"]]
         assert "ALPHA 1 BIS" in noms
@@ -154,14 +156,14 @@ class TestRechercheNom:
     @pytest.mark.django_db
     def test_partiel(self, client, lecteur, jeu_puits):
         """Recherche partielle « ETA » trouve BETA-2."""
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL, {"q": "ETA"})
         noms = [p.nom for p in r.context["page_obj"]]
         assert "BETA-2" in noms
 
     @pytest.mark.django_db
     def test_sans_resultat(self, client, lecteur, jeu_puits):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL, {"q": "INEXISTANT"})
         assert r.context["page_obj"].paginator.count == 0
 
@@ -174,7 +176,7 @@ class TestRechercheNom:
 class TestFiltresEnum:
     @pytest.mark.django_db
     def test_filtre_statut(self, client, lecteur, jeu_puits):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL, {"statut": "GAZ"})
         noms = {p.nom for p in r.context["page_obj"]}
         assert "ALPHA-1" in noms
@@ -183,7 +185,7 @@ class TestFiltresEnum:
 
     @pytest.mark.django_db
     def test_filtre_type(self, client, lecteur, jeu_puits):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL, {"type_puits": "EXPLORATION"})
         noms = {p.nom for p in r.context["page_obj"]}
         assert "ALPHA-1" in noms
@@ -192,7 +194,7 @@ class TestFiltresEnum:
 
     @pytest.mark.django_db
     def test_filtre_environnement(self, client, lecteur, jeu_puits):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL, {"environnement": "ONSHORE"})
         noms = {p.nom for p in r.context["page_obj"]}
         assert "BETA-2" in noms
@@ -208,7 +210,7 @@ class TestFiltresEnum:
 class TestFiltresFK:
     @pytest.mark.django_db
     def test_filtre_bloc(self, client, lecteur, jeu_puits, bloc_a):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL, {"bloc": str(bloc_a.pk)})
         noms = {p.nom for p in r.context["page_obj"]}
         assert "ALPHA-1" in noms
@@ -218,7 +220,7 @@ class TestFiltresFK:
 
     @pytest.mark.django_db
     def test_filtre_operateur(self, client, lecteur, jeu_puits, operateur_x):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL, {"operateur": str(operateur_x.pk)})
         noms = {p.nom for p in r.context["page_obj"]}
         assert "ALPHA-1" in noms
@@ -234,7 +236,7 @@ class TestFiltresProfondeur:
     @pytest.mark.django_db
     def test_td_min(self, client, lecteur, jeu_puits):
         """td_min=12000 → seuls GAMMA-3 (15000) et ALPHA 1 BIS (12000)."""
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL, {"td_min": "12000"})
         noms = {p.nom for p in r.context["page_obj"]}
         assert "GAMMA-3" in noms
@@ -245,7 +247,7 @@ class TestFiltresProfondeur:
     @pytest.mark.django_db
     def test_td_max(self, client, lecteur, jeu_puits):
         """td_max=8000 → seuls BETA-2 (5000) et DELTA-4 (8000)."""
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL, {"td_max": "8000"})
         noms = {p.nom for p in r.context["page_obj"]}
         assert "BETA-2" in noms
@@ -255,7 +257,7 @@ class TestFiltresProfondeur:
     @pytest.mark.django_db
     def test_td_plage(self, client, lecteur, jeu_puits):
         """td_min=9000, td_max=11000 → seul ALPHA-1 (10000)."""
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL, {"td_min": "9000", "td_max": "11000"})
         noms = {p.nom for p in r.context["page_obj"]}
         assert "ALPHA-1" in noms
@@ -264,7 +266,7 @@ class TestFiltresProfondeur:
     @pytest.mark.django_db
     def test_td_invalide_ignore(self, client, lecteur, jeu_puits):
         """Une valeur non numérique est ignorée sans erreur 500."""
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL, {"td_min": "abc"})
         assert r.status_code == 200
 
@@ -278,7 +280,7 @@ class TestFiltresPeriode:
     @pytest.mark.django_db
     def test_annee_min(self, client, lecteur, jeu_puits):
         """annee_min=2018 → BETA-2 (2018) et ALPHA 1 BIS (2022)."""
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL, {"annee_min": "2018"})
         noms = {p.nom for p in r.context["page_obj"]}
         assert "BETA-2" in noms
@@ -288,7 +290,7 @@ class TestFiltresPeriode:
     @pytest.mark.django_db
     def test_annee_max(self, client, lecteur, jeu_puits):
         """annee_max=2010 → ALPHA-1 (2010) et GAMMA-3 (2005)."""
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL, {"annee_max": "2010"})
         noms = {p.nom for p in r.context["page_obj"]}
         assert "ALPHA-1" in noms
@@ -298,7 +300,7 @@ class TestFiltresPeriode:
     @pytest.mark.django_db
     def test_annee_plage(self, client, lecteur, jeu_puits):
         """annee_min=2014, annee_max=2019 → BETA-2 (2018) et DELTA-4 (2015)."""
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL, {"annee_min": "2014", "annee_max": "2019"})
         noms = {p.nom for p in r.context["page_obj"]}
         assert "BETA-2" in noms
@@ -315,7 +317,7 @@ class TestTri:
     @pytest.mark.django_db
     def test_tri_nom_asc(self, client, lecteur, jeu_puits):
         """Tri nom ASC : BETA-2 avant GAMMA-3, résultat stable."""
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL, {"tri": "nom"})
         noms = [p.nom for p in r.context["page_obj"]]
         assert noms.index("BETA-2") < noms.index("GAMMA-3")
@@ -324,7 +326,7 @@ class TestTri:
     @pytest.mark.django_db
     def test_tri_nom_desc(self, client, lecteur, jeu_puits):
         """Tri nom DESC : GAMMA-3 avant BETA-2."""
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL, {"tri": "-nom"})
         noms = [p.nom for p in r.context["page_obj"]]
         assert noms.index("GAMMA-3") < noms.index("BETA-2")
@@ -333,7 +335,7 @@ class TestTri:
     @pytest.mark.django_db
     def test_tri_td_m_asc(self, client, lecteur, jeu_puits):
         """Tri td_m ASC : valeurs numériquement croissantes."""
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL, {"tri": "td_m"})
         tds = [p.td_m for p in r.context["page_obj"]]
         assert tds == sorted(tds)
@@ -341,7 +343,7 @@ class TestTri:
     @pytest.mark.django_db
     def test_tri_invalide_defaut_nom(self, client, lecteur, jeu_puits):
         """Un paramètre tri inconnu applique le tri par défaut (nom asc)."""
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r_def = client.get(URL, {"tri": "nom"})
         r_inv = client.get(URL, {"tri": "INCONNU"})
         assert [p.nom for p in r_def.context["page_obj"]] == [
@@ -358,7 +360,7 @@ class TestCombinaisons:
     @pytest.mark.django_db
     def test_nom_et_statut(self, client, lecteur, jeu_puits):
         """Recherche 'ALPHA' + statut=GAZ → ALPHA-1 et ALPHA 1 BIS, pas GAMMA-3."""
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL, {"q": "ALPHA", "statut": "GAZ"})
         noms = {p.nom for p in r.context["page_obj"]}
         assert "ALPHA-1" in noms
@@ -367,7 +369,7 @@ class TestCombinaisons:
 
     @pytest.mark.django_db
     def test_bloc_et_environnement(self, client, lecteur, jeu_puits, bloc_a):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL, {"bloc": str(bloc_a.pk), "environnement": "OFFSHORE"})
         noms = {p.nom for p in r.context["page_obj"]}
         assert all(n in {"ALPHA-1", "GAMMA-3", "ALPHA 1 BIS"} for n in noms)
@@ -376,7 +378,7 @@ class TestCombinaisons:
     @pytest.mark.django_db
     def test_contexte_filtres_preserve(self, client, lecteur, jeu_puits):
         """Le contexte retourne bien les valeurs des filtres actifs."""
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(URL, {"q": "ALPHA", "statut": "GAZ", "td_min": "5000", "annee_min": "2000"})
         assert r.context["recherche"] == "ALPHA"
         assert r.context["statut_actif"] == "GAZ"

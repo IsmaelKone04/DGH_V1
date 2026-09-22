@@ -13,6 +13,8 @@ import re
 from pathlib import Path
 
 import pytest
+
+from tests.conftest import connecter
 from django.test import Client, TestCase
 
 from apps.comptes.models import RoleUtilisateur, Utilisateur
@@ -72,7 +74,7 @@ class TestContenuCSS:
         assert '[data-bs-theme="dark"]' in self.contenu
 
     def test_surcharge_couleur_body(self):
-        assert 'background: #0f172a' in self.contenu
+        assert 'background: #101a2c' in self.contenu
 
     def test_surcharge_carte(self):
         assert '.card' in self.contenu
@@ -108,32 +110,32 @@ class TestRenduPage:
             password="TestPass123!",
             role=RoleUtilisateur.ADMIN,
         )
-        self.client.force_login(self.admin)
+        connecter(self.client, self.admin)
         # Marquer la 2FA comme vérifiée pour ne pas être bloqué par le middleware
         session = self.client.session
         session["_2fa_verifie"] = True
         session.save()
 
     def test_accueil_contient_bouton_theme(self):
-        response = self.client.get("/puits/accueil/")
+        response = self.client.get("/")
         assert response.status_code == 200
         contenu = response.content.decode("utf-8")
         assert "btn-theme-toggle" in contenu
         assert "sigforBasculerTheme" in contenu
 
     def test_accueil_contient_script_anti_flash(self):
-        response = self.client.get("/puits/accueil/")
+        response = self.client.get("/")
         assert response.status_code == 200
         contenu = response.content.decode("utf-8")
         assert "localStorage.getItem('sigfor-theme')" in contenu
         assert "data-bs-theme" in contenu
 
     def test_accueil_contient_libelle_bouton(self):
-        response = self.client.get("/puits/accueil/")
+        response = self.client.get("/")
         assert response.status_code == 200
         contenu = response.content.decode("utf-8")
         assert "btn-theme-label" in contenu
-        assert "Sombre" in contenu
+        assert "Jour" in contenu
 
     def test_liste_puits_contient_bouton_theme(self):
         response = self.client.get("/puits/")

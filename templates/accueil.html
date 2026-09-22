@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load icones %}
 {% block titre %}Tableau de bord{% endblock %}
 
 {% block contenu %}
@@ -13,7 +14,7 @@
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-3">
         <div class="kpi-card">
-            <div class="kpi-icon kpi-icon-puits">🛢</div>
+            <div class="kpi-icon kpi-icon-puits">{% icone "base-donnees" taille=22 %}</div>
             <div>
                 <div class="kpi-value">{{ nb_puits }}</div>
                 <div class="kpi-label">Puits actifs</div>
@@ -22,7 +23,7 @@
     </div>
     <div class="col-6 col-md-3">
         <div class="kpi-card">
-            <div class="kpi-icon kpi-icon-forages">⛏</div>
+            <div class="kpi-icon kpi-icon-forages">{% icone "eclair" taille=22 %}</div>
             <div>
                 <div class="kpi-value">{{ nb_forages }}</div>
                 <div class="kpi-label">Forages (2011–2025)</div>
@@ -31,7 +32,7 @@
     </div>
     <div class="col-6 col-md-3">
         <div class="kpi-card">
-            <div class="kpi-icon kpi-icon-blocs">🗺</div>
+            <div class="kpi-icon kpi-icon-blocs">{% icone "carte" taille=22 %}</div>
             <div>
                 <div class="kpi-value">{{ nb_blocs }}</div>
                 <div class="kpi-label">Blocs actifs</div>
@@ -40,7 +41,7 @@
     </div>
     <div class="col-6 col-md-3">
         <div class="kpi-card">
-            <div class="kpi-icon kpi-icon-operateurs">🏢</div>
+            <div class="kpi-icon kpi-icon-operateurs">{% icone "mallette" taille=22 %}</div>
             <div>
                 <div class="kpi-value">{{ nb_operateurs }}</div>
                 <div class="kpi-label">Opérateurs</div>
@@ -53,7 +54,7 @@
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-3">
         <div class="kpi-card">
-            <div class="kpi-icon kpi-icon-forages">📊</div>
+            <div class="kpi-icon kpi-icon-forages">{% icone "graphique" taille=22 %}</div>
             <div>
                 {% if taux_succes is not None %}
                 <div class="kpi-value">{{ taux_succes }}<span style="font-size:.65em;font-weight:400"> %</span></div>
@@ -69,7 +70,7 @@
     </div>
     <div class="col-6 col-md-3">
         <div class="kpi-card">
-            <div class="kpi-icon kpi-icon-puits">⏱</div>
+            <div class="kpi-icon kpi-icon-puits">{% icone "horloge" taille=22 %}</div>
             <div>
                 {% if duree_moy is not None %}
                 <div class="kpi-value">{{ duree_moy }}<span style="font-size:.55em;font-weight:400"> j</span></div>
@@ -84,7 +85,7 @@
     {% if perms.puits.change_puits %}
     <div class="col-6 col-md-3">
         <div class="kpi-card">
-            <div class="kpi-icon kpi-icon-blocs">💰</div>
+            <div class="kpi-icon kpi-icon-blocs">{% icone "dollar" taille=22 %}</div>
             <div>
                 <div class="kpi-value" style="font-size:1.25rem">{{ somme_afe_fmt|default:"—" }}</div>
                 <div class="kpi-label">Coût AFE total</div>
@@ -94,7 +95,7 @@
     </div>
     <div class="col-6 col-md-3">
         <div class="kpi-card {% if ratio_cout_afe and ratio_cout_afe > 110 %}border border-warning{% endif %}">
-            <div class="kpi-icon kpi-icon-operateurs">💸</div>
+            <div class="kpi-icon kpi-icon-operateurs">{% icone "tendance" taille=22 %}</div>
             <div>
                 <div class="kpi-value" style="font-size:1.25rem">{{ somme_cout_fmt|default:"—" }}</div>
                 <div class="kpi-label">Coût réel total</div>
@@ -110,7 +111,7 @@
     {% else %}
     <div class="col-6 col-md-3">
         <div class="kpi-card opacity-50">
-            <div class="kpi-icon kpi-icon-blocs">💰</div>
+            <div class="kpi-icon kpi-icon-blocs">{% icone "dollar" taille=22 %}</div>
             <div>
                 <div class="kpi-value" style="font-size:1.25rem;filter:blur(4px)">X.X M$</div>
                 <div class="kpi-label">Coût AFE total</div>
@@ -120,7 +121,7 @@
     </div>
     <div class="col-6 col-md-3">
         <div class="kpi-card opacity-50">
-            <div class="kpi-icon kpi-icon-operateurs">💸</div>
+            <div class="kpi-icon kpi-icon-operateurs">{% icone "tendance" taille=22 %}</div>
             <div>
                 <div class="kpi-value" style="font-size:1.25rem;filter:blur(4px)">X.X M$</div>
                 <div class="kpi-label">Coût réel total</div>
@@ -285,7 +286,7 @@
     <div class="col-12">
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center py-2">
-                <span class="fw-semibold">★ Mes favoris</span>
+                <span class="fw-semibold d-inline-flex align-items-center gap-1">{% icone "etoile" taille=14 %} Mes favoris</span>
                 <a href="{% url 'puits:favoris' %}" class="btn btn-outline-warning btn-sm" style="font-size:.75rem">Voir tout</a>
             </div>
             <div class="card-body p-2">
@@ -303,21 +304,5 @@
     </div>
 </div>
 {% endif %}
-
-{# ── Raccourcis ─────────────────────────────────────────────────────────── #}
-<div class="row g-2 mt-3">
-    <div class="col-12">
-        <div class="d-flex flex-wrap gap-2">
-            <a href="{% url 'puits:liste' %}" class="btn btn-outline-secondary btn-sm">Liste des puits</a>
-            <a href="{% url 'puits:liste_forages' %}" class="btn btn-outline-secondary btn-sm">Liste des forages</a>
-            <a href="{% url 'puits:rapport_statistiques' %}" class="btn btn-outline-secondary btn-sm">Rapport statistiques</a>
-            <a href="{% url 'puits:chronologique' %}" class="btn btn-outline-secondary btn-sm">Vue chronologique</a>
-            <a href="{% url 'puits:par_bloc' %}" class="btn btn-outline-secondary btn-sm">Vue par bloc</a>
-            {% if user.role == 'ADMIN' %}
-            <a href="{% url 'imports:index' %}" class="btn btn-outline-warning btn-sm">Import Excel</a>
-            {% endif %}
-        </div>
-    </div>
-</div>
 
 {% endblock %}

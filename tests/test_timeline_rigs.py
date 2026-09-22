@@ -5,6 +5,8 @@ import json
 from datetime import date
 
 import pytest
+
+from tests.conftest import connecter
 from django.urls import reverse
 
 from apps.comptes.models import RoleUtilisateur, Utilisateur
@@ -71,7 +73,7 @@ def forage_sans_dates(db, puits_gaz):
 
 
 def test_timeline_accessible_lecteur(client, lecteur, forage_avec_dates):
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     reponse = client.get(reverse("puits:timeline"))
     assert reponse.status_code == 200
 
@@ -84,7 +86,7 @@ def test_timeline_non_authentifie(client):
 
 def test_timeline_segments_forage_dates(client, lecteur, forage_avec_dates):
     """Un forage avec dates réelles apparaît avec est_estime=False."""
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     reponse = client.get(reverse("puits:timeline"))
     segments = json.loads(reponse.context["json_segments"])
     noms = [s["puits"] for s in segments]
@@ -99,7 +101,7 @@ def test_timeline_segments_forage_dates(client, lecteur, forage_avec_dates):
 
 def test_timeline_segments_forage_annee(client, lecteur, forage_annee_seule):
     """Un forage avec seulement l'année est estimé (01/01 → 31/12)."""
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     reponse = client.get(reverse("puits:timeline"))
     segments = json.loads(reponse.context["json_segments"])
     seg = next((s for s in segments if s["puits"] == "BETA-1"), None)
@@ -112,7 +114,7 @@ def test_timeline_segments_forage_annee(client, lecteur, forage_annee_seule):
 
 def test_timeline_forage_sans_dates_exclu(client, lecteur, forage_sans_dates):
     """Un forage sans date et sans année n'apparaît pas dans les segments."""
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     reponse = client.get(reverse("puits:timeline"))
     assert reponse.context["nb_sans_dates"] >= 1
     segments = json.loads(reponse.context["json_segments"])
@@ -126,7 +128,7 @@ def test_timeline_forage_sans_dates_exclu(client, lecteur, forage_sans_dates):
 
 def test_timeline_filtre_rig(client, lecteur, forage_avec_dates, forage_annee_seule):
     """Le filtre ?rig= ne retourne que les forages du rig sélectionné."""
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     url = reverse("puits:timeline") + "?rig=FORAGE RIG ALPHA"
     reponse = client.get(url)
     segments = json.loads(reponse.context["json_segments"])
@@ -138,7 +140,7 @@ def test_timeline_filtre_rig(client, lecteur, forage_avec_dates, forage_annee_se
 
 def test_timeline_rigs_triees(client, lecteur, forage_avec_dates, forage_annee_seule):
     """La liste des rigs est triée alphabétiquement."""
-    client.force_login(lecteur)
+    connecter(client, lecteur)
     reponse = client.get(reverse("puits:timeline"))
     rigs = json.loads(reponse.context["json_rigs"])
     assert rigs == sorted(rigs)

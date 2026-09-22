@@ -8,6 +8,8 @@ import sys
 from unittest import mock
 
 import pytest
+
+from tests.conftest import connecter
 from django.template.loader import render_to_string
 from django.urls import reverse
 
@@ -82,44 +84,44 @@ class TestExportPDFStatistiques:
 
     @pytest.mark.django_db
     def test_lecteur_acces_200(self, client, lecteur_statpdf, donnees_statpdf, mock_weasy_statpdf):
-        client.force_login(lecteur_statpdf)
+        connecter(client, lecteur_statpdf)
         r = client.get(reverse(URL))
         assert r.status_code == 200
 
     @pytest.mark.django_db
     def test_gestionnaire_acces_200(self, client, gestionnaire_statpdf, donnees_statpdf, mock_weasy_statpdf):
-        client.force_login(gestionnaire_statpdf)
+        connecter(client, gestionnaire_statpdf)
         r = client.get(reverse(URL))
         assert r.status_code == 200
 
     @pytest.mark.django_db
     def test_content_type_pdf(self, client, lecteur_statpdf, donnees_statpdf, mock_weasy_statpdf):
-        client.force_login(lecteur_statpdf)
+        connecter(client, lecteur_statpdf)
         r = client.get(reverse(URL))
         assert "application/pdf" in r["Content-Type"]
 
     @pytest.mark.django_db
     def test_content_disposition_attachment(self, client, lecteur_statpdf, donnees_statpdf, mock_weasy_statpdf):
-        client.force_login(lecteur_statpdf)
+        connecter(client, lecteur_statpdf)
         r = client.get(reverse(URL))
         assert "attachment" in r["Content-Disposition"]
         assert ".pdf" in r["Content-Disposition"]
 
     @pytest.mark.django_db
     def test_nom_fichier_contient_statistiques(self, client, lecteur_statpdf, donnees_statpdf, mock_weasy_statpdf):
-        client.force_login(lecteur_statpdf)
+        connecter(client, lecteur_statpdf)
         r = client.get(reverse(URL))
         assert "statistiques" in r["Content-Disposition"]
 
     @pytest.mark.django_db
     def test_contenu_pdf_retourne(self, client, lecteur_statpdf, donnees_statpdf, mock_weasy_statpdf):
-        client.force_login(lecteur_statpdf)
+        connecter(client, lecteur_statpdf)
         r = client.get(reverse(URL))
         assert r.content == b"%PDF-stats"
 
     @pytest.mark.django_db
     def test_weasyprint_appele_une_fois(self, client, lecteur_statpdf, donnees_statpdf, mock_weasy_statpdf):
-        client.force_login(lecteur_statpdf)
+        connecter(client, lecteur_statpdf)
         client.get(reverse(URL))
         assert mock_weasy_statpdf.HTML.called
         mock_weasy_statpdf.HTML.return_value.write_pdf.assert_called_once()
@@ -127,7 +129,7 @@ class TestExportPDFStatistiques:
     @pytest.mark.django_db
     def test_base_vide_200(self, client, lecteur_statpdf, mock_weasy_statpdf):
         """Export PDF sur base vide : 200 sans erreur."""
-        client.force_login(lecteur_statpdf)
+        connecter(client, lecteur_statpdf)
         r = client.get(reverse(URL))
         assert r.status_code == 200
 

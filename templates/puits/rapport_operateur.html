@@ -1,13 +1,16 @@
 {% extends "base.html" %}
+{% load navigation %}
 {% block titre %}Rapport par opérateur{% endblock %}
 
 {% block contenu %}
+{% url 'puits:rapport_statistiques' as url_stats %}
+{% fil_ariane "Rapport statistique" url_stats "Par opérateur" %}
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
-        <h2>Rapport par opérateur</h2>
+        <h4 class="fw-bold mb-0" style="color:var(--sg-navy)">Rapport par opérateur</h4>
         <a href="{% url 'puits:rapport_statistiques' %}" class="text-muted small">← Rapport statistique</a>
     </div>
-    <span class="badge bg-primary fs-6">{{ nb_operateurs }} opérateur{% if nb_operateurs > 1 %}s{% endif %}</span>
+    <span class="badge" style="background:var(--sg-navy);color:#fff;font-size:.85rem">{{ nb_operateurs }} opérateur{% if nb_operateurs > 1 %}s{% endif %}</span>
 </div>
 
 {% if not lignes %}
@@ -16,8 +19,8 @@
 
 <div class="card">
     <div class="card-body p-0">
-        <table class="table table-sm table-hover mb-0">
-            <thead class="table-dark">
+        <table class="table table-sm table-hover mb-0 table-sigfor">
+            <thead>
                 <tr>
                     <th>Opérateur</th>
                     <th class="text-end">Puits actifs</th>

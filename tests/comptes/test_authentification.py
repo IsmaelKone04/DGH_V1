@@ -12,6 +12,8 @@ Couverture :
 """
 
 import pytest
+
+from tests.conftest import connecter
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import PermissionDenied
@@ -59,7 +61,7 @@ class TestConnexionView:
         assert response.context["form"].errors
 
     def test_connexion_redirige_si_deja_authentifie(self, client, lecteur):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         response = client.get(URL_CONNEXION)
         # redirect_authenticated_user = True
         assert response.status_code == 302
@@ -92,13 +94,13 @@ class TestConnexionView:
 @pytest.mark.django_db
 class TestDeconnexionView:
     def test_deconnexion_post_redirige(self, client, lecteur):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         response = client.post(URL_DECONNEXION)
         assert response.status_code == 302
         assert not response.wsgi_request.user.is_authenticated
 
     def test_session_invalide_apres_deconnexion(self, client, lecteur):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         client.post(URL_DECONNEXION)
         # La page de connexion doit être accessible sans redirection
         response = client.get(URL_CONNEXION)
@@ -106,7 +108,7 @@ class TestDeconnexionView:
 
     def test_deconnexion_get_refusee(self, client, lecteur):
         """Django 5.2 : LogoutView n'accepte pas GET → 405 Method Not Allowed."""
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         response = client.get(URL_DECONNEXION)
         assert response.status_code == 405
 
@@ -124,13 +126,13 @@ class TestChangerMotDePasseView:
         assert "connexion" in response.url
 
     def test_affiche_formulaire_si_authentifie(self, client, lecteur):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         response = client.get(URL_CHANGER_MDP)
         assert response.status_code == 200
         assert "form" in response.context
 
     def test_changement_valide_redirige(self, client, lecteur):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         nouveau_mdp = "NouveauMdp#9876"
         response = client.post(
             URL_CHANGER_MDP,
@@ -144,7 +146,7 @@ class TestChangerMotDePasseView:
         assert "changement-reussi" in response.url
 
     def test_mauvais_ancien_mdp_rejete(self, client, lecteur):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         response = client.post(
             URL_CHANGER_MDP,
             {
@@ -157,7 +159,7 @@ class TestChangerMotDePasseView:
         assert response.context["form"].errors
 
     def test_mdp_trop_court_rejete(self, client, lecteur):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         response = client.post(
             URL_CHANGER_MDP,
             {

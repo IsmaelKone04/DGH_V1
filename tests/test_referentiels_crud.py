@@ -6,6 +6,8 @@ référentiel, avec vérification des permissions par rôle.
 """
 
 import pytest
+
+from tests.conftest import connecter
 from django.urls import reverse
 
 from apps.comptes.models import RoleUtilisateur, Utilisateur
@@ -97,7 +99,7 @@ TYPES_REFS = [
 class TestAccesListe:
     @pytest.mark.django_db
     def test_lecteur_peut_voir_blocs(self, client, lecteur):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(reverse("referentiels:liste", kwargs={"type_ref": "blocs"}))
         assert r.status_code == 200
 
@@ -110,19 +112,19 @@ class TestAccesListe:
     @pytest.mark.parametrize("type_ref,_,__", TYPES_REFS)
     @pytest.mark.django_db
     def test_admin_peut_voir_tous(self, client, admin, type_ref, _, __):
-        client.force_login(admin)
+        connecter(client, admin)
         r = client.get(reverse("referentiels:liste", kwargs={"type_ref": type_ref}))
         assert r.status_code == 200
 
     @pytest.mark.django_db
     def test_type_inconnu_404(self, client, admin):
-        client.force_login(admin)
+        connecter(client, admin)
         r = client.get(reverse("referentiels:liste", kwargs={"type_ref": "inexistant"}))
         assert r.status_code == 404
 
     @pytest.mark.django_db
     def test_filtre_recherche(self, client, lecteur, bloc):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(
             reverse("referentiels:liste", kwargs={"type_ref": "blocs"}), {"q": "CI-701"}
         )
@@ -132,14 +134,14 @@ class TestAccesListe:
     @pytest.mark.django_db
     def test_inactif_masque_par_defaut(self, client, lecteur, db):
         Bloc.objects.create(code="CI-799", zone="ONSHORE", actif=False)
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(reverse("referentiels:liste", kwargs={"type_ref": "blocs"}))
         assert b"CI-799" not in r.content
 
     @pytest.mark.django_db
     def test_inactif_visible_avec_filtre(self, client, admin, db):
         Bloc.objects.create(code="CI-800", zone="ONSHORE", actif=False)
-        client.force_login(admin)
+        connecter(client, admin)
         r = client.get(
             reverse("referentiels:liste", kwargs={"type_ref": "blocs"}),
             {"inactifs": "1", "q": "CI-800"},
@@ -155,13 +157,13 @@ class TestAccesListe:
 class TestCreer:
     @pytest.mark.django_db
     def test_lecteur_ne_peut_pas_creer(self, client, lecteur):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(reverse("referentiels:creer", kwargs={"type_ref": "blocs"}))
         assert r.status_code == 403
 
     @pytest.mark.django_db
     def test_gestionnaire_peut_creer_bloc(self, client, gestionnaire):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.post(
             reverse("referentiels:creer", kwargs={"type_ref": "blocs"}),
             {"code": "CI-750", "zone": "OFFSHORE", "actif": True},
@@ -172,7 +174,7 @@ class TestCreer:
     @pytest.mark.parametrize("type_ref,label,data", TYPES_REFS)
     @pytest.mark.django_db
     def test_admin_peut_creer_tous_types(self, client, admin, type_ref, label, data):
-        client.force_login(admin)
+        connecter(client, admin)
         r = client.post(
             reverse("referentiels:creer", kwargs={"type_ref": type_ref}), data
         )
@@ -180,7 +182,7 @@ class TestCreer:
 
     @pytest.mark.django_db
     def test_code_bloc_invalide_rejete(self, client, gestionnaire):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.post(
             reverse("referentiels:creer", kwargs={"type_ref": "blocs"}),
             {"code": "MAUVAIS_FORMAT", "actif": True},
@@ -190,7 +192,7 @@ class TestCreer:
 
     @pytest.mark.django_db
     def test_doublon_rejete(self, client, gestionnaire, bloc):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.post(
             reverse("referentiels:creer", kwargs={"type_ref": "blocs"}),
             {"code": "CI-701", "zone": "ONSHORE", "actif": True},
@@ -200,7 +202,7 @@ class TestCreer:
 
     @pytest.mark.django_db
     def test_get_formulaire_creer(self, client, gestionnaire):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.get(reverse("referentiels:creer", kwargs={"type_ref": "operateurs"}))
         assert r.status_code == 200
         assert b"Cr" in r.content
@@ -214,7 +216,7 @@ class TestCreer:
 class TestModifier:
     @pytest.mark.django_db
     def test_lecteur_ne_peut_pas_modifier(self, client, lecteur, bloc):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.get(
             reverse(
                 "referentiels:modifier", kwargs={"type_ref": "blocs", "pk": bloc.pk}
@@ -224,7 +226,7 @@ class TestModifier:
 
     @pytest.mark.django_db
     def test_gestionnaire_peut_modifier(self, client, gestionnaire, operateur):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.post(
             reverse(
                 "referentiels:modifier",
@@ -238,7 +240,7 @@ class TestModifier:
 
     @pytest.mark.django_db
     def test_modifier_inexistant_404(self, client, gestionnaire):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.get(
             reverse("referentiels:modifier", kwargs={"type_ref": "blocs", "pk": 99999})
         )
@@ -246,7 +248,7 @@ class TestModifier:
 
     @pytest.mark.django_db
     def test_get_formulaire_modifier(self, client, gestionnaire, rig):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.get(
             reverse("referentiels:modifier", kwargs={"type_ref": "rigs", "pk": rig.pk})
         )
@@ -262,7 +264,7 @@ class TestModifier:
 class TestBasculerActif:
     @pytest.mark.django_db
     def test_lecteur_ne_peut_pas_desactiver(self, client, lecteur, bloc):
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         r = client.post(
             reverse(
                 "referentiels:basculer_actif",
@@ -273,7 +275,7 @@ class TestBasculerActif:
 
     @pytest.mark.django_db
     def test_gestionnaire_ne_peut_pas_desactiver(self, client, gestionnaire, bloc):
-        client.force_login(gestionnaire)
+        connecter(client, gestionnaire)
         r = client.post(
             reverse(
                 "referentiels:basculer_actif",
@@ -284,7 +286,7 @@ class TestBasculerActif:
 
     @pytest.mark.django_db
     def test_admin_peut_desactiver(self, client, admin, bloc):
-        client.force_login(admin)
+        connecter(client, admin)
         r = client.post(
             reverse(
                 "referentiels:basculer_actif",
@@ -298,7 +300,7 @@ class TestBasculerActif:
     @pytest.mark.django_db
     def test_admin_peut_reactiver(self, client, admin, db):
         b = Bloc.objects.create(code="CI-810", zone="ONSHORE", actif=False)
-        client.force_login(admin)
+        connecter(client, admin)
         r = client.post(
             reverse(
                 "referentiels:basculer_actif", kwargs={"type_ref": "blocs", "pk": b.pk}
@@ -311,7 +313,7 @@ class TestBasculerActif:
     @pytest.mark.django_db
     def test_get_refuse(self, client, admin, bloc):
         """La désactivation ne doit pas être accessible en GET."""
-        client.force_login(admin)
+        connecter(client, admin)
         r = client.get(
             reverse(
                 "referentiels:basculer_actif",
@@ -323,7 +325,7 @@ class TestBasculerActif:
     @pytest.mark.django_db
     def test_journal_audit_enregistre(self, client, admin, formation):
         """La désactivation via basculer_actif crée une entrée d'historique."""
-        client.force_login(admin)
+        connecter(client, admin)
         client.post(
             reverse(
                 "referentiels:basculer_actif",

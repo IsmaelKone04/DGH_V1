@@ -1,0 +1,141 @@
+{# Champs du formulaire forage (+ formset horizons) — partagé entre la page
+   pleine (forage_form.html) et la modale HTMX (_forage_form_modal.html). #}
+<form method="post"
+      action="{% if forage %}{% url 'puits:forage_modifier' puits_pk=puits.pk pk=forage.pk %}{% else %}{% url 'puits:forage_creer' puits_pk=puits.pk %}{% endif %}"
+      hx-post="{% if forage %}{% url 'puits:forage_modifier' puits_pk=puits.pk pk=forage.pk %}{% else %}{% url 'puits:forage_creer' puits_pk=puits.pk %}{% endif %}"
+      hx-target="#modale-form-contenu" hx-swap="innerHTML" class="mt-3">
+    {% csrf_token %}
+
+    {% if formulaire.non_field_errors %}
+    <div class="alert alert-danger">
+        {% for e in formulaire.non_field_errors %}{{ e }}{% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="row g-3">
+
+        {# Intervenants #}
+        <div class="col-12"><h5 class="text-secondary border-bottom pb-1">Intervenants</h5></div>
+        <div class="col-md-4">
+            <label class="form-label fw-semibold">Opérateur</label>
+            {{ formulaire.operateur }}
+        </div>
+        <div class="col-md-4">
+            <label class="form-label fw-semibold">Rig</label>
+            {{ formulaire.rig }}
+        </div>
+        <div class="col-md-4">
+            <label class="form-label fw-semibold">Contracteur</label>
+            {{ formulaire.contracteur }}
+        </div>
+
+        {# Chronologie #}
+        <div class="col-12 mt-2"><h5 class="text-secondary border-bottom pb-1">Chronologie</h5></div>
+        <div class="col-md-2">
+            <label class="form-label fw-semibold">Année</label>
+            {{ formulaire.annee }}
+            {% for e in formulaire.annee.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="col-md-3">
+            <label class="form-label fw-semibold">Date de début</label>
+            {{ formulaire.date_debut }}
+            {% for e in formulaire.date_debut.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="col-md-3">
+            <label class="form-label fw-semibold">Date de fin</label>
+            {{ formulaire.date_fin }}
+            {% for e in formulaire.date_fin.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="col-md-4">
+            <div class="form-text mt-4">La durée (jours) est calculée automatiquement.</div>
+        </div>
+
+        {# Profondeurs #}
+        <div class="col-12 mt-2"><h5 class="text-secondary border-bottom pb-1">Profondeurs</h5></div>
+        <div class="col-md-4">
+            <label class="form-label fw-semibold">TD (ft)</label>
+            {{ formulaire.td_ft }}
+            <div class="form-text">TD en mètres calculé automatiquement (× 0,3048)</div>
+            {% for e in formulaire.td_ft.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+        </div>
+
+        {# Finances #}
+        <div class="col-12 mt-2"><h5 class="text-secondary border-bottom pb-1">Finances</h5></div>
+        <div class="col-md-4">
+            <label class="form-label fw-semibold">Budget AFE (USD)</label>
+            {{ formulaire.budget_afe_usd }}
+        </div>
+        <div class="col-md-4">
+            <label class="form-label fw-semibold">Coût réel (USD)</label>
+            {{ formulaire.cout_reel_usd }}
+        </div>
+        <div class="col-md-4">
+            <label class="form-label fw-semibold">Fuel consommé (t)</label>
+            {{ formulaire.fuel_conso_t }}
+        </div>
+
+        {# Métier #}
+        <div class="col-12 mt-2"><h5 class="text-secondary border-bottom pb-1">Contenu</h5></div>
+        <div class="col-md-6">
+            <label class="form-label fw-semibold">Objectif</label>
+            {{ formulaire.objectif }}
+        </div>
+        <div class="col-md-6">
+            <label class="form-label fw-semibold">Résultat</label>
+            {{ formulaire.resultat }}
+        </div>
+        <div class="col-12">
+            <label class="form-label fw-semibold">Observations</label>
+            {{ formulaire.observations }}
+        </div>
+
+        {# Horizons forés (inline) #}
+        <div class="col-12 mt-2">
+            <h5 class="text-secondary border-bottom pb-1">Horizons forés (règle R8)</h5>
+        </div>
+        <div class="col-12">
+            {{ formset_horizons.management_form }}
+            {% if formset_horizons.non_form_errors %}
+            <div class="alert alert-danger">{{ formset_horizons.non_form_errors }}</div>
+            {% endif %}
+            <table class="table table-sm table-bordered">
+                <thead class="table-light">
+                    <tr>
+                        <th>Formation</th>
+                        <th>Sommet (m)</th>
+                        <th>Base (m)</th>
+                        <th>Rang</th>
+                        <th>Suppr.</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for form in formset_horizons %}
+                    <tr>
+                        <td>
+                            {{ form.id }}
+                            {{ form.formation }}
+                            {% for e in form.formation.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                        </td>
+                        <td>{{ form.prof_sommet_m }}</td>
+                        <td>
+                            {{ form.prof_base_m }}
+                            {% for e in form.prof_base_m.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                        </td>
+                        <td>{{ form.rang }}</td>
+                        <td class="text-center">
+                            {% if form.instance.pk %}{{ form.DELETE }}{% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {# Boutons #}
+        <div class="col-12 mt-2 d-flex gap-2">
+            <button type="submit" class="btn" style="background:var(--sg-navy);color:#fff">{{ action }}</button>
+            <a href="{% url 'puits:detail' pk=puits.pk %}" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</a>
+        </div>
+
+    </div>
+</form>

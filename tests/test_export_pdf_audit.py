@@ -2,6 +2,8 @@
 """Tests de l'export PDF du journal d'audit (correction #26)."""
 
 import pytest
+
+from tests.conftest import connecter
 from unittest.mock import patch, MagicMock
 from django.urls import reverse
 
@@ -40,7 +42,7 @@ def gestionnaire_user(db):
 class TestExportPdfAudit:
 
     def _login_admin(self, client, admin_user):
-        client.force_login(admin_user)
+        connecter(client, admin_user)
         session = client.session
         session["_2fa_verifie"] = True
         session.save()
@@ -70,7 +72,7 @@ class TestExportPdfAudit:
 
     def test_export_pdf_acces_interdit_gestionnaire(self, client, gestionnaire_user):
         """Un Gestionnaire ne peut pas accéder à l'export PDF (403)."""
-        client.force_login(gestionnaire_user)
+        connecter(client, gestionnaire_user)
         session = client.session
         session["_2fa_verifie"] = True
         session.save()

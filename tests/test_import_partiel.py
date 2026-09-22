@@ -12,6 +12,8 @@ import io
 from unittest.mock import MagicMock, patch
 
 import pytest
+
+from tests.conftest import connecter
 from django.urls import reverse
 
 from apps.comptes.models import RoleUtilisateur, Utilisateur
@@ -287,7 +289,7 @@ class TestVueIndexFeuilles:
 
     @pytest.mark.django_db
     def test_index_contient_cases_feuilles(self, client, admin_p21):
-        client.force_login(admin_p21)
+        connecter(client, admin_p21)
         r = client.get(reverse("imports:index"))
         assert r.status_code == 200
         for feuille in TOUTES_FEUILLES:
@@ -296,7 +298,7 @@ class TestVueIndexFeuilles:
     @pytest.mark.django_db
     def test_index_cases_cochees_par_defaut(self, client, admin_p21):
         """Les 4 feuilles doivent être pré-cochées dans le formulaire."""
-        client.force_login(admin_p21)
+        connecter(client, admin_p21)
         r = client.get(reverse("imports:index"))
         # Les cases à cocher CheckboxSelectMultiple sont rendu par Django ;
         # on vérifie que le nom du champ est bien présent dans le HTML.
@@ -325,7 +327,7 @@ class TestSessionFeuilles:
         buf.seek(0)
         buf.name = "test_session.xlsx"
 
-        client.force_login(admin_p21)
+        connecter(client, admin_p21)
 
         rapport_mock = {
             "nb_lus": 0, "nb_nouveaux": 0, "nb_mis_a_jour": 0,

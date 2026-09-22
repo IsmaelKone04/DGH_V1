@@ -8,8 +8,7 @@ from . import views
 app_name = "puits"
 
 urlpatterns = [
-    # Tableau de bord
-    path("accueil/", views.accueil, name="accueil"),
+    # Tableau de bord — servi à la racine du site (config/urls.py, name="accueil")
     # Recherche globale (#10)
     path("recherche/", views.recherche_globale, name="recherche_globale"),
     # Recherche GPS par rayon (#13)

@@ -11,6 +11,8 @@ Scénarios couverts :
 """
 
 import pytest
+
+from tests.conftest import connecter
 from unittest.mock import patch, MagicMock
 from django.urls import reverse
 
@@ -284,7 +286,7 @@ class TestTelechargerRapport:
     def test_telecharger_rapport_retourne_xlsx(self, client, db):
         """GET telecharger_rapport → fichier xlsx avec les bons headers."""
         u = _creer_admin("adm_dl_rap")
-        client.force_login(u)
+        connecter(client, u)
         entree = HistoriqueImport.objects.create(
             utilisateur=u, nom_fichier="test.xlsx",
             statut=StatutImport.CONFIRME,
@@ -304,7 +306,7 @@ class TestTelechargerRapport:
         import openpyxl
 
         u = _creer_admin("adm_dl_cont")
-        client.force_login(u)
+        connecter(client, u)
         entree = HistoriqueImport.objects.create(
             utilisateur=u, nom_fichier="rapport_test.xlsx",
             statut=StatutImport.CONFIRME,
@@ -332,7 +334,7 @@ class TestTelechargerRapport:
     def test_telecharger_rapport_sans_rapport_json_renvoie_404(self, client, db):
         """Un import sans rapport_json → 404."""
         u = _creer_admin("adm_dl_404")
-        client.force_login(u)
+        connecter(client, u)
         entree = HistoriqueImport.objects.create(
             utilisateur=u, nom_fichier="vide.xlsx",
             statut=StatutImport.ERREUR,
@@ -349,7 +351,7 @@ class TestTelechargerRapport:
             username="lect_dl", email="lect_dl@sigfor.ci",
             password="Test1234!", role=RoleUtilisateur.LECTEUR,
         )
-        client.force_login(lecteur)
+        connecter(client, lecteur)
         entree = HistoriqueImport.objects.create(
             utilisateur=admin, nom_fichier="test.xlsx",
             statut=StatutImport.CONFIRME,
@@ -369,7 +371,7 @@ class TestTelechargerQuarantaine:
     def test_telecharger_quarantaine_retourne_xlsx(self, client, db):
         """GET telecharger_quarantaine → fichier xlsx avec les bons headers."""
         u = _creer_admin("adm_dl_quar")
-        client.force_login(u)
+        connecter(client, u)
         entree = HistoriqueImport.objects.create(
             utilisateur=u, nom_fichier="test.xlsx",
             statut=StatutImport.CONFIRME,
@@ -395,7 +397,7 @@ class TestTelechargerQuarantaine:
         import openpyxl
 
         u = _creer_admin("adm_dl_qcont")
-        client.force_login(u)
+        connecter(client, u)
         entree = HistoriqueImport.objects.create(
             utilisateur=u, nom_fichier="test.xlsx",
             statut=StatutImport.CONFIRME,
@@ -423,7 +425,7 @@ class TestTelechargerQuarantaine:
         import openpyxl
 
         u = _creer_admin("adm_dl_qvide")
-        client.force_login(u)
+        connecter(client, u)
         entree = HistoriqueImport.objects.create(
             utilisateur=u, nom_fichier="test.xlsx",
             statut=StatutImport.CONFIRME,
@@ -444,7 +446,7 @@ class TestTelechargerQuarantaine:
             username="gest_dl_q", email="gest_dlq@sigfor.ci",
             password="Test1234!", role=RoleUtilisateur.GESTIONNAIRE,
         )
-        client.force_login(gest)
+        connecter(client, gest)
         entree = HistoriqueImport.objects.create(
             utilisateur=admin, nom_fichier="test.xlsx",
             statut=StatutImport.CONFIRME,
