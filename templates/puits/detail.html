@@ -11,9 +11,9 @@
         <h4 class="fw-bold mb-1" style="color:var(--sg-navy)">
             {{ puits.nom }}
             {% if puits.est_supprime %}
-            <span class="badge ms-2" style="background:#fee2e2;color:#991b1b;font-size:.65rem">Supprimé</span>
+            <span class="badge ms-2 sg-badge-danger" style="font-size:.65rem">Supprimé</span>
             {% else %}
-            <span class="badge ms-2" style="background:#dcfce7;color:#166534;font-size:.65rem">Actif</span>
+            <span class="badge ms-2 sg-badge-succes" style="font-size:.65rem">Actif</span>
             {% endif %}
         </h4>
     </div>

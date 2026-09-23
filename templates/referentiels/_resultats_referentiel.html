@@ -19,9 +19,9 @@
                     {% if type_ref == "rigs" %}<td>{{ obj.type_rig|default:"—" }}</td>{% endif %}
                     <td class="text-center">
                         {% if obj.actif %}
-                            <span class="badge" style="background:#dcfce7;color:#166534;font-size:.7rem">Actif</span>
+                            <span class="badge sg-badge-succes" style="font-size:.7rem">Actif</span>
                         {% else %}
-                            <span class="badge" style="background:#f3f4f6;color:#6b7280;font-size:.7rem">Inactif</span>
+                            <span class="badge sg-badge-neutre" style="font-size:.7rem">Inactif</span>
                         {% endif %}
                     </td>
                     {% if peut_modifier or peut_desactiver %}

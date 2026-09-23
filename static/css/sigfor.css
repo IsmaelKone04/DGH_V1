@@ -270,6 +270,14 @@ main.container { padding-bottom: 3rem; }
 .badge-role-GESTIONNAIRE { background:#faf5ff; color:#6d28d9; border:1px solid #ddd6fe; border-radius:20px; font-size:.65rem; padding:.2em .55em; }
 .badge-role-LECTEUR      { background:#f8fafc; color:#475569; border:1px solid #cbd5e1; border-radius:20px; font-size:.65rem; padding:.2em .55em; }
 
+/* --- Badges d'état génériques (actif/inactif/succès/échec) -
+   Remplacent les badges codés en inline style (background:#dcfce7 etc.)
+   disséminés dans plusieurs templates, qui ne s'adaptaient pas au mode
+   sombre faute d'être une classe CSS. --- */
+.sg-badge-succes { background:#dcfce7; color:#166534; }
+.sg-badge-danger { background:#fee2e2; color:#991b1b; }
+.sg-badge-neutre { background:#f3f4f6; color:#374151; }
+
 /* --- Onglets de navigation entre référentiels connexes ----- */
 .sg-ref-onglets { gap: .35rem; }
 .sg-ref-onglets .nav-link {
@@ -504,6 +512,12 @@ main.container { padding-bottom: 3rem; }
    ============================================================ */
 
 [data-bs-theme="dark"] {
+  /* --sg-navy (#0f5fa6) est calibré pour un fond blanc : sur fond sombre il
+     ressort comme une pastille fluo partout où il est utilisé (navbar,
+     boutons, en-têtes de tableau, liens). On le remplace par une variante
+     plus profonde et moins saturée, propre au mode sombre. */
+  --sg-navy:      #3d6d94;
+  --sg-navy-light:#5088b3;
   --sg-amber-bg:  #281a00;
   --sg-border:    #2a3a52;
   --sg-shadow:    0 1px 3px rgba(0,0,0,.4);
@@ -558,6 +572,11 @@ main.container { padding-bottom: 3rem; }
 [data-bs-theme="dark"] .badge-role-ADMIN        { background:#3d121f; color:#c48f95; border-color:#881337; }
 [data-bs-theme="dark"] .badge-role-GESTIONNAIRE { background:#2c1354; color:#a99fc4; border-color:#4c1d95; }
 [data-bs-theme="dark"] .badge-role-LECTEUR      { background:#263449; color:#94a3b8; border-color:#334155; }
+
+/* Badges d'état génériques mode sombre */
+[data-bs-theme="dark"] .sg-badge-succes { background:#0d3d22; color:#7cae95; }
+[data-bs-theme="dark"] .sg-badge-danger { background:#3d1414; color:#c98b8b; }
+[data-bs-theme="dark"] .sg-badge-neutre { background:#263449; color:#94a3b8; }
 
 /* Onglets référentiels connexes */
 [data-bs-theme="dark"] .sg-ref-onglets .nav-link { background: #1b2740; border-color: #2a3a52; color: #94a3b8; }

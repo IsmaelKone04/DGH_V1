@@ -81,11 +81,11 @@
                     </td>
                     <td>
                         {% if e.action == "CONNEXION" %}
-                            <span class="badge" style="background:#dcfce7;color:#166534;font-size:.7rem">Connexion réussie</span>
+                            <span class="badge sg-badge-succes" style="font-size:.7rem">Connexion réussie</span>
                         {% elif e.action == "ECHEC" %}
-                            <span class="badge" style="background:#fee2e2;color:#991b1b;font-size:.7rem">Échec</span>
+                            <span class="badge sg-badge-danger" style="font-size:.7rem">Échec</span>
                         {% else %}
-                            <span class="badge" style="background:#f3f4f6;color:#374151;font-size:.7rem">Déconnexion</span>
+                            <span class="badge sg-badge-neutre" style="font-size:.7rem">Déconnexion</span>
                         {% endif %}
                     </td>
                     <td class="small font-monospace">{{ e.adresse_ip|default:"—" }}</td>

@@ -61,7 +61,7 @@
                     <a href="{% url 'puits:detail' pk=p.pk %}" class="fw-bold text-decoration-none"
                        style="color:var(--sg-navy)">{{ p.nom }}</a>
                     {% if p.est_supprime %}
-                    <span class="badge ms-1" style="background:#fee2e2;color:#991b1b;font-size:.6rem">Supprimé</span>
+                    <span class="badge ms-1 sg-badge-danger" style="font-size:.6rem">Supprimé</span>
                     {% endif %}
                 </th>
                 {% endfor %}
