@@ -68,8 +68,20 @@ RUN chmod +x /app/entrypoint.sh
 RUN python manage.py collectstatic --noinput --settings=config.settings.prod \
     || echo "collectstatic ignoré (secrets manquants en build time)"
 
+# pip/setuptools/wheel ne servent qu'à l'installation (stage builder) : les
+# retirer de l'image de production réduit sa taille et sa surface d'attaque.
+# Purger aussi les caches bytecode générés pendant collectstatic.
+RUN find /usr/local/lib/python3.12/site-packages -maxdepth 1 \
+        \( -iname 'pip' -o -iname 'pip-*' -o -iname 'setuptools' -o -iname 'setuptools-*' \
+           -o -iname 'wheel' -o -iname 'wheel-*' \) -exec rm -rf {} + \
+    && find /usr/local/lib/python3.12 /app -depth -type d -name '__pycache__' -exec rm -rf {} + \
+    && rm -rf /root/.cache
+
 USER sigfor
 
 EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/', timeout=3)" || exit 1
 
 CMD ["/app/entrypoint.sh"]

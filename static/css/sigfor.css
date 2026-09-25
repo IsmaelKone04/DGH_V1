@@ -5,13 +5,14 @@
 
 /* --- Variables globales ----------------------------------- */
 :root {
-  /* Charte SIGFOR — bleu corporate + orange vif, sur fond blanc. */
-  --sg-navy:       #0f5fa6;  /* bleu de marque — fonds (navbar, boutons, dégradés) */
-  --sg-navy-light: #1670c2;  /* bleu clair — dégradés, survol, bordures */
-  --sg-blue-bg:    #eaf3fb;  /* teinte bleue très claire — fonds légers, survol tableau */
-  --sg-amber:      #f97316;  /* orange vif — accents, badges, focus */
-  --sg-amber-dark: #c2410c;  /* orange soutenu — texte sur fond clair, boutons pleins */
-  --sg-amber-bg:   #fff4ec;  /* teinte orange très claire — fonds légers */
+  /* Charte SIGFOR — dérivée du logo DGH (Direction Générale des Hydrocarbures) :
+     vert institutionnel + orange flamme, sur fond blanc. */
+  --sg-navy:       #0b9444;  /* vert DGH — fonds (navbar, boutons, dégradés) */
+  --sg-navy-light: #14a653;  /* vert clair — dégradés, survol, bordures */
+  --sg-blue-bg:    #e9f8ef;  /* teinte verte très claire — fonds légers, survol tableau */
+  --sg-amber:      #f7941d;  /* orange DGH — accents, badges, focus */
+  --sg-amber-dark: #c2680f;  /* orange soutenu — texte sur fond clair, boutons pleins */
+  --sg-amber-bg:   #fff1e0;  /* teinte orange très claire — fonds légers */
   --sg-border:     #e5e7eb;
   --sg-radius:     .5rem;
   --sg-shadow:     0 1px 3px rgba(0,0,0,.06);
@@ -86,10 +87,21 @@ main.container {
   main.container { animation: none; }
 }
 
+/* --- Bandeau institutionnel -------------------------------- */
+.sg-topbar {
+  background: #072e17;
+  color: rgba(255,255,255,.72);
+  font-size: .68rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  padding: .32rem 0;
+}
+
 /* --- Barre de navigation ---------------------------------- */
 .navbar-sigfor {
   background: var(--sg-navy) !important;
-  border-bottom: 2px solid rgba(180,83,9,.5);
+  border-bottom: 2px solid rgba(194,104,15,.5);
   box-shadow: var(--sg-shadow-md);
   padding-top: .55rem;
   padding-bottom: .55rem;
@@ -125,13 +137,33 @@ main.container {
 .sg-help-btn { opacity: .75; transition: opacity .15s ease; }
 .sg-help-btn:hover { opacity: 1; }
 .navbar-sigfor .navbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
   font-size: 1.2rem;
   font-weight: 700;
   letter-spacing: .06em;
   color: #fff !important;
 }
 .navbar-sigfor .navbar-brand .brand-accent {
-  color: #fbbf24;
+  color: #f7941d;
+}
+.navbar-sigfor .brand-logo {
+  height: 38px;
+  width: auto;
+  flex-shrink: 0;
+}
+.navbar-sigfor .brand-texte {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+}
+.navbar-sigfor .brand-sous-titre {
+  font-size: .58rem;
+  font-weight: 500;
+  letter-spacing: .03em;
+  text-transform: none;
+  color: rgba(255,255,255,.65);
 }
 .navbar-sigfor .nav-link {
   color: rgba(255,255,255,.78) !important;
@@ -163,8 +195,12 @@ body {
   font-size: .9rem;
   color: #1e293b;
   -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
-main.container { padding-bottom: 3rem; }
+main.container { padding-bottom: 3rem; flex: 1 0 auto; }
+.site-footer { flex-shrink: 0; }
 
 /* --- Cartes ----------------------------------------------- */
 .card {
@@ -258,7 +294,7 @@ main.container { padding-bottom: 3rem; }
 .badge-type-DEVELOPPEMENT { background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe; }
 .badge-type-EVALUATION    { background:#ecfeff; color:#0e7490; border-color:#a5f3fc; }
 .badge-type-PRODUCTION    { background:#f0fdf4; color:#166534; border-color:#bbf7d0; }
-.badge-type-INJECTION     { background:#fff7ed; color:#c2410c; border-color:#fed7aa; }
+.badge-type-INJECTION     { background:#fff7ed; color:#c2680f; border-color:#fed7aa; }
 
 /* --- Badges environnement --------------------------------- */
 .badge-env { font-size: .7rem; font-weight: 600; padding: .25em .6em; border-radius: 20px; border: 1px solid transparent; }
@@ -333,7 +369,7 @@ main.container { padding-bottom: 3rem; }
 .kpi-icon-puits     { background: var(--sg-blue-bg); color: var(--sg-navy); }
 .kpi-icon-forages   { background: var(--sg-amber-bg); color: var(--sg-amber-dark); }
 .kpi-icon-blocs     { background: #dbeafe; color: #1d4ed8; }
-.kpi-icon-operateurs{ background: #ffe4d1; color: #c2410c; }
+.kpi-icon-operateurs{ background: #ffe4d1; color: #c2680f; }
 
 /* --- Cartes d'accès rapide (dashboard) --------------------- */
 .sg-action-card {
@@ -363,7 +399,7 @@ main.container { padding-bottom: 3rem; }
   border-color: var(--sg-navy-light);
   text-decoration: none;
 }
-.sg-action-card-accent { border-color: rgba(249,115,22,.4); color: var(--sg-amber-dark); }
+.sg-action-card-accent { border-color: rgba(247,148,29,.4); color: var(--sg-amber-dark); }
 .sg-action-card-accent:hover { border-color: var(--sg-amber); color: var(--sg-amber-dark); }
 
 /* --- Stat bar (distribution visuelle) -------------------- */
@@ -380,18 +416,98 @@ main.container { padding-bottom: 3rem; }
 }
 .bandeau-puits .bp-label { font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: rgba(255,255,255,.6); margin-bottom: .1rem; }
 .bandeau-puits .bp-value { font-size: .9rem; font-weight: 600; color: #fff; }
-.bandeau-puits .bp-link  { font-size: 1.1rem; font-weight: 700; color: #fcd34d; text-decoration: none; }
+.bandeau-puits .bp-link  { font-size: 1.1rem; font-weight: 700; color: #ffd27a; text-decoration: none; }
 .bandeau-puits .bp-link:hover { color: #fff; text-decoration: underline; }
 .bandeau-puits .sep { border-left: 1px solid rgba(255,255,255,.2); }
 
-/* --- Page de connexion ------------------------------------ */
-.login-page { min-height: 100vh; background: linear-gradient(135deg, var(--sg-navy) 0%, var(--sg-navy-light) 100%); display:flex; align-items:center; justify-content:center; }
-.login-card { background: #fff; border-radius: 1rem; box-shadow: 0 20px 60px rgba(0,0,0,.25); overflow:hidden; width: 100%; max-width: 400px; }
-.login-header { background: var(--sg-navy); padding: 2rem; text-align:center; }
-.login-header .logo-text { font-size: 2rem; font-weight: 800; color: #fff; letter-spacing: .06em; }
-.login-header .logo-text span { color: #fcd34d; }
-.login-header p { color: rgba(255,255,255,.65); font-size: .82rem; margin-bottom:0; }
-.login-body { padding: 2rem; }
+/* --- Page de connexion (institutionnelle, deux volets) ----- */
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  background: #f4f6f5;
+}
+
+/* Volet gauche : identité institutionnelle */
+.login-brand {
+  position: relative;
+  flex: 1 1 46%;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 4rem 4rem;
+  color: #fff;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(255,255,255,.07) 0, transparent 45%),
+    radial-gradient(circle at 85% 85%, rgba(247,148,29,.18) 0, transparent 50%),
+    linear-gradient(160deg, #072e17 0%, var(--sg-navy) 45%, var(--sg-navy-light) 100%);
+  overflow: hidden;
+}
+/* Motif géométrique discret (maillage hexagonal, évoque l'énergie/le sous-sol) */
+.login-brand::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: .12;
+  background-image:
+    linear-gradient(30deg, rgba(255,255,255,.5) 1px, transparent 1px),
+    linear-gradient(150deg, rgba(255,255,255,.5) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.5) 1px, transparent 1px);
+  background-size: 64px 110px;
+  pointer-events: none;
+}
+.login-brand::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 6px;
+  background: linear-gradient(90deg, var(--sg-amber) 0%, var(--sg-amber-dark) 100%);
+}
+.login-brand-inner { position: relative; z-index: 1; max-width: 440px; }
+.login-brand .dgh-logo { height: 82px; width: auto; margin-bottom: 2rem; filter: drop-shadow(0 4px 18px rgba(0,0,0,.35)); }
+.login-brand .login-etat {
+  font-size: .72rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
+  color: rgba(255,255,255,.65); margin-bottom: .35rem;
+}
+.login-brand h1 {
+  font-size: 1.7rem; font-weight: 800; line-height: 1.25; letter-spacing: .01em;
+  margin-bottom: 1rem; color: #fff;
+}
+.login-brand-sep { width: 52px; height: 3px; border-radius: 2px; background: var(--sg-amber); margin: 1.1rem 0 1.3rem; }
+.login-brand p.login-baseline { color: rgba(255,255,255,.82); font-size: .95rem; line-height: 1.6; margin-bottom: 0; }
+.login-brand .login-sigfor-tag {
+  display: inline-flex; align-items: center; gap: .4rem;
+  margin-top: 2.2rem; padding: .4rem .9rem; border-radius: 2rem;
+  background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18);
+  font-size: .78rem; font-weight: 700; letter-spacing: .04em; color: #fff;
+}
+.login-brand .login-sigfor-tag span { color: var(--sg-amber); }
+
+/* Volet droit : formulaire */
+.login-panel {
+  flex: 1 1 54%;
+  display: flex; align-items: center; justify-content: center;
+  padding: 2.5rem 1.5rem;
+  background: #fff;
+}
+.login-card { width: 100%; max-width: 380px; }
+.login-card-header { margin-bottom: 1.75rem; }
+.login-card-header .login-mini-logo { height: 40px; width: auto; margin-bottom: 1.1rem; display: none; }
+.login-card-header h2 { font-size: 1.3rem; font-weight: 800; color: #1e293b; margin-bottom: .3rem; }
+.login-card-header p { color: #64748b; font-size: .85rem; margin-bottom: 0; }
+.login-body { padding: 0; }
+.login-body .input-group-text { background: #f4f6f5; border-right: 0; color: var(--sg-navy); }
+.login-body .form-control { border-left: 0; }
+.login-body .form-control:focus { border-color: #ced4da; box-shadow: none; }
+.login-body .input-group:focus-within .input-group-text { border-color: var(--sg-navy); }
+.login-body .input-group:focus-within .form-control { border-color: var(--sg-navy); }
+.login-footnote { color: #94a3b8; font-size: .72rem; margin-top: 1.75rem; text-align: center; }
+
+@media (max-width: 991.98px) {
+  .login-brand { display: none; }
+  .login-panel { min-height: 100vh; }
+  .login-card-header .login-mini-logo { display: inline-block; }
+}
 
 /* --- Pagination ------------------------------------------ */
 .pagination .page-link { font-size: .8rem; border-radius: .4rem !important; margin: 0 2px; color: var(--sg-navy); }
@@ -414,6 +530,7 @@ main.container { padding-bottom: 3rem; }
 
 /* --- Footer ----------------------------------------------- */
 .site-footer { background: var(--sg-navy); color: rgba(255,255,255,.5); font-size: .75rem; padding: 1rem 0; margin-top: 3rem; }
+.site-footer .footer-logo { height: 20px; width: auto; opacity: .85; }
 
 /* --- Alertes personnalisées -------------------------------- */
 .alert { border-radius: var(--sg-radius); font-size: .875rem; }
@@ -502,6 +619,19 @@ main.container { padding-bottom: 3rem; }
 
   /* Card headers plus compacts */
   .card-header { padding: .5rem .75rem; }
+
+  /* Footer institutionnel : deux lignes centrées plutôt qu'écrasées */
+  .site-footer .container-fluid > div { justify-content: center !important; text-align: center; }
+}
+
+/* Filet de sécurité global : toute en-tête « titre + actions » qui n'a pas
+   encore été migrée vers .en-tete-page passe quand même en colonne sur
+   mobile plutôt que d'écraser son contenu ou de forcer un scroll horizontal. */
+@media (max-width: 575.98px) {
+  main .d-flex.justify-content-between.align-items-center {
+    flex-wrap: wrap;
+    row-gap: .5rem;
+  }
 }
 
 /* ============================================================
@@ -512,13 +642,13 @@ main.container { padding-bottom: 3rem; }
    ============================================================ */
 
 [data-bs-theme="dark"] {
-  /* --sg-navy (#0f5fa6) est calibré pour un fond blanc : sur fond sombre il
+  /* --sg-navy (#0b9444) est calibré pour un fond blanc : sur fond sombre il
      ressort comme une pastille fluo partout où il est utilisé (navbar,
      boutons, en-têtes de tableau, liens). On le remplace par une variante
-     plus profonde et moins saturée, propre au mode sombre. */
-  --sg-navy:      #3d6d94;
-  --sg-navy-light:#5088b3;
-  --sg-amber-bg:  #281a00;
+     plus claire et moins saturée, propre au mode sombre. */
+  --sg-navy:      #3d9964;
+  --sg-navy-light:#4fb578;
+  --sg-amber-bg:  #2a1900;
   --sg-border:    #2a3a52;
   --sg-shadow:    0 1px 3px rgba(0,0,0,.4);
   --sg-shadow-md: 0 4px 16px rgba(0,0,0,.55);
@@ -614,8 +744,11 @@ main.container { padding-bottom: 3rem; }
 [data-bs-theme="dark"] .navbar-sigfor .dropdown-item:hover { background: #263449; }
 
 /* Page connexion */
-[data-bs-theme="dark"] .login-card   { background: #1b2740; }
-[data-bs-theme="dark"] .login-body   { background: #1b2740; }
+[data-bs-theme="dark"] .login-page   { background: #0e1626; }
+[data-bs-theme="dark"] .login-panel  { background: #0e1626; }
+[data-bs-theme="dark"] .login-card-header h2 { color: #e2e8f0; }
+[data-bs-theme="dark"] .login-body .input-group-text { background: #1b2740; border-color: #2a3a52; color: #7cae95; }
+[data-bs-theme="dark"] .login-body .form-control      { background: #1b2740; border-color: #2a3a52; color: #e2e8f0; }
 
 /* Couleurs sémantiques Bootstrap (text-*, btn-outline-*) : les teintes par
    défaut (#ffc107, #0dcaf0, #0d6efd...) sont calibrées pour un fond clair et
@@ -705,16 +838,16 @@ main.container { padding-bottom: 3rem; }
 
 /* Tableau comparaison de puits — correction #35 */
 .sg-comparer-table th:first-child { background: #fafbfc; }
-.sg-compare-diff { background: rgba(251, 191, 36, .07); }
-.sg-compare-diff th:first-child { background: rgba(251, 191, 36, .12); }
+.sg-compare-diff { background: rgba(247, 148, 29, .07); }
+.sg-compare-diff th:first-child { background: rgba(247, 148, 29, .12); }
 .sg-compare-diff-legend {
   display: inline-block;
   width: 1rem; height: .75rem;
-  background: rgba(251, 191, 36, .15);
-  border: 1px solid rgba(251, 191, 36, .35);
+  background: rgba(247, 148, 29, .15);
+  border: 1px solid rgba(247, 148, 29, .35);
   vertical-align: middle;
 }
 
 [data-bs-theme="dark"] .sg-comparer-table th:first-child { background: #16233a; }
-[data-bs-theme="dark"] .sg-compare-diff { background: rgba(251, 191, 36, .06); }
-[data-bs-theme="dark"] .sg-compare-diff th:first-child { background: rgba(251, 191, 36, .1); }
+[data-bs-theme="dark"] .sg-compare-diff { background: rgba(247, 148, 29, .06); }
+[data-bs-theme="dark"] .sg-compare-diff th:first-child { background: rgba(247, 148, 29, .1); }

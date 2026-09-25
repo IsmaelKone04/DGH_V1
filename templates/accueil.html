@@ -190,7 +190,7 @@
                                  {% elif item.type_puits == 'DEVELOPPEMENT' %}#3b82f6
                                  {% elif item.type_puits == 'EVALUATION' %}#06b6d4
                                  {% elif item.type_puits == 'PRODUCTION' %}#22c55e
-                                 {% elif item.type_puits == 'INJECTION' %}#f97316
+                                 {% elif item.type_puits == 'INJECTION' %}#f7941d
                                  {% else %}#d1d5db{% endif %}">
                             </div>
                         </div>
@@ -218,6 +218,7 @@
                 <a href="{% url 'puits:liste_forages' %}" class="text-muted small text-decoration-none">Voir tout →</a>
             </div>
             <div class="card-body p-0">
+                <div class="table-responsive">
                 <table class="table table-sm table-hover mb-0">
                     <thead class="table-light">
                         <tr>
@@ -251,6 +252,7 @@
                         {% endfor %}
                     </tbody>
                 </table>
+                </div>
             </div>
         </div>
     </div>

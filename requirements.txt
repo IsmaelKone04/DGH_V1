@@ -5,7 +5,9 @@
 Django==5.2.2
 
 # Base de données
-psycopg2-binary==2.9.10
+# psycopg2 (pas -binary) : lie dynamiquement contre libpq5 déjà présent dans
+# l'image runtime, évite d'embarquer une seconde copie statique de libpq
+psycopg2==2.9.10
 
 # API REST
 djangorestframework==3.16.0

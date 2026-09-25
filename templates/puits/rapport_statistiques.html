@@ -5,12 +5,12 @@
 
 {% block contenu %}
 {% fil_ariane "Rapport statistique" %}
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="en-tete-page d-flex justify-content-between align-items-center mb-3">
     <div>
         <h4 class="fw-bold mb-0" style="color:var(--sg-navy)">Rapport statistique — Puits actifs</h4>
         <a href="{% url 'puits:liste' %}" class="text-muted small">← Retour à la liste</a>
     </div>
-    <div class="d-flex align-items-center gap-2">
+    <div class="actions d-flex align-items-center gap-2">
         <span class="badge" style="background:var(--sg-navy);color:#fff;font-size:.85rem">{{ total }} puits actifs</span>
         <a href="{% url 'puits:export_pdf_statistiques' %}" class="btn btn-sm btn-outline-secondary" title="Exporter en PDF">
             ↓ PDF
@@ -37,6 +37,7 @@
                     {% icone "chevron-bas" taille=16 css_class="sg-chevron" %}
                 </div>
                 <div class="collapse" id="tbl-statut">
+                <div class="table-responsive">
                 <table class="table table-sm table-hover mb-0 table-sigfor mt-2">
                     <thead>
                         <tr><th>Statut</th><th class="text-end">Nombre</th><th class="text-end">%</th></tr>
@@ -56,6 +57,7 @@
                     </tbody>
                 </table>
                 </div>
+                </div>
             </div>
         </div>
     </div>
@@ -73,6 +75,7 @@
                     {% icone "chevron-bas" taille=16 css_class="sg-chevron" %}
                 </div>
                 <div class="collapse" id="tbl-type">
+                <div class="table-responsive">
                 <table class="table table-sm table-hover mb-0 table-sigfor mt-2">
                     <thead>
                         <tr><th>Type</th><th class="text-end">Nombre</th><th class="text-end">%</th></tr>
@@ -92,6 +95,7 @@
                     </tbody>
                 </table>
                 </div>
+                </div>
             </div>
         </div>
     </div>
@@ -109,6 +113,7 @@
                     {% icone "chevron-bas" taille=16 css_class="sg-chevron" %}
                 </div>
                 <div class="collapse" id="tbl-decennie">
+                <div class="table-responsive">
                 <table class="table table-sm table-hover mb-0 table-sigfor mt-2">
                     <thead>
                         <tr><th>Décennie</th><th class="text-end">Nombre</th><th class="text-end">%</th></tr>
@@ -123,6 +128,7 @@
                         {% endfor %}
                     </tbody>
                 </table>
+                </div>
                 </div>
             </div>
         </div>
@@ -141,6 +147,7 @@
                     {% icone "chevron-bas" taille=16 css_class="sg-chevron" %}
                 </div>
                 <div class="collapse" id="tbl-operateur">
+                <div class="table-responsive">
                 <table class="table table-sm table-hover mb-0 table-sigfor mt-2">
                     <thead>
                         <tr><th>Opérateur</th><th class="text-end">Nombre</th><th class="text-end">%</th></tr>
@@ -155,6 +162,7 @@
                         {% endfor %}
                     </tbody>
                 </table>
+                </div>
                 </div>
             </div>
         </div>
@@ -171,6 +179,7 @@
             </div>
             <div class="collapse" id="tbl-bloc">
             <div class="card-body p-0">
+                <div class="table-responsive">
                 <table class="table table-sm table-hover mb-0 table-sigfor">
                     <thead>
                         <tr><th>Bloc</th><th class="text-end">Nombre</th><th class="text-end">%</th></tr>
@@ -185,6 +194,7 @@
                         {% endfor %}
                     </tbody>
                 </table>
+                </div>
             </div>
             </div>
         </div>
@@ -229,7 +239,7 @@ const optsCommuns = {
         type: "bar",
         data: {
             labels: dec.labels,
-            datasets: [{ label: "Puits", data: dec.data, backgroundColor: "#0f5fa6", borderRadius: 3 }]
+            datasets: [{ label: "Puits", data: dec.data, backgroundColor: "#0b9444", borderRadius: 3 }]
         },
         options: {
             ...optsCommuns,
@@ -243,7 +253,7 @@ const optsCommuns = {
         type: "bar",
         data: {
             labels: op.labels,
-            datasets: [{ label: "Puits", data: op.data, backgroundColor: "#f97316", borderRadius: 3 }]
+            datasets: [{ label: "Puits", data: op.data, backgroundColor: "#f7941d", borderRadius: 3 }]
         },
         options: {
             ...optsCommuns,

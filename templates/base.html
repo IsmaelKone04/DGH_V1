@@ -7,6 +7,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block titre %}SIGFOR{% endblock %} — Gestion des Forages</title>
+    <link rel="manifest" href="{% static 'manifest.json' %}">
+    <link rel="icon" href="{% static 'icons/dgh-icon-square.png' %}" type="image/png">
+    <link rel="apple-touch-icon" href="{% static 'icons/dgh-icon-square.png' %}">
+    <meta name="theme-color" content="#0b9444">
     {# Script anti-flash : applique le thème AVANT le chargement des CSS (#31) #}
     <script>
     (function () {
@@ -28,10 +32,20 @@
 
 {% if user.is_authenticated %}
 <a href="#contenu-principal" class="sg-skip-link">Aller au contenu principal</a>
+<div class="sg-topbar d-none d-md-block">
+    <div class="container-fluid px-4 d-flex justify-content-between align-items-center">
+        <span>République de Côte d'Ivoire</span>
+        <span>Direction Générale des Hydrocarbures</span>
+    </div>
+</div>
 <nav class="navbar navbar-expand-lg navbar-sigfor sticky-top">
     <div class="container-fluid">
         <a class="navbar-brand" href="{% url 'accueil' %}">
-            <span class="brand-accent">SIG</span>FOR
+            <img src="{% static 'icons/dgh-icon.png' %}" alt="Direction Générale des Hydrocarbures" class="brand-logo">
+            <span class="brand-texte">
+                <span><span class="brand-accent">SIG</span>FOR</span>
+                <span class="brand-sous-titre">DGH — Côte d'Ivoire</span>
+            </span>
         </a>
         <button class="navbar-toggler border-light" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
             <span class="navbar-toggler-icon"></span>
@@ -55,6 +69,10 @@
                 <li class="nav-item">
                     <a class="nav-link {% actif url_name="carte" %}"
                        href="{% url 'puits:carte' %}">Carte</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% actif url_name="recherche_gps" %}"
+                       href="{% url 'puits:recherche_gps' %}">Recherche GPS</a>
                 </li>
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle {% actif app="referentiels" %}"
@@ -88,6 +106,10 @@
                 <li class="nav-item">
                     <a class="nav-link" href="{% url 'audit:journal' %}">Audit</a>
                 </li>
+                <li class="nav-item">
+                    <a class="nav-link {% actif app="comptes" %}"
+                       href="{% url 'comptes:liste_utilisateurs' %}">Gestion des comptes</a>
+                </li>
                 {% endif %}
             </ul>
 
@@ -118,13 +140,24 @@
                     <span id="btn-theme-icon">{% icone "soleil" taille=15 %}</span>
                     <span id="btn-theme-label">Jour</span>
                 </button>
-                <div class="d-flex flex-column align-items-end sg-user-info">
-                    <span class="sg-user-name">
-                        {{ user.nom_complet|default:user.username }}
-                    </span>
-                    <span class="badge badge-role-{{ user.role }}">
-                        {{ user.get_role_display }}
-                    </span>
+                <div class="dropdown sg-user-info">
+                    <a href="#" class="d-flex flex-column align-items-end text-decoration-none dropdown-toggle"
+                       data-bs-toggle="dropdown" aria-expanded="false" title="Mon compte">
+                        <span class="sg-user-name">
+                            {{ user.nom_complet|default:user.username }}
+                        </span>
+                        <span class="badge badge-role-{{ user.role }}">
+                            {{ user.get_role_display }}
+                        </span>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="{% url 'comptes:changer_mdp' %}">Changer mon mot de passe</a></li>
+                        {% if user.dispositif_totp.est_active %}
+                        <li><a class="dropdown-item" href="{% url 'comptes:desactiver_2fa' %}">Désactiver la 2FA</a></li>
+                        {% else %}
+                        <li><a class="dropdown-item" href="{% url 'comptes:setup_2fa' %}">Configurer la 2FA</a></li>
+                        {% endif %}
+                    </ul>
                 </div>
                 <button type="button"
                         class="btn btn-outline-light btn-sm sg-help-btn"
@@ -159,9 +192,14 @@
 
 {% if user.is_authenticated %}
 <footer class="site-footer">
-    <div class="container-fluid d-flex justify-content-between align-items-center px-4">
-        <span>SIGFOR — Système d'Information de Gestion des Forages Pétroliers</span>
-        <span>Côte d'Ivoire</span>
+    <div class="container-fluid px-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <img src="{% static 'icons/dgh-icon.png' %}" alt="" class="footer-logo">
+                <span>SIGFOR — Système d'Information de Gestion des Forages Pétroliers</span>
+            </div>
+            <span>Direction Générale des Hydrocarbures — République de Côte d'Ivoire</span>
+        </div>
     </div>
 </footer>
 {% endif %}
@@ -314,6 +352,15 @@ document.body.addEventListener('htmx:afterSwap', function (evt) {
         majBouton(nouveau);
     };
 }());
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+        navigator.serviceWorker.register('/sw.js').catch(function () {
+            // Échec silencieux : la PWA n'est qu'un confort d'accès, jamais bloquant.
+        });
+    });
+}
 </script>
 </body>
 </html>

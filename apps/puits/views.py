@@ -16,6 +16,7 @@ from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.staticfiles import finders
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Avg, Count, FloatField, Q, Sum, Value
@@ -96,6 +97,17 @@ def _fmt_millions_usd(valeur):
     if v >= 1_000:
         return f"{v / 1_000:.0f} K$"
     return f"{v:.0f} $"
+
+
+def service_worker(request):
+    """Sert le service worker à la racine (/sw.js) pour une portée PWA sur tout le site.
+
+    Django sert les statiques sous /static/, ce qui limiterait la portée du
+    service worker à ce préfixe. On le ré-expose donc ici, à la racine, sans
+    authentification (il doit pouvoir s'enregistrer depuis la page de connexion).
+    """
+    with open(finders.find("js/sw.js"), "rb") as f:
+        return HttpResponse(f.read(), content_type="application/javascript")
 
 
 @login_required

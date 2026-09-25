@@ -7,7 +7,7 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.authentication import SessionAuthentication, TokenAuthentication
 
 from apps.api.permissions import EstAuthentifie
-from apps.puits.views import accueil
+from apps.puits.views import accueil, service_worker
 
 _schema_kwargs = {
     "authentication_classes": [SessionAuthentication, TokenAuthentication],
@@ -17,6 +17,7 @@ _schema_kwargs = {
 urlpatterns = [
     # Tableau de bord à la racine du site — plus de redirection vers /puits/accueil/.
     path("", accueil, name="accueil"),
+    path("sw.js", service_worker, name="service-worker"),
     path("admin/", admin.site.urls),
     path("comptes/", include("apps.comptes.urls")),
     path("audit/", include("apps.audit.urls")),

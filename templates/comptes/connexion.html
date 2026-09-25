@@ -1,10 +1,14 @@
-{% load static %}
+{% load static icones %}
 <!doctype html>
 <html lang="fr">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Connexion — SIGFOR</title>
+    <link rel="manifest" href="{% static 'manifest.json' %}">
+    <link rel="icon" href="{% static 'icons/dgh-icon-square.png' %}" type="image/png">
+    <link rel="apple-touch-icon" href="{% static 'icons/dgh-icon-square.png' %}">
+    <meta name="theme-color" content="#0b9444">
     {# Script anti-flash : applique le thème AVANT le chargement des CSS (#31) #}
     <script>
     (function () {
@@ -18,65 +22,93 @@
           integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
           crossorigin="anonymous">
     <link rel="stylesheet" href="{% static 'css/sigfor.css' %}">
-    <style>
-        body { margin:0; background: linear-gradient(135deg, #0f5fa6 0%, #1670c2 100%); min-height: 100vh; display:flex; align-items:center; justify-content:center; }
-    </style>
 </head>
 <body>
 
-<div style="width:100%;max-width:400px;padding:1rem">
-    <div class="login-card">
-        <div class="login-header">
-            <div class="logo-text"><span>SIG</span>FOR</div>
-            <p class="mt-2">Système d'Information de Gestion des Forages Pétroliers</p>
-            <p style="color:rgba(255,255,255,.45);font-size:.72rem;margin-bottom:0">Côte d'Ivoire</p>
-        </div>
-        <div class="login-body">
+<div class="login-page">
 
-            {% if form.errors %}
-            <div class="alert alert-danger py-2 small mb-3" role="alert">
-                Identifiant ou mot de passe incorrect.
-            </div>
-            {% endif %}
-
-            <form method="post" novalidate>
-                {% csrf_token %}
-
-                <div class="mb-3">
-                    <label for="id_username" class="form-label fw-semibold small">Identifiant</label>
-                    <input type="text" id="id_username" name="username"
-                           class="form-control{% if form.username.errors %} is-invalid{% endif %}"
-                           autocomplete="username" autofocus required>
-                </div>
-
-                <div class="mb-4">
-                    <label for="id_password" class="form-label fw-semibold small">Mot de passe</label>
-                    <input type="password" id="id_password" name="password"
-                           class="form-control{% if form.password.errors %} is-invalid{% endif %}"
-                           autocomplete="current-password" required>
-                </div>
-
-                {% if next %}
-                <input type="hidden" name="next" value="{{ next }}">
-                {% endif %}
-
-                <div class="d-grid">
-                    <button type="submit" class="btn fw-semibold"
-                            style="background:var(--sg-navy);color:#fff;padding:.65rem">
-                        Se connecter
-                    </button>
-                </div>
-            </form>
-
+    <div class="login-brand">
+        <div class="login-brand-inner">
+            <img src="{% static 'icons/dgh-logo-full.png' %}" alt="DGH — Direction Générale des Hydrocarbures" class="dgh-logo">
+            <div class="login-etat">République de Côte d'Ivoire</div>
+            <h1>Direction Générale des&nbsp;Hydrocarbures</h1>
+            <div class="login-brand-sep"></div>
+            <p class="login-baseline">
+                Plateforme officielle de suivi et de gestion des forages pétroliers
+                sur l'ensemble du territoire national.
+            </p>
+            <div class="login-sigfor-tag"><span>SIG</span>FOR</div>
         </div>
     </div>
-    <p class="text-center mt-3" style="color:rgba(255,255,255,.35);font-size:.72rem">
-        Accès réservé au personnel autorisé
-    </p>
+
+    <div class="login-panel">
+        <div class="login-card">
+            <div class="login-card-header">
+                <img src="{% static 'icons/dgh-icon.png' %}" alt="DGH" class="login-mini-logo">
+                <h2>Connexion</h2>
+                <p>Accédez à votre espace SIGFOR</p>
+            </div>
+            <div class="login-body">
+
+                {% if form.errors %}
+                <div class="alert alert-danger py-2 small mb-3" role="alert">
+                    Identifiant ou mot de passe incorrect.
+                </div>
+                {% endif %}
+
+                <form method="post" novalidate>
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label for="id_username" class="form-label fw-semibold small">Identifiant</label>
+                        <div class="input-group">
+                            <span class="input-group-text">{% icone "utilisateur" taille=16 %}</span>
+                            <input type="text" id="id_username" name="username"
+                                   class="form-control{% if form.username.errors %} is-invalid{% endif %}"
+                                   autocomplete="username" autofocus required>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="id_password" class="form-label fw-semibold small">Mot de passe</label>
+                        <div class="input-group">
+                            <span class="input-group-text">{% icone "cadenas" taille=16 %}</span>
+                            <input type="password" id="id_password" name="password"
+                                   class="form-control{% if form.password.errors %} is-invalid{% endif %}"
+                                   autocomplete="current-password" required>
+                        </div>
+                    </div>
+
+                    {% if next %}
+                    <input type="hidden" name="next" value="{{ next }}">
+                    {% endif %}
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn fw-semibold"
+                                style="background:var(--sg-navy);color:#fff;padding:.65rem">
+                            Se connecter
+                        </button>
+                    </div>
+                </form>
+
+            </div>
+            <p class="login-footnote">Accès réservé au personnel autorisé</p>
+        </div>
+    </div>
+
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-YvpcrYf0tY3lHB60NNkmXc4s9bIOgUxi8T/jzmFCXNKv9lBNtVxf5yvdTZNEtE5"
         crossorigin="anonymous"></script>
+<script>
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+        navigator.serviceWorker.register('/sw.js').catch(function () {
+            // Échec silencieux : la PWA n'est qu'un confort d'accès, jamais bloquant.
+        });
+    });
+}
+</script>
 </body>
 </html>
