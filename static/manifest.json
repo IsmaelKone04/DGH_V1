@@ -1,0 +1,25 @@
+{
+  "name": "SIGFOR — Gestion des Forages",
+  "short_name": "SIGFOR",
+  "description": "Système d'information géographique de gestion des forages pétroliers — DGH.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b9444",
+  "theme_color": "#0b9444",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "/static/icons/dgh-icon-square.png",
+      "sizes": "889x889",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icons/dgh-icon-square.png",
+      "sizes": "889x889",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
